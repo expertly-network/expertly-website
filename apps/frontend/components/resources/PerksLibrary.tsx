@@ -190,14 +190,14 @@ export function PerksLibrary({
                   {filtered.map((p) => (
                     <article
                       key={p.id}
-                      className="flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card"
+                      className="relative flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card"
                     >
                       <button
                         onClick={() => {
                           setNotice('');
                           setSelected(p);
                         }}
-                        className="group text-left"
+                        className="group flex flex-1 flex-col text-left"
                       >
                         <div className="relative">
                           <ResourceImage src={p.coverImageUrl} className="aspect-[16/8] w-full object-cover" />
@@ -215,45 +215,55 @@ export function PerksLibrary({
                             </span>
                           )}
                         </div>
-                        <div className="px-5 pb-3 pt-4">
-                          <p className="text-xs text-ink-3">{p.category}</p>
-                          <h3 className="mt-1 text-title group-hover:text-accent">{p.name}</h3>
-                          <p className="mt-2 line-clamp-2 text-sm text-ink-3">{p.tagline}</p>
+                        <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] gap-4 px-5 pb-5 pt-4">
+                          <div className="min-w-0">
+                            <p className="text-xs text-ink-3">{p.category}</p>
+                            <h3 className="mt-1 text-title group-hover:text-accent">{p.name}</h3>
+                            <p className="mt-2 line-clamp-2 text-sm text-ink-3">{p.tagline}</p>
+                          </div>
+                          {/* Offer status top right, the "view details" arrow bottom right: the whole
+                              card opens the drawer, so the arrow only signals it. */}
+                          <div className="flex max-w-[132px] flex-col items-end justify-between gap-3">
+                            <Badge variant={p.canRedeem ? 'brand' : 'neutral'} className="text-right leading-tight">
+                              {status(p)}
+                            </Badge>
+                            <span
+                              aria-hidden="true"
+                              className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-line text-ink-2 transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-bg"
+                            >
+                              <svg
+                                viewBox="0 0 16 16"
+                                className="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M5 11 11 5M6 5h5v5" />
+                              </svg>
+                            </span>
+                          </div>
                         </div>
+                        <span className="sr-only">View details</span>
                       </button>
-                      <div className="mt-auto px-5 pb-4">
-                        <p className="mb-4 border-t border-line pt-3 text-xs font-medium text-accent">{status(p)}</p>
-                        <div className="flex items-center justify-between gap-3">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="!px-0"
-                            onClick={() => {
-                              setNotice('');
-                              setSelected(p);
-                            }}
-                          >
-                            View details ↗
-                          </Button>
-                          {signedIn && (
-                            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink-3">
-                              <input
-                                type="checkbox"
-                                checked={compared.includes(p.id)}
-                                disabled={compared.length >= 3 && !compared.includes(p.id)}
-                                onChange={(e) =>
-                                  setCompared((ids) =>
-                                    e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)
-                                  )
-                                }
-                                className="h-4 w-4 accent-accent"
-                                aria-label={`Compare ${p.name}`}
-                              />
-                              Compare
-                            </label>
-                          )}
-                        </div>
-                      </div>
+                      {signedIn && (
+                        <label className="absolute left-3 top-3 flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-bg-card/95 px-3 text-xs font-medium text-ink-2 shadow-panel">
+                          <input
+                            type="checkbox"
+                            checked={compared.includes(p.id)}
+                            disabled={compared.length >= 3 && !compared.includes(p.id)}
+                            onChange={(e) =>
+                              setCompared((ids) =>
+                                e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)
+                              )
+                            }
+                            className="h-4 w-4 accent-accent"
+                            aria-label={`Compare ${p.name}`}
+                          />
+                          Compare
+                        </label>
+                      )}
                     </article>
                   ))}
                 </div>
