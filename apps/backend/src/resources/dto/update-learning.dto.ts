@@ -66,6 +66,10 @@ export class UpdateLearningDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   isFeatured?: boolean;
+  /** A GrowXQ-produced video ("GrowXQ Specials"), not a curated third-party one. */
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  isOriginal?: boolean;
   @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(0)

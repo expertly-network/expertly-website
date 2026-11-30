@@ -154,6 +154,7 @@ export function ResourceEditor({
           audiences: data.getAll('audiences') as ResourceAudience[],
           access: text(data, 'access') as 'auto' | 'open' | 'members',
           isFeatured: data.get('isFeatured') === 'on',
+          isOriginal: data.get('isOriginal') === 'on',
         };
         saved = editing.record ? await updateLearning(editing.record.id, body) : await createLearning(body);
       } else if (editing.kind === 'templates') {
@@ -389,6 +390,11 @@ export function ResourceEditor({
                 <option value="members">Members only</option>
               </Select>
               {toggle('isFeatured', 'Featured video', editing.record?.isFeatured || false)}
+              {toggle(
+                'isOriginal',
+                'GrowXQ original (shows under GrowXQ Specials)',
+                editing.record?.isOriginal || false
+              )}
             </>
           )}
           {editing.kind === 'templates' && (

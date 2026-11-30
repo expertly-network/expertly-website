@@ -48,6 +48,52 @@ function embedUrl(video: LearningDto): string | null {
     return null;
   }
 }
+/** One video tile — the library grid and the GrowXQ Specials row share it. */
+function VideoCard({
+  video: v,
+  onPlay,
+  className = '',
+}: {
+  video: LearningDto;
+  onPlay: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      onClick={onPlay}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card text-left transition-colors hover:border-accent ${className}`.trim()}
+    >
+      <div className="relative w-full">
+        <ResourceImage src={v.thumbnailUrl} className="aspect-video w-full object-cover" />
+        <span className="absolute bottom-3 right-3 rounded-lg bg-ink/90 px-2 py-1 text-xs text-white">
+          {v.durationMinutes} min
+        </span>
+        {v.isOriginal && (
+          <Badge variant="surface" className="absolute right-3 top-3">
+            GrowXQ Original
+          </Badge>
+        )}
+        <span
+          aria-hidden="true"
+          className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-ink"
+        >
+          {v.canWatch ? '▶' : '⌑'}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="mb-2 text-xs text-accent">
+          {v.category} <span className="text-ink-3">· {v.level}</span>
+        </p>
+        <h3 className="text-title group-hover:text-accent">{v.title}</h3>
+        <p className="mb-4 mt-2 line-clamp-2 text-sm text-ink-3">{v.summary}</p>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-3">
+          <span>{v.channel}</span>
+          <span className="font-medium text-accent">{lockLabel(v)}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
 export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[]; playlists: CollectionDto[] }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState(ALL_TOPICS);
@@ -61,6 +107,7 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
   const featured = videos.find((v) => v.isFeatured && v.canWatch) || videos.find((v) => v.isFeatured) || videos[0];
   const filters: LearningFilters = { topic: category, audience, level, length };
   const filtered = videos.filter((v) => matchesLearning(v, filters, q));
+  const originals = videos.filter((v) => v.isOriginal);
   function applyFilters(f: LearningFilters) {
     setCategory(f.topic);
     setAudience(f.audience);
@@ -141,7 +188,7 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
               </div>
               <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5">
                 <div>
-                  <p className="text-2xl font-medium">{videos.length}</p>
+                  <p className="text-2xl font-medium">{videos.length - originals.length}</p>
                   <p className="text-xs text-ink-3">curated videos</p>
                 </div>
                 <div>
@@ -200,6 +247,38 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
             </SwipeRow>
           </section>
         )}
+        {/* GrowXQ Specials: our own videos, or a coming-soon card until the first one is published. */}
+        <section aria-labelledby="specials-heading" className="mb-9">
+          <h2 id="specials-heading" className="text-heading">
+            GrowXQ Specials
+          </h2>
+          {originals.length > 0 ? (
+            <>
+              <p className="mb-5 mt-2 text-sm text-ink-3">
+                Our own sessions, made with practitioners for practitioners.
+              </p>
+              <SwipeRow label="GrowXQ Specials" itemWidth="85%" className="sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+                {originals.map((v) => (
+                  <VideoCard
+                    key={v.id}
+                    video={v}
+                    className="snap-start"
+                    onPlay={() => play(v, originals, 'GrowXQ Specials')}
+                  />
+                ))}
+              </SwipeRow>
+            </>
+          ) : (
+            <div className="mt-5 rounded-card bg-bg-alt p-6">
+              <Badge variant="brand">GrowXQ Originals · Coming soon</Badge>
+              <h3 className="mb-2 mt-4 text-heading">Soon, our own sessions.</h3>
+              <p className="max-w-2xl text-sm text-ink-3">
+                Practitioner-led sessions will join the curated library as they become available. For now, find your
+                next useful idea in the videos below.
+              </p>
+            </div>
+          )}
+        </section>
         {/* Phones: sticky Filters bar + chips (must be a direct child of the page container to stay sticky). */}
         <MobileFilterBar
           activeCount={chips.length}
@@ -291,6 +370,7 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
                   }
                   eyebrow={
                     <>
+                      {v.isOriginal && 'GrowXQ Original · '}
                       {v.category} <span className="capitalize text-ink-3">· {v.level}</span>
                     </>
                   }
@@ -301,47 +381,11 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
             </CompactRowList>
             <div className="hidden gap-5 sm:grid sm:grid-cols-2 xl:grid-cols-3">
               {filtered.map((v) => (
-                <button
-                  key={v.id}
-                  onClick={() => play(v)}
-                  className="group flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card text-left transition-colors hover:border-accent"
-                >
-                  <div className="relative w-full">
-                    <ResourceImage src={v.thumbnailUrl} className="aspect-video w-full object-cover" />
-                    <span className="absolute bottom-3 right-3 rounded-lg bg-ink/90 px-2 py-1 text-xs text-white">
-                      {v.durationMinutes} min
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-ink"
-                    >
-                      {v.canWatch ? '▶' : '⌑'}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    <p className="mb-2 text-xs text-accent">
-                      {v.category} <span className="text-ink-3">· {v.level}</span>
-                    </p>
-                    <h3 className="text-title group-hover:text-accent">{v.title}</h3>
-                    <p className="mb-4 mt-2 line-clamp-2 text-sm text-ink-3">{v.summary}</p>
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-3">
-                      <span>{v.channel}</span>
-                      <span className="font-medium text-accent">{lockLabel(v)}</span>
-                    </div>
-                  </div>
-                </button>
+                <VideoCard key={v.id} video={v} onPlay={() => play(v)} />
               ))}
             </div>
           </>
         )}
-        <div className="my-8 rounded-card bg-bg-alt p-6">
-          <Badge variant="brand">GrowXQ Originals · Coming soon</Badge>
-          <h2 className="mb-2 mt-4 text-heading">Soon, our own sessions.</h2>
-          <p className="max-w-2xl text-sm text-ink-3">
-            Practitioner-led sessions will join the curated library as they become available. For now, find your next
-            useful idea in the videos above.
-          </p>
-        </div>
         <p className="text-xs text-ink-3">
           Curated videos belong to their creators. YouTube videos play through YouTube’s privacy-enhanced player.
         </p>

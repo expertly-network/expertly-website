@@ -57,6 +57,7 @@ function learningRow(id: string, access: string, overrides: Partial<LearningRow>
     audiences: [],
     access,
     is_featured: false,
+    is_original: false,
     sort_order: 0,
     is_active: true,
     created_at: '2026-01-01',
@@ -285,6 +286,20 @@ describe('ResourcesService learnings — video access', () => {
     expect(await service.getLearning('v1', 'client')).toMatchObject({ canWatch: true });
     repo.findActiveLearningById.mockResolvedValueOnce(learningRow('v2', 'auto'));
     expect(await service.getLearning('v2', 'client')).toMatchObject({ canWatch: false, videoUrl: null });
+  });
+
+  it('marks GrowXQ originals without changing who can watch them', async () => {
+    const { service, repo } = setup();
+    repo.listLearnings.mockResolvedValue([
+      learningRow('ours', 'members', { is_original: true }),
+      learningRow('curated', 'open'),
+    ]);
+    repo.listCollections.mockResolvedValue([]);
+    const list = await service.listLearnings('client');
+    expect(list.map((l) => [l.id, l.isOriginal, l.canWatch])).toEqual([
+      ['ours', true, false],
+      ['curated', false, true],
+    ]);
   });
 
   it('skips the playlist read for non-auto videos', async () => {

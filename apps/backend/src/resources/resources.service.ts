@@ -141,6 +141,7 @@ export class ResourcesService {
       level: row.level as LearningDto['level'],
       audiences: row.audiences as LearningDto['audiences'],
       isFeatured: row.is_featured,
+      isOriginal: row.is_original,
       sortOrder: row.sort_order,
       videoProvider: row.video_provider as LearningDto['videoProvider'],
       videoUrl: canWatch ? row.video_url : null,

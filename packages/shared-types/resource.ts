@@ -66,6 +66,8 @@ export interface CreateLearningRequest {
   audiences?: ResourceAudience[];
   access?: 'auto' | 'open' | 'members';
   isFeatured?: boolean;
+  /** GrowXQ's own video (shown under "GrowXQ Specials"); false = curated from another creator. */
+  isOriginal?: boolean;
   sortOrder?: number;
   isActive?: boolean;
 }
@@ -137,6 +139,7 @@ export interface LearningDto
     | 'level'
     | 'audiences'
     | 'isFeatured'
+    | 'isOriginal'
     | 'sortOrder'
   > {
   videoProvider: 'youtube' | 'file';

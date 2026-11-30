@@ -980,8 +980,9 @@ backup outside the Git repository; do not use the development bucket as the only
   tier before publishing live.
 - **learnings**: UUID PK; title/summary; youtube/file provider and confidential HTTPS video URL;
   own-copy thumbnail; channel/duration/category/level/audiences; auto/open/members access;
-  featured/order/active flags; generated English search tsvector and timestamps. Public queries
-  never return video URLs to unauthorized viewers. `auto` is client-open only for the first
+  featured/order/active flags; `is_original` (bool, default false — a GrowXQ-produced video, shown
+  under "GrowXQ Specials"; added 2026-11-30, `0011_learning_originals.sql`); generated English
+  search tsvector and timestamps. Public queries never return video URLs to unauthorized viewers. `auto` is client-open only for the first
   stored video ID of an active learning_playlist. Five seeded videos qualify.
 - **collections**: UUID PK; learning_playlist/perk_stack kind; unique `(kind, slug)`;
   title/description/audiences; ordered `item_ids uuid[]`; cover/order/active flags; timestamps.

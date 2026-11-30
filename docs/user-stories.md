@@ -479,6 +479,16 @@ Template files and admin management are implemented. Member-facing access will b
       admin. It was removed on 2026-11-28.
 - [ ] Show templates within Learnings, including appropriate sign-in and membership prompts.
 
+### US-14-04: GrowXQ Specials — our own videos (added 2026-11-30)
+As a visitor/client/member, I can find the videos GrowXQ produces itself, separately from curated ones.
+- [x] An admin marks a video as a GrowXQ original (`isOriginal`) in the video editor. Originals are
+      hosted on YouTube like curated videos; members-only originals should be uploaded as Unlisted.
+- [x] `/learnings` shows a "GrowXQ Specials" row (after Learning paths) listing only originals,
+      playable as their own queue; until one exists, the "Coming soon" card shows instead.
+- [x] Originals also appear in the searchable library with a "GrowXQ Original" badge.
+- [x] Same access rules as curated videos (auto/open/members); no new gating.
+- [ ] Browser-checked with a real original flagged on dev (pending: first original added).
+
 ### US-14-02: Admin managing resources
 As an admin with manageResources permission, I can manage products, videos, playlists and stacks.
 - [x] Fresh active admin role and manageResources on every admin route.

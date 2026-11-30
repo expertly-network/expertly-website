@@ -99,6 +99,7 @@ export function mapLearning(row: LearningRow): AdminLearningDto {
     audiences: row.audiences as AdminLearningDto['audiences'],
     access: row.access as AdminLearningDto['access'],
     isFeatured: row.is_featured,
+    isOriginal: row.is_original,
     sortOrder: row.sort_order,
     isActive: row.is_active,
   };
@@ -119,6 +120,7 @@ export function learningInsert(
     audiences: dto.audiences,
     access: dto.access,
     is_featured: dto.isFeatured,
+    is_original: dto.isOriginal,
     sort_order: dto.sortOrder,
     is_active: dto.isActive,
   };
@@ -139,6 +141,7 @@ export function learningUpdate(
     ...(dto.audiences !== undefined ? { audiences: dto.audiences } : {}),
     ...(dto.access !== undefined ? { access: dto.access } : {}),
     ...(dto.isFeatured !== undefined ? { is_featured: dto.isFeatured } : {}),
+    ...(dto.isOriginal !== undefined ? { is_original: dto.isOriginal } : {}),
     ...(dto.sortOrder !== undefined ? { sort_order: dto.sortOrder } : {}),
     ...(dto.isActive !== undefined ? { is_active: dto.isActive } : {}),
   };

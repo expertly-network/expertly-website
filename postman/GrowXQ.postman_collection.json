@@ -2444,7 +2444,7 @@
                 "learnings"
               ]
             },
-            "description": "Optional filters: q/category/audience/level/featured/kind as appropriate. Lists are sortOrder then ID; no pagination. Cache-Control private,no-store.",
+            "description": "Optional filters: q/category/audience/level/featured/kind as appropriate. Lists are sortOrder then ID; no pagination. Cache-Control private,no-store. Each item carries `isOriginal` (GrowXQ's own video).",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4200,7 +4200,7 @@
                         "learnings"
                       ]
                     },
-                    "description": "Slugs generated server-side and stable on edit. Unknown fields rejected. See shared-types/resource.ts for optional fields.\n\nYouTube videos need a youtube.com/youtu.be/youtube-nocookie.com URL with a valid 11-char id → else `400 LEARNING_YOUTUBE_URL_REQUIRED`. An https `thumbnailUrl` must be in the resource-assets bucket → else `400 LEARNING_THUMBNAIL_INVALID`.",
+                    "description": "Slugs generated server-side and stable on edit. Unknown fields rejected. See shared-types/resource.ts for optional fields.\n\nYouTube videos need a youtube.com/youtu.be/youtube-nocookie.com URL with a valid 11-char id → else `400 LEARNING_YOUTUBE_URL_REQUIRED`. An https `thumbnailUrl` must be in the resource-assets bucket → else `400 LEARNING_THUMBNAIL_INVALID`.\n\n`isOriginal: true` marks a GrowXQ-produced video (shown under \"GrowXQ Specials\" on /learnings). Default false = curated.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -4213,7 +4213,7 @@
                     },
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"title\": \"Example learning\",\n  \"videoProvider\": \"youtube\",\n  \"videoUrl\": \"https://www.youtube.com/watch?v=FwOTs4UxQS4\",\n  \"durationMinutes\": 10,\n  \"category\": \"AI essentials\",\n  \"level\": \"beginner\",\n  \"access\": \"auto\"\n}",
+                      "raw": "{\n  \"title\": \"Example learning\",\n  \"videoProvider\": \"youtube\",\n  \"videoUrl\": \"https://www.youtube.com/watch?v=FwOTs4UxQS4\",\n  \"durationMinutes\": 10,\n  \"category\": \"AI essentials\",\n  \"level\": \"beginner\",\n  \"access\": \"auto\",\n  \"isOriginal\": false\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -4251,7 +4251,7 @@
                         "{{learningId}}"
                       ]
                     },
-                    "description": "PATCH fields are optional, but at least one is required. Null clears nullable fields only.\n\nSame video/thumbnail rules as create: `400 LEARNING_YOUTUBE_URL_REQUIRED`, `LEARNING_THUMBNAIL_INVALID`.",
+                    "description": "PATCH fields are optional, but at least one is required. Null clears nullable fields only.\n\nSame video/thumbnail rules as create: `400 LEARNING_YOUTUBE_URL_REQUIRED`, `LEARNING_THUMBNAIL_INVALID`.\n\nTo mark a video as a GrowXQ original instead, replace the whole body with:\n```json\n{\n  \"isOriginal\": true\n}\n```",
                     "auth": {
                       "type": "bearer",
                       "bearer": [

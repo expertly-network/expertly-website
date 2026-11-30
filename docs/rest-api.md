@@ -1873,7 +1873,8 @@ Public perk fields use a single `offer`, `couponCode`, `offerUrl`, `offerTerms`,
 `canRedeem`, and `lockReason` (`sign_in`, `membership`, `coming_soon`, `expired`, `unavailable`,
 or null); raw tier-specific columns are never exposed. A product's ordinary `websiteUrl` is public.
 
-Learning metadata includes `videoProvider`, `canWatch`, `lockReason` (`sign_in`, `membership`,
+Learning metadata includes `videoProvider`, `isOriginal` (true for GrowXQ's own videos — the
+"GrowXQ Specials" section; added 2026-11-30; access rules are the same as curated videos), `canWatch`, `lockReason` (`sign_in`, `membership`,
 or null), and `videoUrl` (null when locked). The first-video rule uses the first **stored** ID
 of each active playlist, before search/filtering. An explicitly `members` video stays locked for
 clients even at position zero; `open` overrides playlist position. An inactive first video does
@@ -1918,7 +1919,7 @@ Required create fields:
   `UpdateCollectionRequest` should omit it).
 
 All resources support `isActive` (default true), non-negative `sortOrder` (default 0). Perks and
-learnings also support `isFeatured` (default false). Optional strings/arrays and nullable fields
+learnings also support `isFeatured` (default false); learnings also take `isOriginal` (default false). Optional strings/arrays and nullable fields
 are listed in the shared contract. PATCH omission preserves a field; null clears only nullable
 fields. Required/non-nullable fields reject null; empty patches reject with **400** (`NOTHING_TO_UPDATE`).
 

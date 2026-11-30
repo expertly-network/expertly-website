@@ -851,6 +851,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           is_featured: boolean;
+          is_original: boolean;
           level: string;
           search_tsv: unknown;
           sort_order: number;
@@ -872,6 +873,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
+          is_original?: boolean;
           level: string;
           search_tsv?: never;
           sort_order?: number;
@@ -892,6 +894,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
+          is_original?: boolean;
           level?: string;
           search_tsv?: never;
           sort_order?: number;

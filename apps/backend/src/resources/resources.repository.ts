@@ -60,6 +60,7 @@ const LEARNING_COLUMNS = [
   'audiences',
   'access',
   'is_featured',
+  'is_original',
   'sort_order',
   'is_active',
   'created_at',
