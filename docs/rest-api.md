@@ -1999,14 +1999,12 @@ non-admins.
 
 ## Consent Policies
 
-| Method | Route                         | Result               |
-| ------ | ----------------------------- | --------------------- |
-| GET    | `/v1/consent-policies/:slug`  | `ConsentPolicyUrlDto` |
-
-🌐 Public. `slug` is one of `cookie-policy`, `import-consent-policy`, `privacy-policy`,
-`user-agreement`; no active row → **404** (`CONSENT_POLICY_NOT_FOUND`). Returns a 5-minute signed
-URL to the PDF (`{ contentUrl }`) — opened via `target="_blank"`, displays inline, never
-downloads. See `docs/database-erd.md`'s "Consent Policies" section for the schema.
+No routes. The legal documents (User & Member Agreement, Privacy Policy, Cookie Policy, LinkedIn
+Profile Import Consent Policy) are frontend pages at `/legal/<slug>` with their text in
+`apps/frontend/lib/legal/`. `GET /v1/consent-policies/:slug` (which returned a signed URL to a PDF)
+was removed on 2026-11-30, together with the PDFs; the old `/consent/<slug>` frontend URLs redirect
+to the pages. `consent_policies` remains the record of each document's current version — see
+`docs/database-erd.md`'s "Consent Policies" section.
 
 **Membership application submission** (`POST /v1/applications/me`, `status: 'submitted'`) now
 resolves the real active version for each ticked consent server-side — `termsVersionAgreed`/

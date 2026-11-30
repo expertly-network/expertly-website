@@ -5,7 +5,7 @@ import { ConsentPoliciesService } from './consent-policies.service';
 type RepoMock = { [K in keyof ConsentPoliciesRepository]: Mock };
 
 function setup() {
-  const repo = { findActiveBySlug: vi.fn(), findActiveBySlugs: vi.fn(), signFile: vi.fn() } as unknown as RepoMock;
+  const repo = { findActiveBySlugs: vi.fn() } as unknown as RepoMock;
   const service = new ConsentPoliciesService(repo as unknown as ConsentPoliciesRepository);
   return { service, repo };
 }
@@ -15,33 +15,9 @@ function activeRow(overrides: Partial<ActiveConsentPolicyRow> = {}): ActiveConse
     slug: 'privacy-policy',
     title: 'Privacy Policy',
     version_id: '1.0',
-    file_path: 'GrowXQ - Privacy_Policy.pdf',
     ...overrides,
   };
 }
-
-describe('ConsentPoliciesService.getContentUrl', () => {
-  it('returns a signed url for the active row', async () => {
-    const { service, repo } = setup();
-    repo.findActiveBySlug.mockResolvedValue(activeRow());
-    repo.signFile.mockResolvedValue('https://signed.example/privacy.pdf');
-
-    const result = await service.getContentUrl('privacy-policy');
-
-    expect(repo.signFile).toHaveBeenCalledWith('GrowXQ - Privacy_Policy.pdf');
-    expect(result).toEqual({ contentUrl: 'https://signed.example/privacy.pdf' });
-  });
-
-  it('throws 404 for a slug with no active row', async () => {
-    const { service, repo } = setup();
-    repo.findActiveBySlug.mockResolvedValue(null);
-
-    const error = await service.getContentUrl('made-up-slug').catch((e) => e);
-
-    expect(error.getStatus()).toBe(404);
-    expect(repo.signFile).not.toHaveBeenCalled();
-  });
-});
 
 describe('ConsentPoliciesService.getActiveVersionIds', () => {
   it('resolves multiple slugs in one call, keyed by slug', async () => {

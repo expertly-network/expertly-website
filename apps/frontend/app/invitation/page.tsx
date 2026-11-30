@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LogoImage } from '@/components/Logo';
-import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/consent';
+import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
 import { OG_FOUNDING_IMAGE_SRC } from '@/lib/brand';
 import { isSiteLaunched } from '@/lib/env';
 import { FOUNDING_COUPON_CODE } from '@/lib/launch';

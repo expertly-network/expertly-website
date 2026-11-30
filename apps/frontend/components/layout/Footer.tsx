@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { LogoImage } from '@/components/Logo';
 import { BRAND_PATH } from '@/lib/brand-assets';
-import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/consent';
+import { COOKIE_POLICY_URL, PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 
 const CONTACT_EMAIL = 'ask@growxq.com';
@@ -49,6 +49,7 @@ const DESKTOP_SECOND_LINE_LINKS: FooterLink[] = [
 const LEGAL_LINKS: FooterLink[] = [
   { label: 'User & Member Policy', href: USER_AGREEMENT_URL },
   { label: 'Privacy Policy', href: PRIVACY_POLICY_URL },
+  { label: 'Cookie Policy', href: COOKIE_POLICY_URL },
 ];
 
 function FooterAnchor({ link, className }: { link: FooterLink; className: string }) {

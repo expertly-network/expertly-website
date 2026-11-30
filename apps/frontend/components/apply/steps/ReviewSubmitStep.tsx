@@ -7,7 +7,7 @@ import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { StepActions } from '@/components/apply/StepActions';
 import { scrollToFirstError } from '@/components/apply/scrollToError';
 import { firmSizeLabel, REGIONS, TERMS_VERSION, PRIVACY_VERSION, type WizardFormState } from '@/components/apply/types';
-import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL, COOKIE_POLICY_URL } from '@/lib/consent';
+import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL, COOKIE_POLICY_URL } from '@/lib/legal';
 import { previewCoupon } from '@/lib/api/applications';
 import { ReviewRow, ReviewListRow, ReviewWorkHistoryRow } from '@/components/shared/ApplicationReview';
 import { companyKey } from '@/lib/apply/company-websites';
