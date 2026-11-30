@@ -80,14 +80,6 @@ module.exports = (phase) => {
         // For now the Library *is* the article list. Temporary, because /library/articles becomes
         // the article-only list once the Library holds other formats.
         { source: '/library/articles', destination: '/library', permanent: false },
-        // Legal documents (2026-11-30): the PDFs behind /consent/<slug> became pages under /legal.
-        // Consent links already sent in emails and stored in browsers keep working.
-        { source: '/consent/user-agreement', destination: '/legal/terms', permanent: true },
-        { source: '/consent/privacy-policy', destination: '/legal/privacy', permanent: true },
-        { source: '/consent/cookie-policy', destination: '/legal/cookies', permanent: true },
-        { source: '/consent/import-consent-policy', destination: '/legal/linkedin-import', permanent: true },
-        { source: '/legal/linkedin-data-use', destination: '/legal/linkedin-import', permanent: true },
-        { source: '/legal/membership-policy', destination: '/legal/terms', permanent: true },
       ];
     },
   };

@@ -9,7 +9,7 @@ import { MemberBenefitsPanel } from '@/components/auth/MemberBenefitsPanel';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { Card } from '@/components/ui/Card';
 import { signInWithLinkedIn } from '@/lib/auth/linkedin';
-import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL } from '@/lib/legal';
+import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL } from '@/lib/consent';
 
 type AuthView = 'signin' | 'signup';
 

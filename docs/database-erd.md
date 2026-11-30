@@ -1032,22 +1032,21 @@ reachable through 60-second signed URLs minted by the API.
 ## Consent Policies
 
 Implemented schema: `0002_enums.sql` (`consent_policy_status`), `0004_tables.sql`
-(`consent_policies`, plus the `membership_applications` column changes below), `0012` (drops
-`file_path`). Records the current version of each of the 4 legal documents (cookie policy,
-LinkedIn import consent, privacy policy, User & Member Agreement — slug `user-agreement`), so the
-backend can resolve the right version to record when an applicant consents. The documents' text
-lives in the frontend (`apps/frontend/lib/legal/`, pages at `/legal/<slug>`); until 2026-11-30 it
-was PDFs in the private `User-Aggrement` Storage bucket.
+(`consent_policies`, plus the `membership_applications` column changes below). Maps each of the
+4 consent PDFs (cookie policy, LinkedIn import consent, privacy policy, User & Member Policy — slug `user-agreement`) to its
+current version and file, so the wizard's 4 consent links can open the right PDF and the backend
+can resolve the right version to record at submission time.
 
 - **consent_policies**: UUID PK; `slug` text unique (`cookie-policy`, `import-consent-policy`,
   `privacy-policy`, `user-agreement`); `title` text; `version_id` free-text version string (e.g.
   `1.0`); `status` enum (`active`, `inactive`) — exactly one row per slug should be `active` at a
   time, admin-managed by hand (no admin UI yet, no DB-enforced uniqueness since there's no
-  concurrent writer); `created_at` timestamptz. When a document's wording changes in
-  `apps/frontend/lib/legal/`, add a new row for the new version and set the old one `inactive`.
+  concurrent writer); `file_path` text — an object name inside the **private** `User-Aggrement`
+  Storage bucket; `created_at` timestamptz.
 - RLS on (`consent_policies_select_all`, `using (true)`) as defense-in-depth only, same shape as
   `service_lines`/`categories` — all table grants are revoked from `anon`/`authenticated`, so
-  every real read goes through the backend's service-role client.
+  every real read goes through the backend's service-role client, which mints a 5-minute signed
+  URL to the file (no `download` option, so browsers display it inline in a new tab).
 
 **`membership_applications` declaration columns** (one per wizard consent checkbox — see
 `docs/rest-api.md`'s Membership Applications section for how they're populated):
