@@ -33,6 +33,14 @@ function Verified() {
   return <span className="ml-1.5 whitespace-nowrap font-semibold text-accent">✓ Verified</span>;
 }
 
+function SoonPill({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex-none whitespace-nowrap rounded-full border border-dashed border-line-2 px-2.5 py-1 text-[11px] font-medium text-ink-3">
+      {children}
+    </span>
+  );
+}
+
 function MockFrame({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <div aria-hidden="true" className={`rounded-card border border-line bg-bg-card p-5 sm:p-6 ${className}`}>
@@ -158,16 +166,14 @@ export function PeersMock() {
   return (
     <MockFrame>
       <WindowDots />
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-ink">Peers in your focus area</span>
+        <SoonPill>Peer connect · soon</SoonPill>
+      </div>
       <div className="flex flex-col gap-2.5">
-        <PersonRow
-          initials="SK"
-          name="Sunita Krishnamurthy"
-          meta="M&A Partner · Mumbai"
-          action="Book 1:1"
-          delay={0.4}
-        />
-        <PersonRow initials="OA" name="Oluwaseun Adeyemi" meta="Capital Markets · Lagos" action="Book 1:1" delay={1} />
-        <PersonRow initials="LP" name="Lena Pavlova" meta="Tax Disputes · Zurich" action="Book 1:1" delay={1.6} />
+        <PersonRow initials="SK" name="Sunita Krishnamurthy" meta="M&A Partner · Mumbai" action="Refer" delay={0.4} />
+        <PersonRow initials="OA" name="Oluwaseun Adeyemi" meta="Capital Markets · Lagos" action="Refer" delay={1} />
+        <PersonRow initials="LP" name="Lena Pavlova" meta="Tax Disputes · Zurich" action="Refer" delay={1.6} />
       </div>
     </MockFrame>
   );
@@ -185,8 +191,10 @@ export function DealsMock() {
     <MockFrame>
       <WindowDots />
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-sm font-medium text-ink">Member deals</span>
-        <span className="rounded-full bg-neon px-2.5 py-1 text-[11px] font-semibold text-accent-2">Coming soon</span>
+        <span className="text-sm font-medium text-ink">Curated tools</span>
+        <span className="rounded-full bg-neon px-2.5 py-1 text-[11px] font-semibold text-accent-2">
+          Vendors disclosed
+        </span>
       </div>
       <div className="flex flex-col divide-y divide-line">
         {DEALS.map(([category, chips], i) => (
@@ -204,76 +212,85 @@ export function DealsMock() {
   );
 }
 
-const CHANNELS: [string, number][] = [
-  ['international-tax', 24],
-  ['mergers-acquisitions', 18],
-  ['gst-vat-compliance', 9],
-  ['corporate-law', 15],
+const LESSONS: [string, string, string][] = [
+  ['Reconcile a GST return with AI in 10 minutes', 'GST & VAT', '6 min'],
+  ['Draft a transfer pricing memo from your notes', 'Transfer pricing', '9 min'],
+  ['Summarise a 200-page data room overnight', 'M&A', '7 min'],
 ];
 
-export function DiscussionsMock() {
+export function TechMock() {
   return (
     <MockFrame>
       <WindowDots />
-      <div className="mb-2 text-sm font-medium text-ink">Discussion groups</div>
-      <div className="flex flex-col">
-        {CHANNELS.map(([name, count], i) => (
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-ink">AI learnings</span>
+        <span className="rounded-full bg-neon px-2.5 py-1 text-[11px] font-semibold text-accent-2">
+          GrowXQ Specials
+        </span>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        {LESSONS.map(([title, area, length], i) => (
           <div
-            key={name}
-            className={`mb-row flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${i === 0 ? 'bg-neon text-ink' : 'text-ink-2'}`}
-            style={row(0.3 + i * 0.35)}
+            key={title}
+            className="mb-row flex items-center gap-3 rounded-panel border border-line p-3.5"
+            style={row(0.4 + i * 0.5)}
           >
-            <span className="text-ink-4">#</span>
-            <span className="flex-1 truncate">{name}</span>
-            <span className="rounded-full bg-ink-2 px-1.5 text-[10px] font-semibold text-bg">{count}</span>
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-ink text-bg">
+              <svg viewBox="0 0 12 12" className="ml-0.5 h-3 w-3" fill="currentColor">
+                <path d="M2.5 1.5v9l8-4.5z" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium text-ink">{title}</div>
+              <div className="text-caption text-ink-3">
+                {area} · {length}
+              </div>
+            </div>
           </div>
         ))}
-      </div>
-      <div className="mb-row mt-3 flex flex-col gap-3 rounded-panel border border-line p-3.5" style={row(2)}>
-        <div className="flex gap-2.5 text-sm font-medium text-ink">
-          <Avatar initials="AK" small />
-          How does Pillar Two affect Singapore holding structures post-2025?
-        </div>
-        <div className="flex gap-2.5 text-caption text-ink-3">
-          <Avatar initials="PK" small />
-          <span>
-            <span className="mr-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-bg">Expert</span>
-            Under the 15% minimum tax rules, the key issue is top-up tax exposure at the Singapore level…
-          </span>
+        <div
+          className="mb-row flex items-center justify-between gap-3 rounded-panel border border-dashed border-line-2 p-3.5"
+          style={row(2)}
+        >
+          <span className="text-sm text-ink-3">Test tools on AI infrastructure</span>
+          <SoonPill>Soon</SoonPill>
         </div>
       </div>
     </MockFrame>
   );
 }
 
-const EVENTS: [string, string, string][] = [
-  ['23 JUN', 'Global M&A Roundtable', 'London · UK'],
-  ['25 JUN', 'Compliance Leaders Forum', 'New York · US'],
-  ['30 JUN', 'Capital Markets Outlook H2', 'Hong Kong · HK'],
+const CANDIDATES: [string, string, string, string][] = [
+  ['AN', 'Senior tax associate', '4 years · Direct tax', 'Filing season'],
+  ['JR', 'Transaction analyst', '3 years · Due diligence', 'Deal support'],
 ];
 
-export function EventsMock() {
+export function TalentMock() {
   return (
-    <MockFrame className="!p-0">
-      <div className="border-b border-line px-5 py-4 text-caption font-medium text-ink-2 sm:px-6">
-        Upcoming member events
+    <MockFrame>
+      <WindowDots />
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-ink">Ready to start</span>
+        <SoonPill>Coming soon</SoonPill>
       </div>
-      {EVENTS.map(([date, title, place], i) => (
-        <div
-          key={title}
-          className="mb-row flex items-center gap-4 border-b border-line px-5 py-4 last:border-b-0 sm:px-6"
-          style={row(0.4 + i * 0.5)}
-        >
-          <span className="w-[52px] flex-none text-xs font-semibold text-accent">{date}</span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium text-ink">{title}</div>
-            <div className="text-caption text-ink-3">{place}</div>
+      <div className="flex flex-col gap-2.5">
+        {CANDIDATES.map(([initials, role, meta, fit], i) => (
+          <div
+            key={role}
+            className="mb-row flex items-center gap-3 rounded-panel border border-line p-3.5"
+            style={row(0.4 + i * 0.6)}
+          >
+            <Avatar initials={initials} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium text-ink">{role}</div>
+              <div className="truncate text-caption text-ink-3">{meta}</div>
+            </div>
+            <span className="flex-none rounded-full border border-accent/30 bg-neon px-2.5 py-1 text-[11px] font-semibold text-accent-2 max-[400px]:hidden">
+              {fit}
+            </span>
           </div>
-          <span className="flex-none rounded-full border border-accent/30 bg-neon px-2.5 py-1 text-[11px] font-semibold text-accent-2 max-[400px]:hidden">
-            Members only
-          </span>
-        </div>
-      ))}
+        ))}
+      </div>
     </MockFrame>
   );
 }

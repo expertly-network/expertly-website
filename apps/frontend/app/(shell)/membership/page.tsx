@@ -7,45 +7,66 @@ import { Button, Eyebrow } from '@/components/ui';
 import {
   ArticleMock,
   DealsMock,
-  DiscussionsMock,
-  EventsMock,
   PeersMock,
   SearchMock,
+  TalentMock,
+  TechMock,
 } from '@/components/membership/BenefitMocks';
+import { BenefitChannels } from '@/components/membership/BenefitChannels';
+import { VERTICALS, type Channel, type Vertical } from '@/components/home/verticals-data';
 
 export const metadata = {
   title: 'Membership benefits — GrowXQ',
   description:
-    'One flat annual fee: client discovery, unlimited publishing, a vetted peer network and member events — with zero commission on any work you win.',
+    'One flat annual fee for AI tools and training, reach to new clients, a vetted global network and curated tools, with zero commission on any work you win.',
   alternates: { canonical: '/membership' },
 };
 
-// Section for section and in the same order, design/static_html/membership.html, with its copy
-// (Expertly → GrowXQ). The only departures are the prototype's invented figures: the $699 anchor
-// and "Save 29%", the $49/month plan, "Cancel anytime", live "online now"/view counts, "50+"
-// partner deals and the attributed testimonial — so nothing here states a number that isn't true.
+// Layout follows design/static_html/membership.html. The six benefits are the homepage's member
+// benefits (components/home/verticals-data.ts): their channels and asides come from there, so the two
+// pages can't drift; headline, copy and stats here are membership-specific. Nothing states a number
+// or a feature that isn't true — anything not built yet is marked soon.
 
 const INCLUDED = [
-  'Verified profile & discovery listing',
-  'Client enquiries direct to you',
-  'Unlimited article publishing',
-  'Peer 1:1 network & referrals',
-  'Member-only events access',
-  'Partner deals & discounts',
+  'Verified profile in the member directory',
+  'Consultation requests direct to you',
+  'Article publishing in the Library',
+  'AI learnings and GrowXQ Specials',
+  'Curated tools, some at better prices',
+  'Events calendar, worldwide',
 ];
 
 type Benefit = {
-  n: string;
+  /** Title of the matching homepage benefit in VERTICALS. */
+  vertical: string;
   title: ReactNode;
   body: string;
   stats: [string, string][];
   mock: ReactNode;
+  /** Channels added on this page only (not yet on the homepage dial). */
+  extraChannels?: Channel[];
   soon?: boolean;
 };
 
 const BENEFITS: Benefit[] = [
   {
-    n: '01 · Client Discovery',
+    vertical: 'Technology',
+    title: (
+      <>
+        Let AI take
+        <br />
+        the routine work.
+      </>
+    ),
+    body: 'AI built around your practice area, not generic prompts. Short videos, recorded sessions and GrowXQ Specials show you how to automate the routine parts of your day, so each lesson saves time you can feel. Webinars and a hands-on AI infrastructure to test tools before you commit are on the way.',
+    stats: [
+      ['Practice-specific', 'Lessons by practice area'],
+      ['Short', 'Videos you can fit in'],
+    ],
+    mock: <TechMock />,
+  },
+  {
+    vertical: 'Reach and visibility',
     title: (
       <>
         Stop chasing leads.
@@ -53,43 +74,49 @@ const BENEFITS: Benefit[] = [
         Start choosing them.
       </>
     ),
-    body: 'Right now, a CFO is searching for a transfer pricing specialist in Singapore. An entrepreneur needs M&A counsel in London. Your verified profile surfaces the instant they search. No bidding wars, no agency cut, no cold outreach. Just qualified enquiries landing straight with you.',
+    body: 'When a client searches for your specialisation, your verified profile shows up, in the member directory and in AI search. Your articles and client testimonials show them how you work before they reach out. No bidding, no agency cut, no cold outreach. Soon, a short AI interview will deepen your profile so it reflects what you actually do.',
     stats: [
       ['$0', 'Commission charged'],
       ['100%', 'Fees kept by you'],
       ['Direct', 'Client-to-you contact'],
     ],
     mock: <SearchMock />,
+    extraChannels: [{ name: 'AI interview', soon: true }],
   },
   {
-    n: '02 · Thought Leadership',
+    vertical: 'Networking',
     title: (
       <>
-        Publish once.
+        Referrals across borders,
         <br />
-        Get discovered forever.
+        from peers who get it.
       </>
     ),
-    body: 'A sharp take on regulatory change is the reason a client calls you instead of the firm next door. Every article you publish on GrowXQ becomes a permanent, searchable asset, surfaced to clients typing the exact question you just answered, compounding your credibility with every read.',
-    stats: [
-      ['∞', 'Articles published'],
-      ['Indexed', 'For client search'],
-      ['Yours', 'Always under your name'],
-    ],
-    mock: <ArticleMock />,
-  },
-  {
-    n: '03 · Peer Network',
-    title: '1:1 calls with peers who get it.',
-    body: 'This isn’t LinkedIn. Every member is manually vetted, credentials are checked and references are confirmed, so a 1:1 call here is always worth your time. Trade referrals on work outside your scope, get a second opinion on a complex cross-border matter, or talk shop with someone who’s actually been in your seat.',
+    body: 'Grow your network beyond the four walls of your own firm, with professionals who share your standards and understand where your expertise fits. Get work referred across borders, and when you want a sounding board, ideate with people in your focus area.',
     stats: [
       ['Verified', 'Every single member'],
-      ['1:1', 'Direct calls, no platform between'],
+      ['Cross-border', 'Referrals'],
     ],
     mock: <PeersMock />,
   },
   {
-    n: '04 · Perks & Product Discounts',
+    vertical: 'Learning',
+    title: (
+      <>
+        Stay ahead without
+        <br />
+        losing billable hours.
+      </>
+    ),
+    body: 'Rule changes, new approaches and what peers are seeing, through articles, practitioner-led webinars, podcasts and a newsletter that brings what matters to your inbox. Built around the work you already do, so it fits alongside client work rather than competing with it.',
+    stats: [
+      ['Practitioner-led', 'Written by members'],
+      ['Inbox', 'Newsletter'],
+    ],
+    mock: <ArticleMock />,
+  },
+  {
+    vertical: 'Curated tools',
     title: (
       <>
         Deals on the tools
@@ -97,58 +124,40 @@ const BENEFITS: Benefit[] = [
         your practice runs on.
       </>
     ),
-    body: 'You’re already paying full price for the research, AI, accounting and productivity tools your practice runs on. The moment you join GrowXQ, they get cheaper. No forms, no haggling, the discount is just there, waiting for you. And the deals keep piling up every quarter.',
+    body: 'Tools hand-picked for your practice, some at better prices than you would get alone, each chosen to make your day-to-day work faster. Every vendor relationship is disclosed, so you can judge each tool on its merits.',
     stats: [
-      ['Partner', 'Deals & discounts'],
-      ['Growing', 'New deals each quarter'],
+      ['Hand-picked', 'For your practice'],
+      ['Disclosed', 'Every vendor relationship'],
     ],
     mock: <DealsMock />,
-    soon: true,
   },
   {
-    n: '05 · Community Discussions',
+    vertical: 'Talent',
     title: (
       <>
-        Ask. Answer. Learn.
+        The right people,
         <br />
-        With people who know.
+        ready from day one.
       </>
     ),
-    body: 'Members get access to topic-based discussion groups: International Tax, M&A, GST, Corporate Law, Capital Markets, and more. Ask a nuanced question and get a real answer from a verified peer or a recognised expert in that field. Not a forum. Not a Reddit thread. A professional community with credentials behind every reply.',
-    stats: [
-      ['Verified', 'Every respondent'],
-      ['Topic', 'Groups by practice area'],
-      ['Always', 'On, across time zones'],
-    ],
-    mock: <DiscussionsMock />,
-    soon: true,
-  },
-  {
-    n: '06 · Exclusive Events',
-    title: (
-      <>
-        In the room with
-        <br />
-        the right people.
-      </>
-    ),
-    body: 'Roundtables, webinars, and in-person events at global financial centres, reserved exclusively for verified members. Curated by practice area and jurisdiction so every session is directly relevant to your work, not a generic industry conference.',
-    stats: [
-      ['Members', 'Only, not public'],
-      ['Global', 'Financial centres'],
-    ],
-    mock: <EventsMock />,
+    body: 'Finding people who already understand the work is one of the hardest problems in practice today. We are working to bridge that gap, so from filing season to a large transaction you get support that is useful from the first day, not after weeks of onboarding.',
+    stats: [['Peak', 'Capacity when you need it']],
+    mock: <TalentMock />,
     soon: true,
   },
 ];
 
 const STEPS: [string, string, string][] = [
-  ['Apply', 'Submit your credentials, practice details, and two peer references. Takes about 10 minutes.', '10 min'],
-  ['Verify', 'Our team manually cross-checks every credential and contacts your references.', '5 business days'],
+  ['Apply', 'Import your LinkedIn profile, then add your services and rates. Takes about 10 minutes.', '10 min'],
+  [
+    'Verify',
+    'Our team checks your credentials and experience, and takes feedback from fellow professionals.',
+    '5–7 business days',
+  ],
   [
     'Onboard',
-    'Build your profile, set rates and availability, and publish your first article, with team support throughout.',
-    'Live in ~2 weeks',
+    'Your verified profile goes live. Publish your first article, with team support throughout.',
+    'Once approved',
   ],
   [
     'Grow',
@@ -179,8 +188,8 @@ const CHECKS: { title: string; body: string; icon: ReactNode }[] = [
     ),
   },
   {
-    title: 'Peer references',
-    body: 'Two professional references are contacted directly as part of every application - no exceptions, regardless of seniority.',
+    title: 'Peer feedback',
+    body: 'We take feedback from fellow professionals on every application, regardless of seniority.',
     icon: (
       <>
         <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
@@ -200,6 +209,12 @@ const CHECKS: { title: string; body: string; icon: ReactNode }[] = [
     ),
   },
 ];
+
+function verticalFor(title: string): Vertical {
+  const v = VERTICALS.find((x) => x.title === title);
+  if (!v) throw new Error(`Membership benefit "${title}" has no matching homepage benefit in VERTICALS`);
+  return v;
+}
 
 function Arrow() {
   return (
@@ -266,8 +281,8 @@ export default async function MembershipPage() {
               <span className="text-accent">without ever giving up a cut</span> of what you earn.
             </h1>
             <p className="mt-5 max-w-[560px] text-lede text-ink-3">
-              A single flat annual fee unlocks client discovery, unlimited publishing, member events, and partner deals
-              with zero commission taken on any work you win.
+              A single flat annual fee unlocks AI tools and training, reach to new clients, a vetted global network and
+              curated tools, with zero commission on any work you win.
             </p>
             {showApply && (
               <Button href="/apply" className="mt-8">
@@ -326,16 +341,23 @@ export default async function MembershipPage() {
 
       {/* 3 · Benefits — text left / panel right, alternating */}
       {BENEFITS.map((b, i) => {
+        const v = verticalFor(b.vertical);
+        const channels = [...(v.channels ?? []), ...(b.extraChannels ?? [])];
         const reversed = i % 2 === 1;
         // Warm-grey band on the unreversed rows; the last row stays white so it doesn't merge into the tier band below.
         const tinted = !reversed;
         return (
-          <section key={b.n} className={`border-b border-line py-20 max-[640px]:py-14 ${tinted ? 'bg-bg-alt' : ''}`}>
+          <section
+            key={b.vertical}
+            className={`border-b border-line py-20 max-[640px]:py-14 ${tinted ? 'bg-bg-alt' : ''}`}
+          >
             <PageContainer className="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-[72px]">
               <div className={`min-w-0 ${reversed ? 'lg:order-2' : ''}`}>
                 {b.soon && <SoonBadge />}
                 <div>
-                  <Eyebrow>{b.n}</Eyebrow>
+                  <Eyebrow>
+                    {String(i + 1).padStart(2, '0')} · {v.title}
+                  </Eyebrow>
                 </div>
                 <h2 className="font-brand mt-4 text-section-title text-ink">{b.title}</h2>
                 <p className="mt-4 max-w-[480px] text-lede text-ink-3">{b.body}</p>
@@ -347,6 +369,15 @@ export default async function MembershipPage() {
                     </div>
                   ))}
                 </dl>
+                {channels.length > 0 && <BenefitChannels channels={channels} />}
+                {v.aside && (
+                  <p className="mt-5 text-sm text-ink-3">
+                    {v.aside.text}{' '}
+                    <a href={v.aside.href} className="whitespace-nowrap text-accent underline-offset-4 hover:underline">
+                      {v.aside.linkLabel} →
+                    </a>
+                  </p>
+                )}
               </div>
               <div
                 className={`min-w-0 rounded-[28px] p-8 max-[640px]:p-4 ${tinted ? 'border border-line bg-bg-card' : 'bg-bg-alt'} ${reversed ? 'lg:order-1' : ''}`}
@@ -499,11 +530,11 @@ export default async function MembershipPage() {
                 <div>
                   <Eyebrow dark>Ready to join?</Eyebrow>
                   <h2 className="font-brand mt-4 text-section-title text-bg-card">
-                    Applications reviewed in five business days.
+                    Applications reviewed in 5–7 business days.
                   </h2>
                   <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/55">
-                    Every application is personally reviewed. If accepted, your profile goes live within two weeks and
-                    clients can find you from day one.
+                    Every application is personally reviewed. Once you&apos;re approved, your verified profile goes live
+                    and clients can find you from day one.
                   </p>
                 </div>
                 <Button href="/apply" variant="secondary-dark" className="flex-none">
