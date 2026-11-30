@@ -3,7 +3,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { CopyValueButton } from '@/components/brand/CopyValueButton';
 import { PageContainer } from '@/components/layout/PageContainer';
-import { Eyebrow, buttonClasses } from '@/components/ui';
+import { Card, Eyebrow, buttonClasses } from '@/components/ui';
 import { LOGO_ASPECT_RATIO } from '@/lib/brand';
 import {
   BRAND_COLOURS,
@@ -15,8 +15,6 @@ import {
   type BrandLogoVariant,
 } from '@/lib/brand-assets';
 
-// DRAFT COPY — placeholder wording for the intro, usage and legal text; replace with final copy.
-
 export const metadata: Metadata = {
   title: 'Brand assets — GrowXQ',
   description: 'Download the GrowXQ logo and icon, and find our colours, typefaces and usage guidelines.',
@@ -25,26 +23,35 @@ export const metadata: Metadata = {
 
 const CONTACT_EMAIL = 'ask@growxq.com';
 
-const SECTIONS = [
-  { id: 'logo', label: 'Logo' },
-  { id: 'usage', label: 'Usage' },
-  { id: 'colour', label: 'Colour' },
-  { id: 'typeface', label: 'Typeface' },
-  { id: 'legal', label: 'Legal' },
-] as const;
-
 const DOS = [
-  'Use the On light version on white or light backgrounds, and On dark on Ink or dark photos.',
-  'Leave clear space around the logo of at least the height of the small green circle.',
-  'Use the SVG wherever you can. It stays sharp at any size.',
+  'Use the light version on light backgrounds, the dark one on dark.',
+  'Keep clear space around it of at least the green circle’s height.',
+  'Use the SVG wherever you can.',
 ];
 
 const DONTS = [
-  'Stretch, squash, rotate or crop the logo.',
-  'Change its colours, or add outlines, shadows or effects.',
-  'Rearrange the icon and the wordmark, or set "GrowXQ" in another typeface.',
-  'Place it on busy images or backgrounds without enough contrast.',
+  'Stretch, rotate, crop or recolour it.',
+  'Add outlines, shadows or effects.',
+  'Rearrange the icon and wordmark.',
+  'Place it on busy or low-contrast backgrounds.',
 ];
+
+const TYPEFACES = [
+  {
+    name: 'Cormorant Garamond',
+    role: 'Wordmark and headlines',
+    weights: 'Medium',
+    sampleClass: 'font-brand',
+  },
+  {
+    name: 'Geist',
+    role: 'Interface and body text',
+    weights: 'Regular, Medium, Semibold',
+    sampleClass: '',
+  },
+];
+
+const LOGOS = BRAND_LOGO_FAMILIES.flatMap((family) => family.variants.map((v) => ({ family, v })));
 
 const DOWNLOAD_ICON = (
   <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -52,110 +59,91 @@ const DOWNLOAD_ICON = (
   </svg>
 );
 
-function Section({
-  id,
-  eyebrow,
-  title,
-  intro,
-  children,
-}: {
-  id: string;
-  eyebrow: string;
-  title: string;
-  intro: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 border-t border-line pt-10 sm:pt-16">
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 id={`${id}-title`} className="mt-3 text-title text-ink sm:text-heading">
-        {title}
-      </h2>
-      <p className="mt-3 max-w-[620px] text-lede text-ink-3">{intro}</p>
-      <div className="mt-8 sm:mt-10">{children}</div>
-    </section>
-  );
+function PanelTitle({ children }: { children: ReactNode }) {
+  return <h2 className="text-title text-ink">{children}</h2>;
 }
 
-function LogoCard({ family, v }: { family: BrandLogoFamily; v: BrandLogoVariant }) {
+function LogoTile({ family, v }: { family: BrandLogoFamily; v: BrandLogoVariant }) {
   const dark = v.surface === 'dark';
   const wide = family.shape === 'wide';
+  const downloadLink =
+    'inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm text-ink-2 transition-colors hover:bg-bg-alt hover:text-ink';
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-bg-card">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card">
       <div
-        className={`flex h-44 items-center justify-center px-8 sm:h-64 ${dark ? 'bg-ink' : 'bg-bg'} ${dark ? '' : 'border-b border-line'}`}
+        className={`flex h-28 items-center justify-center px-5 sm:h-36 ${dark ? 'bg-ink' : 'border-b border-line bg-bg'}`}
       >
         <Image
           src={v.svg}
-          alt={`GrowXQ ${family.title.toLowerCase()}, ${v.label.toLowerCase()}`}
+          alt={`GrowXQ ${family.title.toLowerCase()} for ${v.surface} backgrounds`}
           width={wide ? Math.round(56 * LOGO_ASPECT_RATIO) : 96}
           height={wide ? 56 : 96}
           unoptimized
-          className={wide ? 'h-auto w-full max-w-[280px]' : 'h-20 w-20 sm:h-24 sm:w-24'}
+          className={wide ? 'h-auto w-full max-w-[200px]' : 'h-12 w-12 sm:h-16 sm:w-16'}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-        <div>
-          <p className="text-sm font-medium text-ink">{v.label}</p>
-          <p className="text-xs text-ink-4">PNG {family.pngWidth} px · transparent</p>
-        </div>
-        <div className="flex gap-2">
-          <a href={v.svg} download className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'px-4' })}>
-            {DOWNLOAD_ICON}
-            SVG
-          </a>
-          <a href={v.png} download className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'px-4' })}>
-            {DOWNLOAD_ICON}
-            PNG
-          </a>
-        </div>
+      <div className="px-4 pb-2 pt-3">
+        <p className="text-sm font-medium text-ink">{family.title}</p>
+        <p className="text-xs text-ink-4">{dark ? 'For dark backgrounds' : 'For light backgrounds'}</p>
+      </div>
+      <div className="mt-auto grid grid-cols-2 divide-x divide-line border-t border-line">
+        <a href={v.svg} download className={downloadLink} aria-label={`Download ${v.label} ${family.title} SVG`}>
+          {DOWNLOAD_ICON}
+          SVG
+        </a>
+        <a
+          href={v.png}
+          download
+          className={downloadLink}
+          aria-label={`Download ${v.label} ${family.title} PNG, ${family.pngWidth} px`}
+        >
+          {DOWNLOAD_ICON}
+          PNG
+        </a>
       </div>
     </div>
   );
 }
 
-function RuleList({ kind, items }: { kind: 'do' | 'dont'; items: string[] }) {
+function RuleItem({ kind, children }: { kind: 'do' | 'dont'; children: ReactNode }) {
   const isDo = kind === 'do';
   return (
-    <div className="min-w-0 rounded-card border border-line bg-bg-card p-6 sm:p-8">
-      <h3 className={`text-title ${isDo ? 'text-accent' : 'text-error'}`}>{isDo ? 'Do' : "Don't"}</h3>
-      <ul className="mt-5 flex flex-col gap-4">
-        {items.map((item) => (
-          <li key={item} className="flex gap-3 text-sm leading-relaxed text-ink-2">
-            <span
-              aria-hidden="true"
-              className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full ${isDo ? 'bg-neon text-accent' : 'bg-error/10 text-error'}`}
-            >
-              <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.8">
-                {isDo ? (
-                  <path d="m2.5 6.2 2.3 2.3 4.7-5" strokeLinecap="round" strokeLinejoin="round" />
-                ) : (
-                  <path d="m3 3 6 6M9 3 3 9" strokeLinecap="round" />
-                )}
-              </svg>
-            </span>
-            {item}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <li className="flex gap-2.5 text-sm leading-relaxed text-ink-2">
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full ${isDo ? 'bg-neon text-accent' : 'bg-error/10 text-error'}`}
+      >
+        <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.8">
+          {isDo ? (
+            <path d="m2.5 6.2 2.3 2.3 4.7-5" strokeLinecap="round" strokeLinejoin="round" />
+          ) : (
+            <path d="m3 3 6 6M9 3 3 9" strokeLinecap="round" />
+          )}
+        </svg>
+      </span>
+      <span>
+        <span className="sr-only">{isDo ? 'Do: ' : "Don't: "}</span>
+        {children}
+      </span>
+    </li>
   );
 }
 
 export default function BrandPage() {
   return (
-    <PageContainer className="py-10 sm:py-24">
+    <PageContainer className="py-10 sm:py-16">
       {/* Intro */}
-      <header className="max-w-[760px]">
-        <Eyebrow>Brand</Eyebrow>
-        <h1 className="font-brand mt-4 text-section-title text-ink">
-          GrowXQ <span className="text-accent">brand assets</span>.
-        </h1>
-        <p className="mt-4 text-lede text-ink-3">
-          Our logo, colours and typefaces for partner pages, press and presentations. Use the SVG files wherever you
-          can: they scale to any size. The PNGs have transparent backgrounds.
-        </p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-[620px]">
+          <Eyebrow>Brand</Eyebrow>
+          <h1 className="font-brand mt-3 text-section-title text-ink">
+            GrowXQ <span className="text-accent">brand assets</span>
+          </h1>
+          <p className="mt-3 text-lede text-ink-3">
+            Logos, colours and typefaces for press, partner pages and presentations.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:items-end">
           <a
             href={BRAND_KIT_ZIP.href}
             download
@@ -168,144 +156,103 @@ export default function BrandPage() {
         </div>
       </header>
 
-      {/* Jump links */}
-      <nav aria-label="On this page" className="mt-10 sm:mt-14">
-        <ul className="flex flex-wrap gap-2">
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a
-                href={`#${s.id}`}
-                className="inline-flex min-h-[44px] items-center rounded-full border border-line px-4 text-sm text-ink-2 transition-colors hover:border-ink hover:text-ink"
-              >
-                {s.label}
-              </a>
-            </li>
+      {/* Logos: all four in one row on desktop */}
+      <section aria-labelledby="logos-title" className="mt-10 sm:mt-12">
+        <h2 id="logos-title" className="sr-only">
+          Logo and icon
+        </h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {LOGOS.map(({ family, v }) => (
+            <LogoTile key={`${family.id}-${v.surface}`} family={family} v={v} />
           ))}
-        </ul>
-      </nav>
+        </div>
+        <p className="mt-3 text-xs text-ink-4">
+          Use the logo by default and the icon for square spaces like avatars and favicons. SVGs scale to any size; PNGs
+          are transparent.
+        </p>
+      </section>
 
-      <div className="mt-12 flex flex-col gap-14 sm:mt-16 sm:gap-24">
-        <Section
-          id="logo"
-          eyebrow="Logo"
-          title="Logo and icon"
-          intro="Two versions of each: one for light backgrounds and one for dark. Pick the one that matches where it will sit."
-        >
-          <div className="flex flex-col gap-12">
-            {BRAND_LOGO_FAMILIES.map((family) => (
-              <div key={family.id}>
-                <h3 className="text-title text-ink">{family.title}</h3>
-                <p className="mt-1 text-sm text-ink-3">{family.description}</p>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-6">
-                  {family.variants.map((v) => (
-                    <LogoCard key={v.surface} family={family} v={v} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          id="usage"
-          eyebrow="Usage"
-          title="Using the logo"
-          intro="Keep the logo exactly as supplied, so GrowXQ looks the same wherever it appears."
-        >
-          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <RuleList kind="do" items={DOS} />
-            <RuleList kind="dont" items={DONTS} />
-          </div>
-          <div className="mt-6 rounded-card border border-line bg-bg-card p-6 sm:p-8">
-            <h3 className="text-title text-ink">Minimum size</h3>
-            <p className="mt-1 text-sm text-ink-3">Below these sizes the logo stops being legible.</p>
-            <dl className="mt-5 grid grid-cols-2 gap-4 sm:max-w-[480px]">
-              {BRAND_MIN_SIZES.map((m) => (
-                <div key={m.asset} className="rounded-panel bg-bg-alt p-4">
-                  <dt className="text-xs text-ink-4">{m.asset}</dt>
-                  <dd className="mt-1 text-sm font-medium text-ink">{m.screen}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </Section>
-
-        <Section
-          id="colour"
-          eyebrow="Colour"
-          title="Colour"
-          intro="One green carries the brand. Ink, Paper and White do the rest. Tap a value to copy it."
-        >
-          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+      {/* Guidelines */}
+      <div className="mt-8 grid gap-3 sm:mt-10 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card padding="md" className="min-w-0">
+          <PanelTitle>Colour</PanelTitle>
+          <p className="mt-1 text-xs text-ink-4">Tap a value to copy it.</p>
+          <ul className="mt-4 flex flex-col gap-1">
             {BRAND_COLOURS.map((c) => (
-              <div key={c.hex} className="overflow-hidden rounded-card border border-line bg-bg-card">
-                <div className={`h-28 sm:h-36 ${c.swatchClass} ${c.light ? 'border-b border-line' : ''}`} />
-                <div className="p-3">
-                  <div className="px-3 pb-2 pt-1">
-                    <p className="text-sm font-medium text-ink">{c.name}</p>
-                    <p className="text-xs text-ink-4">{c.role}</p>
-                  </div>
-                  <CopyValueButton label="HEX" value={c.hex} />
-                  <CopyValueButton label="RGB" value={c.rgb} />
+              <li key={c.hex} className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className={`h-10 w-10 flex-none rounded-panel ${c.swatchClass} ${c.light ? 'border border-line' : ''}`}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-ink">{c.name}</p>
+                  <p className="text-xs text-ink-4">{c.role}</p>
                 </div>
-              </div>
+                <div className="flex-none">
+                  <CopyValueButton label="HEX" value={c.hex} hideLabel />
+                </div>
+              </li>
             ))}
-          </div>
-        </Section>
-
-        <Section
-          id="typeface"
-          eyebrow="Typeface"
-          title="Typeface"
-          intro="A classic serif for the brand voice, and a clean sans for everything you read and use."
-        >
-          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <div className="min-w-0 rounded-card border border-line bg-bg-card p-6 sm:p-8">
-              <p className="text-xs text-ink-4">Display · wordmark and headlines</p>
-              <h3 className="mt-1 text-title text-ink">Cormorant Garamond</h3>
-              <p className="font-brand mt-6 text-display leading-none text-ink">Aa</p>
-              <p className="font-brand mt-4 break-all text-2xl text-ink-2">
-                ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789
-              </p>
-              <p className="mt-6 text-xs text-ink-4">Medium · free under the SIL Open Font License</p>
-            </div>
-            <div className="min-w-0 rounded-card border border-line bg-bg-card p-6 sm:p-8">
-              <p className="text-xs text-ink-4">Text · interface and body copy</p>
-              <h3 className="mt-1 text-title text-ink">Geist</h3>
-              <p className="mt-6 text-display leading-none text-ink">Aa</p>
-              <p className="mt-4 break-all text-xl text-ink-2">
-                ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789
-              </p>
-              <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-4">
-                <span className="font-normal">Regular</span>
-                <span className="font-medium">Medium</span>
-                <span className="font-semibold">Semibold</span>
-                <span>· free under the SIL Open Font License</span>
-              </p>
-            </div>
-          </div>
-        </Section>
-
-        <Section
-          id="legal"
-          eyebrow="Legal"
-          title="Permission to use"
-          intro="The GrowXQ name, logo and icon are trademarks of GrowXQ. You may use these files to refer to GrowXQ, for example on a partner page, in press coverage or in a presentation."
-        >
-          <ul className="flex max-w-[620px] flex-col gap-3 text-sm leading-relaxed text-ink-2">
-            <li>Don&apos;t use them in a way that suggests GrowXQ sponsors or endorses you without our agreement.</li>
-            <li>Don&apos;t use them as part of your own product, service or company name.</li>
-            <li>Don&apos;t alter the files beyond resizing them.</li>
           </ul>
-          <p className="mt-8 text-sm text-ink-3">
-            Need another format or have a question? Email{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent underline">
-              {CONTACT_EMAIL}
-            </a>
-            .
+        </Card>
+
+        <Card padding="md" className="min-w-0">
+          <PanelTitle>Typeface</PanelTitle>
+          <p className="mt-1 text-xs text-ink-4">Both free under the SIL Open Font License.</p>
+          <ul className="mt-4 flex flex-col divide-y divide-line">
+            {TYPEFACES.map((t) => (
+              <li key={t.name} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                <span
+                  aria-hidden="true"
+                  className={`flex h-16 w-16 flex-none items-center justify-center rounded-panel bg-bg-alt text-heading text-ink ${t.sampleClass}`}
+                >
+                  Aa
+                </span>
+                <div className="min-w-0">
+                  <p className={`text-xl text-ink ${t.sampleClass}`}>{t.name}</p>
+                  <p className="text-xs text-ink-4">
+                    {t.role} · {t.weights}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card padding="md" className="min-w-0 md:col-span-2 xl:col-span-1">
+          <PanelTitle>Usage</PanelTitle>
+          <p className="mt-1 text-xs text-ink-4">
+            Minimum size: {BRAND_MIN_SIZES.map((m) => `${m.asset.toLowerCase()} ${m.screen}`).join(', ')}.
           </p>
-        </Section>
+          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-1">
+            <ul className="flex flex-col gap-2.5" aria-label="Do">
+              {DOS.map((d) => (
+                <RuleItem key={d} kind="do">
+                  {d}
+                </RuleItem>
+              ))}
+            </ul>
+            <ul className="flex flex-col gap-2.5" aria-label="Don't">
+              {DONTS.map((d) => (
+                <RuleItem key={d} kind="dont">
+                  {d}
+                </RuleItem>
+              ))}
+            </ul>
+          </div>
+        </Card>
       </div>
+
+      {/* Legal */}
+      <p className="mt-8 max-w-[760px] text-xs leading-relaxed text-ink-4 sm:mt-10">
+        The GrowXQ name, logo and icon are trademarks of GrowXQ. You may use these files to refer to GrowXQ, but not to
+        suggest we endorse you, as part of your own product or company name, or altered beyond resizing. Need another
+        format? Email{' '}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent underline">
+          {CONTACT_EMAIL}
+        </a>
+        .
+      </p>
     </PageContainer>
   );
 }

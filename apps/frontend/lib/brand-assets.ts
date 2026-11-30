@@ -72,16 +72,16 @@ export interface BrandColour {
 // Values mirror the tokens in app/globals.css (--accent, --ink, --bg-alt, --bg).
 export const BRAND_COLOURS: BrandColour[] = [
   { name: 'GrowXQ Green', role: 'Primary', hex: '#00A682', rgb: '0 166 130', swatchClass: 'bg-accent' },
-  { name: 'Ink', role: 'Text and dark surfaces', hex: '#0B0B0C', rgb: '11 11 12', swatchClass: 'bg-ink' },
+  { name: 'Ink', role: 'Text, dark surfaces', hex: '#0B0B0C', rgb: '11 11 12', swatchClass: 'bg-ink' },
   {
     name: 'Paper',
-    role: 'Warm background',
+    role: 'Warm surfaces',
     hex: '#EFEEE7',
     rgb: '239 238 231',
     swatchClass: 'bg-bg-alt',
     light: true,
   },
-  { name: 'White', role: 'Page background', hex: '#FFFFFF', rgb: '255 255 255', swatchClass: 'bg-bg', light: true },
+  { name: 'White', role: 'Background', hex: '#FFFFFF', rgb: '255 255 255', swatchClass: 'bg-bg', light: true },
 ];
 
 export const BRAND_MIN_SIZES: { asset: string; screen: string }[] = [
