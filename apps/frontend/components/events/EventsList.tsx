@@ -19,6 +19,7 @@ import type { EventDto, EventOrganiserDto } from '@shared/event';
 import type { CategoryDto } from '@shared/category';
 import { EVENT_KIND_TABS, eventTypesForKind, type EventKind } from '@/lib/events/format';
 import { useUrlTab } from '@/lib/hooks/useUrlTab';
+import { SegmentedTabs, type SegmentedTab } from '@/components/ui';
 import { getEventDays, getEventOrganisers, listEventsPage } from '@/lib/api/events';
 import { toIsoDate } from '@/lib/api/events-query';
 import { EventsMonthSection, MonthHeading } from '@/components/events/EventsMonthSection';
@@ -49,6 +50,40 @@ function dayKey(d: Date): string {
 // loads its own events a few at a time with its own "Load more" (EventsMonthSection). Admin
 // (`events`): the full admin list is already loaded, so filtering stays client-side. `getAdminBadge`/`getAdminActions`
 // are optional per-event render slots the admin page uses.
+const TAB_ICON = 'h-4 w-4';
+const KIND_TABS: readonly SegmentedTab<EventKind>[] = EVENT_KIND_TABS.map((t) => ({
+  ...t,
+  shortLabel: t.key === 'courses' ? 'Courses' : undefined,
+  icon:
+    t.key === 'events' ? (
+      <svg
+        viewBox="0 0 24 24"
+        className={TAB_ICON}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4" />
+      </svg>
+    ) : (
+      <svg
+        viewBox="0 0 24 24"
+        className={TAB_ICON}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="9" r="6" />
+        <path d="M8.5 14 7 22l5-3 5 3-1.5-8" />
+      </svg>
+    ),
+}));
+
 export function EventsList({
   events = [],
   remote,
@@ -144,28 +179,6 @@ export function EventsList({
     }),
     [dateRange, countryFilter, formatFilter, typeFilter, query, lineFilter, topicFilter, organiserFilter, kind]
   );
-
-  // The other tab's count for the same filters, so both tabs say what switching would show. Types
-  // that don't exist on the other tab are dropped, as switching drops them.
-  const otherKind: EventKind | undefined = kind && (kind === 'events' ? 'courses' : 'events');
-  const [otherTotal, setOtherTotal] = useState<number | null>(otherKind && kindTotals ? kindTotals[otherKind] : null);
-  useEffect(() => {
-    if (!remote || !otherKind) return;
-    let cancelled = false;
-    const otherTypes = remoteQuery.type?.filter((t) => eventTypesForKind(otherKind).includes(t));
-    listEventsPage({
-      ...remoteQuery,
-      kind: otherKind,
-      type: otherTypes?.length ? otherTypes : undefined,
-      page: 1,
-      pageSize: 1,
-    })
-      .then((r) => !cancelled && setOtherTotal(r.total))
-      .catch(() => !cancelled && setOtherTotal(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [remote, remoteQuery, otherKind]);
 
   const selectKind = (next: EventKind) => {
     if (next === tab) return;
@@ -445,31 +458,7 @@ export function EventsList({
   return (
     <div>
       {kindTotals && kind && (
-        <div role="tablist" aria-label="Show" className="flex gap-7 border-b border-line max-sm:gap-5">
-          {EVENT_KIND_TABS.map((t) => {
-            const active = t.key === kind;
-            const count = active ? (showCount ? resultCount : null) : otherTotal;
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => selectKind(t.key)}
-                className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 pb-3 pt-1 text-[14.5px] font-medium transition-colors ${
-                  active ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-4 hover:text-ink-2'
-                }`}
-              >
-                {t.label}
-                {count !== null && (
-                  <span className={`font-mono text-[11px] font-normal ${active ? 'text-ink-3' : 'text-ink-4'}`}>
-                    {count.toLocaleString('en-GB')}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedTabs label="Show" tabs={KIND_TABS} value={kind} onChange={selectKind} className="mb-2 max-sm:mb-1" />
       )}
       {/* Phones: Filters button + count (sticky) and removable chips (the hero search too); larger
           screens use the dropdowns below. */}
