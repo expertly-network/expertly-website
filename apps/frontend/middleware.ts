@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { getApiUrl, getSiteUrlOrDefault, getSupabaseUrl, isSiteLaunched } from '@/lib/env';
 import { COUPON_COOKIE, COUPON_COOKIE_MAX_AGE, cleanCouponCode, isOpenBeforeLaunch } from '@/lib/launch';
+import { ARTICLE_WRITE_PATH } from '@/lib/routes';
 
 // Routes that require a signed-in user. Add more prefixes here as new protected
 // pages ship (e.g. '/peer-connect').
-const PROTECTED_PREFIXES = ['/dashboard', '/apply', '/admin', '/articles/write', '/consultations'];
+const PROTECTED_PREFIXES = ['/dashboard', '/apply', '/admin', ARTICLE_WRITE_PATH, '/consultations'];
 
 const isDev = process.env.NODE_ENV !== 'production';
 

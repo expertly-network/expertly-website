@@ -25,6 +25,7 @@ import type { ArticleDto, ArticleListItemDto } from '@shared/article';
 import { mustHotlink } from '@/lib/images';
 import { ARTICLE_PROSE } from '@/lib/articles/prose';
 import { ARTICLE_LEGAL_DISCLAIMER } from '@/lib/articles/format';
+import { LIBRARY_PATH, articlesList, articlePath, articleWritePath } from '@/lib/routes';
 
 // Only the author/admin can open a non-published article (the API 404s everyone else), so this
 // banner is what tells them it isn't public — and why there's nothing to share yet.
@@ -68,12 +69,12 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   return {
     title: `${article.title} — GrowXQ`,
     description: article.excerpt,
-    alternates: { canonical: `/articles/${article.slug}` },
+    alternates: { canonical: articlePath(article.slug) },
     openGraph: {
       type: 'article',
       title: article.title,
       description: article.excerpt,
-      url: `/articles/${article.slug}`,
+      url: articlePath(article.slug),
       images: [{ url: article.coverImageUrl }],
     },
     twitter: {
@@ -94,7 +95,7 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
   if (!article) {
     notFound();
   }
-  if (article.slug !== params.slug) permanentRedirect(`/articles/${article.slug}`);
+  if (article.slug !== params.slug) permanentRedirect(articlePath(article.slug));
   // The full article, body included — signed-in readers only (the preview never carries the body).
   const fullArticle: ArticleDto | null =
     sessionUser && 'body' in article && typeof article.body === 'string' ? { ...article, body: article.body } : null;
@@ -124,12 +125,12 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
         <PageContainer className="absolute inset-x-0 bottom-0 flex items-center gap-3 pb-6">
-          <Link href="/articles" className="text-sm font-medium text-white/80 hover:text-white">
+          <Link href={LIBRARY_PATH} className="text-sm font-medium text-white/80 hover:text-white">
             ← Articles
           </Link>
           {article.services[0] && (
             <Link
-              href={`/articles?service=${encodeURIComponent(article.services[0].id)}`}
+              href={articlesList({ service: article.services[0].id })}
               title={`More articles on ${article.services[0].name}`}
               className="min-w-0 rounded-full hover:opacity-85"
             >
@@ -160,7 +161,7 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
               actions={
                 <>
                   {(article.authorId === sessionUser?.id || sessionUser?.role === 'admin') && (
-                    <Button href={`/articles/write?edit=${article.id}`} variant="secondary" size="sm">
+                    <Button href={articleWritePath(article.id)} variant="secondary" size="sm">
                       Edit
                     </Button>
                   )}

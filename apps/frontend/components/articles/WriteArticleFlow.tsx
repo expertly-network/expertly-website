@@ -18,6 +18,7 @@ import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import type { CategoryDto } from '@shared/category';
 import type { ArticleDto } from '@shared/article';
+import { LIBRARY_PATH, articlesList, articlePath } from '@/lib/routes';
 
 type Step = 'choose' | 'manual' | 'ai' | 'preview' | 'success';
 
@@ -125,12 +126,12 @@ export function WriteArticleFlow({
       if (editArticle) {
         await updateArticle(editArticle.id, payload);
         setSaved(true);
-        router.push(`/articles/${editArticle.slug}`);
+        router.push(articlePath(editArticle.slug));
       } else {
         await createArticle({ ...payload, ...creationFields });
         setSaved(true);
         // Lands on My Articles (where the draft now is) with a confirmation, not on Browse.
-        router.push('/articles?tab=mine&saved=draft');
+        router.push(articlesList({ tab: 'mine', saved: 'draft' }));
       }
     } catch (err) {
       setError(apiErrorMessage(err, 'Failed to save draft.'));
@@ -157,7 +158,7 @@ export function WriteArticleFlow({
         const isLive = editArticle.status === 'published' || editArticle.status === 'pending_review';
         const article = await updateArticle(editArticle.id, isLive ? payload : { ...payload, status: 'published' });
         setSaved(true);
-        router.push(`/articles/${article.slug}`);
+        router.push(articlePath(article.slug));
       } else {
         const article = await createArticle({ ...payload, ...creationFields });
         setSaved(true);
@@ -190,11 +191,11 @@ export function WriteArticleFlow({
               return;
             }
             if (editArticle) {
-              if (confirmLeave()) router.push(`/articles/${editArticle.slug}`);
+              if (confirmLeave()) router.push(articlePath(editArticle.slug));
               return;
             }
             if (step === 'choose') {
-              router.push('/articles');
+              router.push(LIBRARY_PATH);
               return;
             }
             setStep('choose');

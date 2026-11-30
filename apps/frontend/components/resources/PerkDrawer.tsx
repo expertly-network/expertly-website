@@ -5,6 +5,7 @@ import type { PerkDto } from '@shared/resource';
 import { Button, SideDrawer } from '@/components/ui';
 import { ResourceImage } from './ResourceImage';
 import { displayHost, externalHref } from '@/lib/members/format';
+import { TOOLS_PATH } from '@/lib/routes';
 
 const CHECK = (
   <svg
@@ -96,7 +97,7 @@ export function PerkDrawer({
       </Button>
     ) : null
   ) : (
-    <Button href="/login?returnTo=/perks" fullWidth>
+    <Button href={`/login?returnTo=${TOOLS_PATH}`} fullWidth>
       Sign in to see details
     </Button>
   );

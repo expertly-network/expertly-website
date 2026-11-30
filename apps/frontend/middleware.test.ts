@@ -89,9 +89,12 @@ describe('middleware matcher', () => {
   // Next compiles the matcher with path-to-regexp; its `(...)` group is a plain regex group.
   const matches = (path: string) => new RegExp(`^${pattern}$`).test(path);
 
-  it.each(['/', '/dashboard', '/members/jane-doe', '/articles/write', '/login', '/api/other'])('runs on %s', (path) => {
-    expect(matches(path)).toBe(true);
-  });
+  it.each(['/', '/dashboard', '/members/jane-doe', '/library/articles/write', '/login', '/api/other'])(
+    'runs on %s',
+    (path) => {
+      expect(matches(path)).toBe(true);
+    }
+  );
 
   it.each([
     '/api/health',
@@ -126,13 +129,13 @@ describe('pre-launch gate (SITE_LAUNCHED=false)', () => {
     const invitation = await go('/invitation');
     expect(invitation.headers.get('location')).toBeNull();
     expect(invitation.headers.get('x-middleware-rewrite')).toBeNull();
-    expect((await go('/articles')).headers.get('location')).toBe('https://growxq.test/');
+    expect((await go('/library')).headers.get('location')).toBe('https://growxq.test/');
   });
 
   it('lets an admin through to every page, including the real home page', async () => {
     session.userId = 'admin-1';
     session.role = 'admin';
-    for (const path of ['/', '/events', '/articles', '/resources/perks']) {
+    for (const path of ['/', '/events', '/library', '/resources/perks']) {
       const res = await go(path);
       expect(res.headers.get('location')).toBeNull();
       expect(res.headers.get('x-middleware-rewrite')).toBeNull();

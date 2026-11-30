@@ -4,6 +4,7 @@ import { getArticleServer, getCategoriesServer } from '@/lib/api/server';
 import { ArticlesTabsNav } from '@/components/articles/ArticlesTabsNav';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { WriteArticleFlow } from '@/components/articles/WriteArticleFlow';
+import { LIBRARY_PATH, ARTICLE_WRITE_PATH } from '@/lib/routes';
 
 export const metadata = {
   title: 'Write an Article — GrowXQ',
@@ -15,10 +16,10 @@ export default async function WriteArticlePage(props: { searchParams: Promise<{ 
   const searchParams = await props.searchParams;
   const profile = await getSessionUser();
   if (!profile) {
-    redirect(`/login?returnTo=/articles/write${searchParams.edit ? `?edit=${searchParams.edit}` : ''}`);
+    redirect(`/login?returnTo=${ARTICLE_WRITE_PATH}${searchParams.edit ? `?edit=${searchParams.edit}` : ''}`);
   }
   if (profile.role === 'client') {
-    redirect('/articles');
+    redirect(LIBRARY_PATH);
   }
 
   const [categories, editArticle] = await Promise.all([
@@ -28,7 +29,7 @@ export default async function WriteArticlePage(props: { searchParams: Promise<{ 
 
   if (searchParams.edit) {
     if (!editArticle) notFound();
-    if (editArticle.authorId !== profile.id && profile.role !== 'admin') redirect('/articles');
+    if (editArticle.authorId !== profile.id && profile.role !== 'admin') redirect(LIBRARY_PATH);
   }
 
   return (

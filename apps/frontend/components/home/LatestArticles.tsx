@@ -5,6 +5,7 @@ import { formatArticleDate, formatReadTime, formatAuthorDesignation } from '@/li
 import type { ArticleListItemDto } from '@shared/article';
 import { ArticleListRow } from '@/components/articles/ArticleListRow';
 import { mustHotlink } from '@/lib/images';
+import { articlePath } from '@/lib/routes';
 
 function AuthorAvatar({ article, size }: { article: ArticleListItemDto; size: 36 | 60 }) {
   const dimension = size === 60 ? 'h-[60px] w-[60px]' : 'h-9 w-9';
@@ -49,7 +50,7 @@ export function LatestArticles({ articles }: { articles: ArticleListItemDto[] })
         ))}
       </ul>
       <div className="hidden gap-12 sm:grid lg:grid-cols-[1.3fr_1fr]">
-        <Link href={`/articles/${featured.slug}`} className="flex flex-col gap-5">
+        <Link href={articlePath(featured.slug)} className="flex flex-col gap-5">
           <div className="relative min-h-[220px] flex-1 overflow-hidden rounded-2xl border border-line bg-bg-alt lg:min-h-[300px]">
             {featured.coverImageUrl ? (
               <Image
@@ -97,7 +98,7 @@ export function LatestArticles({ articles }: { articles: ArticleListItemDto[] })
 function ArticleRow({ a, position }: { a: ArticleListItemDto; position: number }) {
   const designation = formatAuthorDesignation(a.authorHeadline, a.authorFirmName);
   return (
-    <Link href={`/articles/${a.slug}`} className="flex items-start gap-4 py-4 lg:first:pt-0 lg:last:pb-0">
+    <Link href={articlePath(a.slug)} className="flex items-start gap-4 py-4 lg:first:pt-0 lg:last:pb-0">
       <div className="flex-none font-mono text-sm text-ink-4">{String(position).padStart(2, '0')}</div>
       <div className="min-w-0 flex-1">
         <h4 className="text-title text-ink">{a.title}</h4>

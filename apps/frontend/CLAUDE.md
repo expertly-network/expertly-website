@@ -70,6 +70,12 @@ a tablet layout. No horizontal scroll (`scrollWidth === clientWidth`). Exercise 
 (sheets, swipe rows, load more, sticky bars) in a real browser — headless Chrome for public pages,
 the signed-in Chrome session (Claude in Chrome) for gated content — and say plainly if you couldn't.
 
+## Links to pages
+
+Library, article, Technology and Tools URLs come from `lib/routes.ts` (`LIBRARY_PATH`, `articlePath(slug)`,
+`articleWritePath(id)`, `articlesList({ tab })`, `TECHNOLOGY_PATH`, `TOOLS_PATH`). Never hand-write `"/library/..."`
+in a link, so a section can be renamed or moved in one file. Old URLs redirect in `next.config.js`.
+
 ## Contract, not guesswork
 
 Import request/response shapes from `@shared/*` (`packages/shared-types/`) with `import type` —

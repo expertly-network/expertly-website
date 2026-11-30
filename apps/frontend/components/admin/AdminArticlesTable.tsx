@@ -8,6 +8,7 @@ import { reviewArticle } from '@/lib/api/articles';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import type { AdminArticleListItemDto } from '@shared/article';
 import { formatDate } from '@/lib/dates';
+import { articlePath } from '@/lib/routes';
 
 function AdminArticleRow({
   article,
@@ -56,7 +57,7 @@ function AdminArticleRow({
   return (
     <tr className="border-b border-line align-top last:border-b-0">
       <td className="px-6 py-4">
-        <Link href={`/articles/${article.id}`} className="font-medium text-ink hover:text-accent">
+        <Link href={articlePath(article.id)} className="font-medium text-ink hover:text-accent">
           {article.title}
         </Link>
         <div className="mt-1 text-xs text-ink-3">by {article.authorName}</div>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { LearningDto, PerkDto } from '@shared/resource';
 import { Button } from '@/components/ui';
 import { ResourceImage } from '@/components/resources/ResourceImage';
+import { TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 
 function Chip({ children, dark }: { children: ReactNode; dark?: boolean }) {
   return (
@@ -59,7 +60,7 @@ export function DashboardResources({ learnings, perks }: { learnings: LearningDt
       </div>
       <div className="grid gap-5 md:grid-cols-2 xl:gap-6">
         <Link
-          href="/learnings"
+          href={TECHNOLOGY_PATH}
           className="group flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card transition-colors hover:border-line-2"
         >
           <div className="relative aspect-[16/10] bg-ink">
@@ -90,7 +91,7 @@ export function DashboardResources({ learnings, perks }: { learnings: LearningDt
         </Link>
 
         <Link
-          href="/perks"
+          href={TOOLS_PATH}
           className="group flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card transition-colors hover:border-line-2"
         >
           <div className="relative flex aspect-[16/10] items-center justify-center gap-3 overflow-hidden bg-ink px-5">

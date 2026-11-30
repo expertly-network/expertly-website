@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { LogoImage } from '@/components/Logo';
 import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/consent';
+import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 
 const CONTACT_EMAIL = 'ask@growxq.com';
 
@@ -12,15 +13,15 @@ const LINK_GROUPS: { label: string; links: FooterLink[] }[] = [
     label: 'Explore',
     links: [
       { label: 'Members', href: '/members' },
-      { label: 'Library', href: '/articles' },
+      { label: 'Library', href: LIBRARY_PATH },
       { label: 'Events', href: '/events' },
     ],
   },
   {
     label: 'Resources',
     links: [
-      { label: 'Technology', href: '/learnings' },
-      { label: 'Tools', href: '/perks' },
+      { label: 'Technology', href: TECHNOLOGY_PATH },
+      { label: 'Tools', href: TOOLS_PATH },
     ],
   },
   {

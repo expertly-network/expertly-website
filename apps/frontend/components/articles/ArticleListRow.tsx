@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { formatArticleDate, formatReadTime } from '@/lib/articles/format';
 import { mustHotlink } from '@/lib/images';
 import type { ArticleListItemDto } from '@shared/article';
+import { articlePath } from '@/lib/routes';
 
 // Article row, news-app style: service label, headline, byline, and a cover on the right. Used by
 // the home page's latest articles and the /articles list on phones. `detailed` is the member
@@ -10,7 +11,7 @@ import type { ArticleListItemDto } from '@shared/article';
 // excerpt, and a larger cover from 640px.
 export function ArticleListRow({ article: a, detailed = false }: { article: ArticleListItemDto; detailed?: boolean }) {
   return (
-    <Link href={`/articles/${a.slug}`} className="flex items-start gap-4 py-4">
+    <Link href={articlePath(a.slug)} className="flex items-start gap-4 py-4">
       <div className="min-w-0 flex-1">
         {/* Category on the left, read time on the right — the same top line in every article list. */}
         <div className="flex items-baseline justify-between gap-3">

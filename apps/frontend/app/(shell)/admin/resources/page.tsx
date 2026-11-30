@@ -11,6 +11,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { PageHero } from '@/components/layout/PageHero';
 import { Button, Card } from '@/components/ui';
 import { AdminResources } from '@/components/resources/AdminResources';
+import { TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 export const metadata = { title: 'Resources — Admin — GrowXQ' };
 export default async function AdminResourcesPage() {
   const user = await getSessionUser();
@@ -45,10 +46,10 @@ export default async function AdminResourcesPage() {
         lede="Manage perks, useful videos, member templates, and the collections that bring them together."
       >
         <div className="flex flex-wrap gap-3">
-          <Button href="/perks" variant="ghost-dark">
+          <Button href={TOOLS_PATH} variant="ghost-dark">
             View perks ↗
           </Button>
-          <Button href="/learnings" variant="ghost-dark">
+          <Button href={TECHNOLOGY_PATH} variant="ghost-dark">
             View learnings ↗
           </Button>
         </div>

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui';
 import type { ArticleListItemDto } from '@shared/article';
 import { mustHotlink } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
+import { articlePath } from '@/lib/routes';
 
 // Same service first, backfilled with other published articles, capped at 4. The page passes an
 // already-picked handful (see loadRelated in articles/[slug]/page.tsx), not the full list.
@@ -30,7 +31,7 @@ export function RelatedArticles({
       <ul className="flex flex-col gap-3">
         {related.map((article) => (
           <li key={article.id}>
-            <Link href={`/articles/${article.slug}`} className="flex gap-3">
+            <Link href={articlePath(article.slug)} className="flex gap-3">
               <Image
                 src={article.coverImageUrl}
                 unoptimized={mustHotlink(article.coverImageUrl)}

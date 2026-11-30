@@ -1,7 +1,7 @@
 import { ArticlesHeroSearch } from '@/components/articles/ArticlesHeroSearch';
 import { PageHero } from '@/components/layout/PageHero';
 
-// Shared by /articles and /articles/write so the write flow keeps this header.
+// Shared by /library and /library/articles/write so the write flow keeps this header.
 export function ArticlesHero() {
   return (
     <PageHero

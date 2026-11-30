@@ -6,6 +6,7 @@ import type { AdminAiGenerationDetailDto, ArticleStatus } from '@shared/article'
 import { ExternalLink } from '@/components/shared/ExternalLink';
 import { AI_GENERATION_PROSE } from '@/lib/articles/prose';
 import { formatDateTime } from '@/lib/dates';
+import { articlePath } from '@/lib/routes';
 
 const ARTICLE_STATUS_LABEL: Record<ArticleStatus, string> = {
   draft: 'Draft',
@@ -244,7 +245,7 @@ export function AiGenerationDetail({ generation }: { generation: AdminAiGenerati
             {generation.article ? (
               <>
                 <Link
-                  href={`/articles/${generation.article.id}`}
+                  href={articlePath(generation.article.id)}
                   className="mt-1.5 block font-medium text-ink hover:text-accent"
                 >
                   {generation.article.title}

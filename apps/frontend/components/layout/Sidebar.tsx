@@ -4,6 +4,7 @@ import { Button } from '@/components/ui';
 import type { Profile } from '@/lib/auth/types';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { SignInButton, SignInLink } from '@/components/auth/SignInLink';
+import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 
 // 'rail' = collapsed icon rail that expands on hover. 'full' = always expanded.
 type SidebarVariant = 'rail' | 'full';
@@ -91,7 +92,7 @@ export function SidebarNav({ user, variant = 'full' }: { user: Profile | null; v
   return (
     <nav className="flex flex-1 flex-col gap-1 px-2">
       <div className={navSectionLabelClasses(variant)}>Explore</div>
-      <Link href="/articles" className={navLinkClasses(variant)}>
+      <Link href={LIBRARY_PATH} className={navLinkClasses(variant)}>
         <svg {...iconProps}>{LIBRARY_ICON}</svg>
         <span className={navLabelClasses(variant)}>Library</span>
       </Link>
@@ -106,11 +107,11 @@ export function SidebarNav({ user, variant = 'full' }: { user: Profile | null; v
       {/* Members already get these under "Member Benefits"; everyone else gets them here. */}
       {user?.role !== 'member' && (
         <>
-          <Link href="/learnings" className={navLinkClasses(variant)}>
+          <Link href={TECHNOLOGY_PATH} className={navLinkClasses(variant)}>
             <svg {...iconProps}>{LEARNINGS_ICON}</svg>
             <span className={navLabelClasses(variant)}>Technology</span>
           </Link>
-          <Link href="/perks" className={navLinkClasses(variant)}>
+          <Link href={TOOLS_PATH} className={navLinkClasses(variant)}>
             <svg {...iconProps}>{PERKS_ICON}</svg>
             <span className={navLabelClasses(variant)}>Tools</span>
           </Link>
@@ -141,11 +142,11 @@ export function SidebarNav({ user, variant = 'full' }: { user: Profile | null; v
             <svg {...iconProps}>{CONSULTATIONS_ICON}</svg>
             <span className={navLabelClasses(variant)}>Consultations</span>
           </Link>
-          <Link href="/learnings" className={navLinkClasses(variant)}>
+          <Link href={TECHNOLOGY_PATH} className={navLinkClasses(variant)}>
             <svg {...iconProps}>{LEARNINGS_ICON}</svg>
             <span className={navLabelClasses(variant)}>Technology</span>
           </Link>
-          <Link href="/perks" className={navLinkClasses(variant)}>
+          <Link href={TOOLS_PATH} className={navLinkClasses(variant)}>
             <svg {...iconProps}>{PERKS_ICON}</svg>
             <span className={navLabelClasses(variant)}>Tools</span>
           </Link>

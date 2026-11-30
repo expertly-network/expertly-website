@@ -9,6 +9,7 @@ import type {
   SearchResult,
 } from '@shared/search';
 import { formatDate } from '@/lib/dates';
+import { articlePath } from '@/lib/routes';
 
 // How an AI search response (POST /v1/search) is shown: the composed answer, then the best matches
 // grouped into members / articles / events, then "you might also need". Shared by SearchModal (live
@@ -154,7 +155,7 @@ export function SearchResults({
             {arts.map((a) =>
               row(
                 a.id,
-                `/articles/${a.slug}`,
+                articlePath(a.slug),
                 <>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center">

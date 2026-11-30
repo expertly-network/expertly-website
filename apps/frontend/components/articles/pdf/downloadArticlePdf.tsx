@@ -4,12 +4,13 @@ import type { ArticleDto } from '@shared/article';
 import { parseArticleHtml } from '@/lib/articles/html-blocks';
 import { fileStem, loadImageAsPng, loadPdfLogo, publicSiteUrl, registerPdfFonts, saveBlob } from '@/lib/pdf/browser';
 import { ArticlePdf } from './ArticlePdf';
+import { articlePath } from '@/lib/routes';
 
 // Client-only: builds the article PDF in the browser and saves it. Imported lazily from
 // ArticleDownloadButton so none of this (or @react-pdf/renderer) is in the page bundle.
 export async function downloadArticlePdf(article: ArticleDto): Promise<void> {
   registerPdfFonts();
-  const articleUrl = publicSiteUrl(`/articles/${article.slug}`);
+  const articleUrl = publicSiteUrl(articlePath(article.slug));
 
   const [qrDataUrl, logoDataUrl, authorPhotoDataUrl] = await Promise.all([
     QRCode.toDataURL(articleUrl, {

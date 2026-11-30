@@ -25,6 +25,7 @@ import { OG_IMAGE_SRC } from '@/lib/brand';
 import type { MemberListItemDto } from '@shared/member';
 import type { CategoryDto } from '@shared/category';
 import type { ArticleListItemDto } from '@shared/article';
+import { LIBRARY_PATH } from '@/lib/routes';
 
 export const metadata = {
   title: 'GrowXQ: the growth platform for independent and mid-size finance and tax firms',
@@ -137,8 +138,8 @@ async function LatestArticlesSection() {
               Articles by members on tax, M&A, compliance and more.
             </p>
           </div>
-          <MobileViewAll href="/articles" />
-          <Button href="/articles" variant="secondary" className="hidden sm:inline-flex">
+          <MobileViewAll href={LIBRARY_PATH} />
+          <Button href={LIBRARY_PATH} variant="secondary" className="hidden sm:inline-flex">
             View all
           </Button>
         </div>

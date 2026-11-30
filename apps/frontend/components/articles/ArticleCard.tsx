@@ -6,6 +6,7 @@ import type { ArticleListItemDto } from '@shared/article';
 import { mustHotlink } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
 import { ArticleCountries } from '@/components/articles/ArticleCountries';
+import { articlesList, articlePath } from '@/lib/routes';
 
 // Cover image, service label, title, countries, then an author row with date + read time.
 // The title's link stretches over the whole card; the service label is a separate link (above
@@ -33,7 +34,7 @@ export function ArticleCard({ article }: { article: ArticleListItemDto }) {
         {primaryService && (
           <div className="mb-3 flex min-w-0" title={`More articles on ${primaryService.name}`}>
             <Link
-              href={`/articles?service=${encodeURIComponent(primaryService.id)}`}
+              href={articlesList({ service: primaryService.id })}
               className="relative z-10 max-w-full rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Badge variant="brand" className="max-w-full transition-opacity hover:opacity-80">
@@ -45,7 +46,7 @@ export function ArticleCard({ article }: { article: ArticleListItemDto }) {
 
         <h3 className="line-clamp-2 text-title text-ink">
           <Link
-            href={`/articles/${article.slug}`}
+            href={articlePath(article.slug)}
             className="after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:outline-none"
           >
             {article.title}

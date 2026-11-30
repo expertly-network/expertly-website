@@ -31,6 +31,7 @@ import type { Profile } from '@/lib/auth/types';
 import { formatDate } from '@/lib/dates';
 import { MEMBER_TIER_LABEL } from '@/lib/members/format';
 import { getLearningsServer, getPerksServer } from '@/lib/api/resources.server';
+import { articlesList, articleWritePath } from '@/lib/routes';
 
 export const metadata = { title: 'Dashboard — GrowXQ' };
 
@@ -130,7 +131,7 @@ async function RoiPanel() {
       value: published,
       label: 'Articles written',
       detail: inReview ? `${inReview} in review` : 'Under your name, searchable',
-      href: '/articles?tab=mine',
+      href: articlesList({ tab: 'mine' }),
       icon: (
         <>
           <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
@@ -142,7 +143,7 @@ async function RoiPanel() {
       value: drafts,
       label: 'Drafts in progress',
       detail: drafts ? 'Finish one to publish it' : 'Start your next article',
-      href: '/articles?tab=mine',
+      href: articlesList({ tab: 'mine' }),
       icon: <path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />,
     },
   ];
@@ -394,7 +395,7 @@ async function RemindersCard() {
       unit: drafts.length === 1 ? 'Article' : 'Articles',
       title: 'Still in draft',
       detail: `Finish “${drafts[0].title}”`,
-      href: `/articles/write?edit=${drafts[0].id}`,
+      href: articleWritePath(drafts[0].id),
     });
   }
   return (

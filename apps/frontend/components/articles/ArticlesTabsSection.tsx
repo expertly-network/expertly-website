@@ -23,7 +23,7 @@ export function ArticlesTabsSection({
   categories: CategoryDto[];
   myArticles: ArticleListItemDto[];
   canWrite: boolean;
-  /** Set from ?tab=mine so a link straight to "My Articles" (e.g. from /articles/write's nav)
+  /** Set from ?tab=mine so a link straight to "My Articles" (e.g. from /library/articles/write's nav)
    * lands on the right panel instead of always defaulting to Browse. */
   initialTab?: ArticlesTab;
   /** From ?service=<id>: the browse grid starts filtered to that service. */

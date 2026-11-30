@@ -5,10 +5,11 @@ import { usePathname } from 'next/navigation';
 import { SearchModal } from '@/components/home/SearchModal';
 import { OPEN_SEARCH_EVENT } from '@/lib/search/open-search';
 import type { SearchScope } from '@shared/search';
+import { LIBRARY_PATH, ARTICLE_WRITE_PATH } from '@/lib/routes';
 
 // Pages where a fixed bottom bar would clash with the page's own UI (forms, editors, the member
 // profile's mobile action bar, admin tables).
-const HIDDEN_PREFIXES = ['/admin', '/apply', '/articles/write', '/login', '/signup', '/onboarding'];
+const HIDDEN_PREFIXES = ['/admin', '/apply', ARTICLE_WRITE_PATH, '/login', '/signup', '/onboarding'];
 
 // The floating "Ask GrowXQ" launcher from the design prototype (design/static_html/assets/
 // home.css `.floating-search`): a dark pill at the bottom centre that appears only while the visitor
@@ -21,7 +22,7 @@ export function FloatingSearch() {
   const [open, setOpen] = useState(false);
   const hidden = HIDDEN_PREFIXES.some((p) => pathname.startsWith(p)) || /^\/members\/[^/]+/.test(pathname);
 
-  const scope: SearchScope = pathname.startsWith('/articles')
+  const scope: SearchScope = pathname.startsWith(LIBRARY_PATH)
     ? 'articles'
     : pathname.startsWith('/events')
       ? 'events'

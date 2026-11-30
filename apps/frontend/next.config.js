@@ -66,5 +66,21 @@ module.exports = (phase) => {
     async headers() {
       return [{ source: '/:path*', headers: securityHeaders }];
     },
+    // Renamed sections (2026-11-30): Articles → Library, Learnings → Technology, Perks/Templates → Tools.
+    // Old URLs were live (shared links, search indexes, emails), so they redirect permanently; the
+    // query string is carried over. Article pages sit under /library/articles/<slug> so the Library
+    // can later hold podcasts etc. next to articles without a second URL change.
+    async redirects() {
+      return [
+        { source: '/articles', destination: '/library', permanent: true },
+        { source: '/articles/:path+', destination: '/library/articles/:path+', permanent: true },
+        { source: '/learnings', destination: '/technology', permanent: true },
+        { source: '/perks', destination: '/tools', permanent: true },
+        { source: '/templates', destination: '/tools', permanent: true },
+        // For now the Library *is* the article list. Temporary, because /library/articles becomes
+        // the article-only list once the Library holds other formats.
+        { source: '/library/articles', destination: '/library', permanent: false },
+      ];
+    },
   };
 };

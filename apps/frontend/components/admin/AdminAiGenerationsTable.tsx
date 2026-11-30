@@ -6,6 +6,7 @@ import { Input } from '@/components/ui';
 import { AiGenerationStatusBadge } from '@/components/admin/AiGenerationStatusBadge';
 import type { AdminAiGenerationListItemDto, AiGenerationStatus } from '@shared/article';
 import { formatDate, formatTime } from '@/lib/dates';
+import { articlePath } from '@/lib/routes';
 
 type Filter = 'all' | 'saved' | AiGenerationStatus;
 
@@ -108,7 +109,7 @@ export function AdminAiGenerationsTable({ generations }: { generations: AdminAiG
                     </td>
                     <td className="px-6 py-4 text-sm">
                       {g.article ? (
-                        <Link href={`/articles/${g.article.id}`} className="text-ink-2 hover:text-accent">
+                        <Link href={articlePath(g.article.id)} className="text-ink-2 hover:text-accent">
                           {g.article.title}
                         </Link>
                       ) : (

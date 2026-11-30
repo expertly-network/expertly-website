@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { WriteArticleCtaButton } from '@/components/articles/WriteArticleCtaButton';
+import { LIBRARY_PATH, articlesList } from '@/lib/routes';
 
 export type ArticlesTab = 'browse' | 'mine';
 
@@ -34,11 +35,11 @@ export function ArticlesTabsNav({
           </>
         ) : (
           <>
-            <Link href="/articles" className={TAB_CLASSES(active === 'browse')}>
+            <Link href={LIBRARY_PATH} className={TAB_CLASSES(active === 'browse')}>
               Browse library
             </Link>
             {canWrite && (
-              <Link href="/articles?tab=mine" className={TAB_CLASSES(active === 'mine')}>
+              <Link href={articlesList({ tab: 'mine' })} className={TAB_CLASSES(active === 'mine')}>
                 My articles
               </Link>
             )}

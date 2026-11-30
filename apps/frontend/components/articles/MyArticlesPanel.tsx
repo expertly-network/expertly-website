@@ -13,6 +13,7 @@ import { deleteArticle, updateArticle } from '@/lib/api/articles';
 import type { ArticleListItemDto, ArticleStatus } from '@shared/article';
 import { mustHotlink } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
+import { articlePath, articleWritePath } from '@/lib/routes';
 
 type PendingAction = { kind: 'delete' | 'unpublish'; article: ArticleListItemDto };
 
@@ -85,7 +86,7 @@ export function MyArticlesPanel({ articles }: { articles: ArticleListItemDto[] }
               key={article.id}
               className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-bg-card transition-colors hover:border-line-2"
             >
-              <Link href={`/articles/${article.slug}`} className="flex flex-1 flex-col">
+              <Link href={articlePath(article.slug)} className="flex flex-1 flex-col">
                 <div className="relative h-[140px] w-full bg-bg-alt">
                   <span
                     className={`absolute left-3 top-3 z-[2] rounded-full px-2.5 py-1 text-[10px] font-bold text-bg-card ${badge.className}`}
@@ -128,7 +129,7 @@ export function MyArticlesPanel({ articles }: { articles: ArticleListItemDto[] }
                 </button>
               </div>
               <Link
-                href={`/articles/write?edit=${article.id}`}
+                href={articleWritePath(article.id)}
                 aria-label="Edit article"
                 title="Edit article"
                 className="absolute right-3 top-3 z-[2] flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65"

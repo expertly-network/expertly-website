@@ -1,3 +1,4 @@
+import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 // The six member benefits (the dial in MemberBenefits), in order; Technology leads.
 // TODO(content): confirm the outcomes with the founders before launch.
 
@@ -25,7 +26,7 @@ export type Channel = { name: string; href?: string; action?: 'search'; soon?: b
 
 // Shared channel entries, so one channel reads the same under every benefit it serves.
 const CH = {
-  articles: { name: 'Library', href: '/articles' },
+  articles: { name: 'Library', href: LIBRARY_PATH },
   podcast: { name: 'Podcast', soon: true },
   aiSearch: { name: 'AI search', action: 'search' },
   webinars: { name: 'Webinars', soon: true },
@@ -34,9 +35,9 @@ const CH = {
   peerConnect: { name: 'Peer connect', soon: true },
   consultations: { name: 'Consultations', href: '/consultations' },
   events: { name: 'Events', href: '/events' },
-  learnings: { name: 'AI learnings', href: '/learnings' },
+  learnings: { name: 'AI learnings', href: TECHNOLOGY_PATH },
   infrastructure: { name: 'AI infrastructure', soon: true },
-  tools: { name: 'Tools', href: '/perks' },
+  tools: { name: 'Tools', href: TOOLS_PATH },
   talent: { name: 'Talent', soon: true },
 } satisfies Record<string, Channel>;
 

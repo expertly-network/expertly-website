@@ -29,6 +29,7 @@ import {
   topicOptions,
   type LearningFilters,
 } from './learning-filters';
+import { TECHNOLOGY_PATH } from '@/lib/routes';
 
 const lockLabel = (v: LearningDto) =>
   v.canWatch ? 'Watch now ↗' : v.lockReason === 'sign_in' ? 'Sign in to watch' : 'Members only';
@@ -443,7 +444,7 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
                   ? 'Create your free account or sign in to try the first video in every learning path.'
                   : 'Members can watch every video. You can also explore the opening session in each learning path.'}
               </p>
-              <Button href={current.lockReason === 'sign_in' ? '/login?returnTo=/learnings' : '/membership'}>
+              <Button href={current.lockReason === 'sign_in' ? `/login?returnTo=${TECHNOLOGY_PATH}` : '/membership'}>
                 {current.lockReason === 'sign_in' ? 'Sign in' : 'Explore membership'}
               </Button>
             </Card>

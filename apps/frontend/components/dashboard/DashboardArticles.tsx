@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ArticleListItemDto } from '@shared/article';
 import { ArticleCard } from '@/components/articles/ArticleCard';
+import { LIBRARY_PATH, ARTICLE_WRITE_PATH, articlesList } from '@/lib/routes';
 
 type Tab = 'latest' | 'mine';
 
@@ -56,7 +57,7 @@ export function DashboardArticles({
             ))}
           </div>
           <Link
-            href="/articles/write"
+            href={ARTICLE_WRITE_PATH}
             className="inline-flex items-center gap-1.5 rounded-full bg-bg-alt px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-line"
           >
             <svg
@@ -76,7 +77,7 @@ export function DashboardArticles({
             Write an article
           </Link>
           <Link
-            href={tab === 'mine' ? '/articles?tab=mine' : '/articles'}
+            href={tab === 'mine' ? articlesList({ tab: 'mine' }) : LIBRARY_PATH}
             className="px-2 text-sm font-medium text-accent hover:underline"
           >
             See all <span aria-hidden="true">→</span>

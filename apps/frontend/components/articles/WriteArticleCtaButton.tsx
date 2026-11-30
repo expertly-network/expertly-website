@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ARTICLE_WRITE_PATH } from '@/lib/routes';
 
 const STAR_ICON = (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -9,7 +10,7 @@ const STAR_ICON = (
 export function WriteArticleCtaButton({ className = '' }: { className?: string }) {
   return (
     <Link
-      href="/articles/write"
+      href={ARTICLE_WRITE_PATH}
       className={`inline-flex items-center gap-2 rounded-[10px] bg-cta px-[18px] py-2.5 text-[13.5px] font-semibold text-bg-card transition-all hover:-translate-y-px hover:bg-cta-hover ${className}`.trim()}
     >
       {STAR_ICON}

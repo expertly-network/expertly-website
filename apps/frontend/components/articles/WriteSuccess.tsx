@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui';
 import { WriteCard } from '@/components/articles/WriteCard';
 import type { ArticleStatus } from '@shared/article';
+import { LIBRARY_PATH, articlePath } from '@/lib/routes';
 
 const CHECK_ICON = (
   <svg
@@ -40,8 +41,8 @@ export function WriteSuccess({ status, articleSlug }: { status: ArticleStatus; a
         </div>
       </div>
       <div className="flex gap-3 border-t border-line pt-5">
-        {isPublished && <Button href={`/articles/${articleSlug}`}>View article</Button>}
-        <Button href="/articles" variant={isPublished ? 'secondary' : 'primary'}>
+        {isPublished && <Button href={articlePath(articleSlug)}>View article</Button>}
+        <Button href={LIBRARY_PATH} variant={isPublished ? 'secondary' : 'primary'}>
           Back to library
         </Button>
       </div>

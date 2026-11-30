@@ -5,7 +5,7 @@ describe('safeReturnTo', () => {
   it.each([
     ['/dashboard', '/dashboard'],
     ['/members/jane-doe?tab=contact#reviews', '/members/jane-doe?tab=contact#reviews'],
-    ['/articles?q=tax%20tips&page=2', '/articles?q=tax%20tips&page=2'],
+    ['/library?q=tax%20tips&page=2', '/library?q=tax%20tips&page=2'],
     ['/', '/'],
     // An encoded tab stays an encoded path segment — same-origin, not a host.
     ['/%09/evil.com', '/%09/evil.com'],

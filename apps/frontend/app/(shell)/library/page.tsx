@@ -5,11 +5,12 @@ import { ArticlesHero } from '@/components/articles/ArticlesHero';
 import { ArticlesTabsSection } from '@/components/articles/ArticlesTabsSection';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { SuccessNotice } from '@/components/shared/SuccessNotice';
+import { LIBRARY_PATH } from '@/lib/routes';
 
 export const metadata = {
   title: 'Library — GrowXQ',
   description: 'Peer-reviewed analysis and expert commentary from verified finance, tax & law professionals.',
-  alternates: { canonical: '/articles' },
+  alternates: { canonical: LIBRARY_PATH },
 };
 
 function canWriteArticles(role: string | undefined): boolean {
