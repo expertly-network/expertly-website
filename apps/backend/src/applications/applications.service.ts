@@ -18,6 +18,7 @@ import type {
   ApplicationStatus,
   BillingPeriod,
   CouponPreviewResponse,
+  LinkedInImportResponse,
   MembershipTier,
   ServicePreference,
 } from '@shared/membership-application';
@@ -51,7 +52,9 @@ const ALLOWED_MIME: Record<UploadKind, string[]> = {
   photo: ['image/jpeg', 'image/png'],
   document: ['image/jpeg', 'image/png', 'application/pdf'],
 };
-const LINKEDIN_PHOTO_TIMEOUT_MS = 10_000;
+const LINKEDIN_PHOTO_TIMEOUT_MS = 15_000;
+// Each LinkedIn photo URL is tried this many times before moving to the next (smaller) size.
+const LINKEDIN_PHOTO_ATTEMPTS = 2;
 // Vetting documents one application may hold (each up to MAX_BYTES.document).
 const MAX_APPLICATION_DOCUMENTS = 10;
 
@@ -317,14 +320,72 @@ export class ApplicationsService {
 
   // Applicants only (client accounts — same rule as saveOrSubmit): it's a paid scrape that returns
   // a third party's profile data, not a general-purpose lookup.
-  async importFromLinkedIn(user: AuthenticatedUser, linkedinUrl: string) {
+  async importFromLinkedIn(user: AuthenticatedUser, linkedinUrl: string): Promise<LinkedInImportResponse> {
     if (user.role !== 'client') {
       throw new ForbiddenException({
         code: 'APPLICATION_CLIENTS_ONLY',
         message: 'Only client accounts can import a LinkedIn profile into an application.',
       });
     }
-    return this.linkedInImportProvider.importProfile(linkedinUrl);
+    const { profile, photoCandidates } = await this.linkedInImportProvider.importProfile(linkedinUrl);
+    const storedPhotoUrl = await this.storeImportedLinkedInPhoto(user, photoCandidates);
+    return { ...profile, storedPhotoUrl };
+  }
+
+  // Best-effort, and it always replaces the current photo: running the LinkedIn import is an
+  // explicit request for the LinkedIn photo, and the low-res OAuth picture saved at sign-in must
+  // never survive it. (It used to be up to the browser, which forgot after a reload that the
+  // current photo was the OAuth one and kept the 100x100 image.) Tries each candidate, best size
+  // first, retrying each once; returns the stored photo's URL, or undefined if every one failed.
+  private async storeImportedLinkedInPhoto(user: AuthenticatedUser, candidates: string[]): Promise<string | undefined> {
+    for (const url of candidates) {
+      let buffer: Buffer;
+      try {
+        buffer = await this.fetchLinkedInPhoto(url, true);
+      } catch {
+        continue; // already logged — move on to the next size
+      }
+      try {
+        const saved = await this.uploadFile(user, 'photo', {
+          buffer,
+          size: buffer.length,
+          originalname: 'linkedin-photo',
+        });
+        return saved.photoUrl ?? undefined;
+      } catch (error) {
+        // e.g. not a JPEG/PNG — another size may still be acceptable
+        this.logger.warn(
+          `Storing imported LinkedIn photo failed for ${user.id}: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+    if (candidates.length) this.logger.warn(`Every imported LinkedIn photo failed for ${user.id}; photo unchanged`);
+    return undefined;
+  }
+
+  // Downloads a LinkedIn photo, retrying transient failures. `pinned` URLs (media.licdn.com,
+  // checked by the caller) refuse redirects so the fetch can't be bounced to another host.
+  private async fetchLinkedInPhoto(url: string, pinned: boolean): Promise<Buffer> {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= LINKEDIN_PHOTO_ATTEMPTS; attempt++) {
+      try {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(LINKEDIN_PHOTO_TIMEOUT_MS),
+          ...(pinned ? { redirect: 'error' as const } : {}),
+        });
+        if (!response.ok) throw new Error(`status ${response.status}`);
+        // Refuse before buffering when the size is declared, and stop reading past the cap when not.
+        const declared = Number(response.headers.get('content-length'));
+        if (declared > MAX_BYTES.photo) throw new Error('photo too large');
+        return await readCapped(response, MAX_BYTES.photo);
+      } catch (error) {
+        lastError = error;
+        this.logger.warn(
+          `LinkedIn photo fetch failed (attempt ${attempt}/${LINKEDIN_PHOTO_ATTEMPTS}): ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
   // Stateless — lets the review step show the real discounted price live as a coupon is typed,
@@ -475,21 +536,11 @@ export class ApplicationsService {
         message: 'No LinkedIn photo available to import.',
       });
 
-    // A caller-supplied URL is already pinned to media.licdn.com by the DTO; refusing redirects
-    // keeps the fetch from being bounced to another host.
+    // A caller-supplied URL is already pinned to media.licdn.com by the DTO.
     let buffer: Buffer;
     try {
-      const response = await fetch(pictureUrl, {
-        signal: AbortSignal.timeout(LINKEDIN_PHOTO_TIMEOUT_MS),
-        ...(sourceUrl ? { redirect: 'error' as const } : {}),
-      });
-      if (!response.ok) throw new Error(`status ${response.status}`);
-      // Refuse before buffering when the size is declared, and stop reading past the cap when not.
-      const declared = Number(response.headers.get('content-length'));
-      if (declared > MAX_BYTES.photo) throw new Error('photo too large');
-      buffer = await readCapped(response, MAX_BYTES.photo);
-    } catch (error) {
-      this.logger.warn(`LinkedIn photo fetch failed: ${error instanceof Error ? error.message : String(error)}`);
+      buffer = await this.fetchLinkedInPhoto(pictureUrl, Boolean(sourceUrl));
+    } catch {
       throw new BadGatewayException({
         code: 'LINKEDIN_PHOTO_UNAVAILABLE',
         message: 'Failed to fetch LinkedIn photo.',

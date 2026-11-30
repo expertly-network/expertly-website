@@ -1,7 +1,7 @@
 import { BadGatewayException, Injectable, Logger, RequestTimeoutException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { EducationInput, LinkedInImportResponse, WorkExperienceInput } from '@shared/membership-application';
-import { LinkedInImportProvider } from './linkedin-import.provider';
+import { LinkedInImportProvider, type LinkedInImportResult } from './linkedin-import.provider';
 import { EDUCATIONS_MAX, WORK_EXPERIENCES_MAX } from '../dto/update-application.dto';
 
 const REQUEST_TIMEOUT_MS = 100_000;
@@ -71,20 +71,34 @@ interface RawLinkedInProfile {
   // The scraper's full-size profile photo (800x800) — far sharper than the 100x100 `picture`
   // claim on the LinkedIn OAuth identity, which is what made imported avatars look blurred.
   photo?: string | null;
-  profilePicture?: { url?: string } | null;
+  profilePicture?: { url?: string; sizes?: { url?: string; width?: number }[] } | null;
 }
 
-// Only LinkedIn's media CDN over https is passed on — the frontend sends this URL back to
-// POST /applications/me/photo/linkedin, which re-checks the same rule before fetching it.
-function linkedInPhotoUrl(raw: RawLinkedInProfile): string | undefined {
-  const url = raw.photo || raw.profilePicture?.url;
-  if (!url) return undefined;
+// Smallest size worth storing as a fallback — anything below is no better than the OAuth picture.
+const MIN_FALLBACK_PHOTO_WIDTH = 200;
+
+// Only LinkedIn's media CDN over https is ever fetched (server-side, so the host is pinned).
+function isLinkedInMediaUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && parsed.hostname === 'media.licdn.com' ? url : undefined;
+    return parsed.protocol === 'https:' && parsed.hostname === 'media.licdn.com';
   } catch {
-    return undefined;
+    return false;
   }
+}
+
+// Every usable photo URL, best first: the full-size photo (800x800), then the scrape's smaller
+// sizes largest-first down to 200px, so one failed fetch of the 800px file still yields a sharp
+// photo rather than leaving the 100x100 OAuth picture in place.
+export function linkedInPhotoCandidates(raw: RawLinkedInProfile): string[] {
+  const sizes = [...(raw.profilePicture?.sizes ?? [])]
+    .filter((s) => (s.width ?? 0) >= MIN_FALLBACK_PHOTO_WIDTH)
+    .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))
+    .map((s) => s.url);
+  const urls = [raw.photo, raw.profilePicture?.url, ...sizes].filter(
+    (u): u is string => typeof u === 'string' && isLinkedInMediaUrl(u)
+  );
+  return [...new Set(urls)];
 }
 
 // Drops entries missing a required field (title, company, or startYear), then caps — capping
@@ -143,7 +157,7 @@ function importFailed(): BadGatewayException {
 export class N8nLinkedInImportProvider implements LinkedInImportProvider {
   private readonly logger = new Logger(N8nLinkedInImportProvider.name);
 
-  async importProfile(linkedinUrl: string): Promise<LinkedInImportResponse> {
+  async importProfile(linkedinUrl: string): Promise<LinkedInImportResult> {
     const webhookUrl = process.env.LINKEDIN_IMPORT_WEBHOOK_URL;
     if (!webhookUrl) {
       this.logger.error('LinkedIn import refused: LINKEDIN_IMPORT_WEBHOOK_URL is not set');
@@ -203,9 +217,10 @@ export class N8nLinkedInImportProvider implements LinkedInImportProvider {
     return new RequestTimeoutException({ code: 'LINKEDIN_IMPORT_TIMEOUT', message: 'LinkedIn import timed out.' });
   }
 
-  private toResponse(raw: RawLinkedInProfile | undefined): LinkedInImportResponse {
-    if (!raw) return {};
-    return {
+  private toResponse(raw: RawLinkedInProfile | undefined): LinkedInImportResult {
+    if (!raw) return { profile: {}, photoCandidates: [] };
+    const photoCandidates = linkedInPhotoCandidates(raw);
+    const profile: LinkedInImportResponse = {
       firstName: raw.firstName || undefined,
       lastName: raw.lastName || undefined,
       bio: raw.about ? truncateBio(raw.about) : undefined,
@@ -214,7 +229,8 @@ export class N8nLinkedInImportProvider implements LinkedInImportProvider {
       city: raw.location?.parsed?.city || undefined,
       workExperiences: mapExperience(raw.experience),
       educations: mapEducation(raw.education),
-      photoUrl: linkedInPhotoUrl(raw),
+      photoUrl: photoCandidates[0],
     };
+    return { profile, photoCandidates };
   }
 }

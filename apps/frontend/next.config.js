@@ -55,6 +55,10 @@ module.exports = (phase) => {
     poweredByHeader: false,
     images: {
       remotePatterns: remotePatterns(),
+      // Next defaults optimized images to `Content-Disposition: attachment`, so "Open image in new
+      // tab" downloaded a .webp instead of showing it. Inline is safe here: SVGs aren't allowed
+      // through the optimizer (no dangerouslyAllowSVG) and it still sends a sandboxed CSP.
+      contentDispositionType: 'inline',
       // Local images: the brand artwork carries a `?v=` cache-busting query (lib/brand.ts), which Next
       // 16 will only allow when named here. Everything else stays query-less.
       localPatterns: [{ pathname: '/brand/**' }, { pathname: '/**', search: '' }],

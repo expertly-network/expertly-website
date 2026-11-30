@@ -216,6 +216,12 @@ export class LinkedInImportResponse {
   @ApiPropertyOptional() city?: string;
   /** High-res LinkedIn profile photo (media.licdn.com) — pass to POST /applications/me/photo/linkedin as `sourceUrl`. */
   @ApiPropertyOptional() photoUrl?: string;
+  /**
+   * Added 2026-11-30. The import already stored the LinkedIn photo (800px, or the largest size that
+   * downloaded) as the draft's photo, replacing whatever was there — this is that photo's URL, same
+   * value as ApplicationDto.photoUrl. Absent when no photo could be stored (current photo unchanged).
+   */
+  @ApiPropertyOptional() storedPhotoUrl?: string;
 }
 
 /** POST /v1/applications/me/photo/linkedin optional body. */

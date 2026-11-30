@@ -108,8 +108,8 @@ export function ApplicationWizard({
         if (cancelled || !linked) return;
         const withPhoto = await importLinkedInPhoto();
         if (cancelled) return;
-        // Tagged as imported so the LinkedIn profile import can later swap this low-res OAuth
-        // picture for the scrape's full-size photo — a manual upload clears the tag.
+        // Low-res (100x100) OAuth picture as a placeholder; running the LinkedIn profile import
+        // replaces it server-side with the scrape's full-size photo.
         // Only the photo is taken from the response. Merging the whole draft (as this used to) wiped
         // what initialForm had pre-filled for a brand-new applicant, since that draft is still
         // empty: the account email in Contact email, and the founder as Reference 1.

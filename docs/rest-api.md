@@ -331,13 +331,24 @@ New optional `photoUrl`: the scraper's 800×800 LinkedIn photo (`https://media.l
 — send it to `POST /v1/applications/me/photo/linkedin` as `sourceUrl`. `POST /v1/applications/me`
 now accepts up to 15 `workExperiences` and 5 `educations`.
 
+**2026-11-30 — the import stores the photo itself.** The one exception to "does not write to the
+draft": when the scrape has a photo, the import saves it as the draft's photo (same path as a
+manual upload), **always replacing** the current one, so the ~100×100 OAuth picture saved at
+LinkedIn sign-in never survives an import. (Previously the frontend made a second call and decided
+whether to replace using in-memory state that a reload lost, leaving the 100×100 photo.) It tries
+the 800×800 photo first, then the scrape's smaller sizes largest-first down to 200px, each up to
+2 times with a 15s timeout. New optional `storedPhotoUrl` in the response: the stored photo's URL
+(same value as `ApplicationDto.photoUrl`); absent when no size could be stored, in which case the
+photo is unchanged and the import still succeeds. `photoUrl` is still returned.
+
 ### 🔒 `POST /v1/applications/me/photo/linkedin`
 
 Added 2026-09-26. Best-effort: pulls the `picture` claim off the caller's linked LinkedIn OAuth
 identity (via the Supabase Admin API — `auth.identities`, not a public-schema table) and stores it
 through the exact same path as a manual photo upload below. Never overwrites a photo the applicant
-already has; the frontend only calls this when `photoUrl` is still unset (or still the photo it
-imported itself).
+already has; the frontend only calls this when `photoUrl` is still unset (at LinkedIn sign-in).
+Since 2026-11-30 the profile import stores its own high-res photo, so the frontend no longer sends
+`sourceUrl` here; it's still accepted. Fetches are retried once (15s timeout each).
 
 **Request (optional, 2026-10-21):** `LinkedInPhotoImportRequest` — `{ sourceUrl?: string }`. When
 given, that image is fetched instead of the OAuth `picture` claim (which is ~100×100 and looked

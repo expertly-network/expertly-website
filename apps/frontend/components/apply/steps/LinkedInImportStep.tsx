@@ -8,7 +8,7 @@ import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { ImportingLoader } from '@/components/apply/ImportingLoader';
 import { LinkedInUrlGuide } from '@/components/apply/LinkedInUrlGuide';
 import { PHONE_COUNTRY_CODES, type WizardFormState } from '@/components/apply/types';
-import { importLinkedIn, importLinkedInPhoto } from '@/lib/api/applications';
+import { importLinkedIn } from '@/lib/api/applications';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { hasLinkedInIdentity, linkLinkedInIdentity } from '@/lib/auth/linkedin';
 import { IMPORT_CONSENT_POLICY_URL } from '@/lib/consent';
@@ -142,17 +142,11 @@ export function LinkedInImportStep({
         patch.city = result.city;
         importedFields.add('city');
       }
-      // Upgrade to the scrape's full-size photo, unless the applicant uploaded their own.
-      if (result.photoUrl && (!form.photoUrl || form.importedFields.has('photoUrl'))) {
-        try {
-          const withPhoto = await importLinkedInPhoto(result.photoUrl);
-          if (withPhoto.photoUrl) {
-            patch.photoUrl = withPhoto.photoUrl;
-            importedFields.add('photoUrl');
-          }
-        } catch {
-          // Best-effort — keep whatever photo is already there.
-        }
+      // The import already stored the LinkedIn photo (800px when it downloads) server-side,
+      // replacing the current one — including the 100x100 picture saved at LinkedIn sign-in.
+      if (result.storedPhotoUrl) {
+        patch.photoUrl = result.storedPhotoUrl;
+        importedFields.add('photoUrl');
       }
       // Set after update(), which would otherwise clear these same keys.
       update(patch);
