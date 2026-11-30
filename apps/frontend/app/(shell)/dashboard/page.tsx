@@ -6,13 +6,13 @@ import Image from 'next/image';
 import { mustHotlink } from '@/lib/images';
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session-claims';
+import { homePathFor } from '@/lib/auth/roles';
 import {
   getArticlesServer,
   getCategoriesServer,
   getEventsServer,
   getMembersServer,
   getMemberServer,
-  getMyApplicationServer,
   getMyArticlesServer,
   getMyConsultationsServer,
   getMyMemberProfileServer,
@@ -20,7 +20,7 @@ import {
 } from '@/lib/api/server';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { PageHero } from '@/components/layout/PageHero';
-import { Badge, Button, Card, Eyebrow } from '@/components/ui';
+import { Card } from '@/components/ui';
 import { cache, Suspense, type ReactNode } from 'react';
 import { MemberSection } from '@/components/dashboard/MemberSection';
 import { DashboardArticles } from '@/components/dashboard/DashboardArticles';
@@ -28,39 +28,11 @@ import { DashboardHeroSearch } from '@/components/dashboard/DashboardHeroSearch'
 import { HeroConstellation } from '@/components/layout/HeroConstellation';
 import { computeCompletionPct } from '@/lib/members/completion';
 import type { Profile } from '@/lib/auth/types';
-import { formatDate, formatDayOfMonth, formatMonth } from '@/lib/dates';
-import { isOnlineEvent, normalizeEventTitle } from '@/lib/events/format';
+import { formatDate } from '@/lib/dates';
 import { MEMBER_TIER_LABEL } from '@/lib/members/format';
 import { getLearningsServer, getPerksServer } from '@/lib/api/resources.server';
 
 export const metadata = { title: 'Dashboard — GrowXQ' };
-
-function Panel({
-  title,
-  href,
-  action = 'View all',
-  children,
-}: {
-  title: string;
-  href: string;
-  action?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card padding="md">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title text-ink">{title}</h2>
-        <Link href={href} className="text-sm font-medium text-accent hover:underline">
-          {action} <span aria-hidden="true">↗</span>
-        </Link>
-      </div>
-      {children}
-    </Card>
-  );
-}
-function Message({ children }: { children: ReactNode }) {
-  return <p className="py-6 text-sm text-ink-3">{children}</p>;
-}
 
 // Each section is its own async Server Component behind a Suspense boundary, so the greeting renders
 // at once and every panel streams in as its own request returns. Each one can fail independently,
@@ -81,45 +53,10 @@ const loadProfile = cache(() =>
   settle(getMyMemberProfileServer().then((member) => (member ? getMemberServer(member.slug) : null)))
 );
 const loadNewestMembers = cache(() => settle(getMembersServer('?sort=newest&pageSize=5')));
-
 const loadSentRequests = cache(() => settle(getMyConsultationsServer()));
-
-const STATUS_BADGE = {
-  pending: { variant: 'warning', label: 'Awaiting reply' },
-  completed: { variant: 'success', label: 'Completed' },
-  declined: { variant: 'neutral', label: 'Declined' },
-} as const;
 
 function PanelSkeleton({ className = 'h-72' }: { className?: string }) {
   return <div aria-hidden="true" className={`animate-pulse rounded-card bg-bg-alt ${className}`} />;
-}
-
-async function CommunityArticlesPanel() {
-  const articles = await settle(getArticlesServer({ pageSize: 3 }));
-  return (
-    <Panel title="Ideas from the community" href="/articles" action="Explore articles">
-      {!articles.ok ? (
-        <Message>Articles are temporarily unavailable. Refresh to try again.</Message>
-      ) : !articles.value.items.length ? (
-        <Message>The next conversation starts with you. Share your first article with the community.</Message>
-      ) : (
-        <div className="grid gap-5 md:grid-cols-3">
-          {articles.value.items.slice(0, 3).map((a) => (
-            <Link
-              key={a.id}
-              href={`/articles/${a.slug}`}
-              className="group flex min-w-0 flex-col rounded-xl bg-bg-alt/60 p-5"
-            >
-              <span className="text-xs font-medium text-accent">{a.services[0]?.name || 'Expert insight'}</span>
-              <h3 className="mb-3 mt-4 text-title text-ink group-hover:text-accent">{a.title}</h3>
-              <p className="mb-5 line-clamp-3 text-sm text-ink-3">{a.excerpt}</p>
-              <p className="mt-auto border-t border-line pt-4 text-xs text-ink-3">{a.authorName}</p>
-            </Link>
-          ))}
-        </div>
-      )}
-    </Panel>
-  );
 }
 
 async function NewMembersPanel({ userId }: { userId: string }) {
@@ -132,38 +69,6 @@ async function NewMembersPanel({ userId }: { userId: string }) {
       joinDates={Object.fromEntries(newMembers.filter((m) => m.joinedAt).map((m) => [m.id, m.joinedAt!]))}
       error={!newest.ok ? 'New members are temporarily unavailable. Refresh to try again.' : undefined}
     />
-  );
-}
-
-async function UpcomingEventsPanel() {
-  const events = await settle(getEventsServer());
-  return (
-    <Panel title="Upcoming events" href="/events" action="Browse">
-      {!events.ok ? (
-        <Message>Events are temporarily unavailable. Refresh to try again.</Message>
-      ) : !events.value.length ? (
-        <Message>No upcoming events right now. Check back for the next community gathering.</Message>
-      ) : (
-        <div className="divide-y divide-line">
-          {events.value.slice(0, 3).map((e) => (
-            <Link key={e.id} href={`/events#event-${e.id}`} className="flex gap-3 py-4">
-              <span className="flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-bg-alt px-2 text-xs text-ink-3">
-                <span>{formatMonth(e.startDate, { timeZone: e.timezone, utc: true })}</span>
-                <strong className="text-lg text-ink">
-                  {formatDayOfMonth(e.startDate, { timeZone: e.timezone, utc: true })}
-                </strong>
-              </span>
-              <div>
-                <h3 className="text-sm font-medium hover:text-accent">{normalizeEventTitle(e.title)}</h3>
-                <p className="mt-1 text-xs text-ink-3">
-                  {isOnlineEvent(e) ? 'Online' : [e.city, e.country].filter(Boolean).join(', ') || 'View event details'}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-    </Panel>
   );
 }
 
@@ -533,218 +438,11 @@ async function ResourcesSection() {
   return <DashboardResources learnings={learnings.ok ? learnings.value : null} perks={perks.ok ? perks.value : null} />;
 }
 
-// ── Client dashboard ────────────────────────────────────────────────────────────────────────
-// A client's view: the consultations they've requested, where their membership application
-// stands, experts to reach out to, and what's happening in the community.
-
-async function ClientStatsRow() {
-  const [sent, application] = await Promise.all([loadSentRequests(), settle(getMyApplicationServer())]);
-  const requests = sent.ok ? sent.value : null;
-  const app = application.ok ? application.value : undefined;
-  const appLabel =
-    app === undefined
-      ? '—'
-      : app === null
-        ? 'Not yet'
-        : {
-            draft: 'Draft',
-            submitted: 'Submitted',
-            under_review: 'In review',
-            approved: 'Approved',
-            rejected: 'Not approved',
-          }[app.status];
-  const stats = [
-    {
-      label: 'Consultations requested',
-      value: requests?.length,
-      detail: 'Experts you have contacted',
-      href: '/consultations',
-    },
-    {
-      label: 'Awaiting a reply',
-      value: requests?.filter((r) => r.status === 'pending').length,
-      detail: 'Experts usually reply within a few days',
-      href: '/consultations',
-    },
-    {
-      label: 'Completed',
-      value: requests?.filter((r) => r.status === 'completed').length,
-      detail: 'Consultations wrapped up',
-      href: '/consultations',
-    },
-    {
-      label: 'Membership application',
-      value: appLabel,
-      detail: app === null ? 'Practise finance or law? Apply to join' : 'Your application status',
-      href: app === null || app?.status === 'draft' ? '/apply' : '/membership',
-    },
-  ];
-  return (
-    <>
-      {stats.map((stat, i) => (
-        <Link key={stat.label} href={stat.href} className="group min-w-0">
-          <Card padding="md" className="h-full transition-colors group-hover:border-accent">
-            <div className="flex items-center justify-between text-ink-3">
-              <span className="text-xs">0{i + 1} / Your activity</span>
-              <span aria-hidden="true" className="text-accent">
-                ↗
-              </span>
-            </div>
-            <p className="mb-2 mt-5 text-4xl font-medium text-ink">{stat.value ?? '—'}</p>
-            <h2 className="font-sans text-sm font-semibold">{stat.label}</h2>
-            <p className="mt-1 text-xs text-ink-3">
-              {stat.value === undefined ? 'Temporarily unavailable' : stat.detail}
-            </p>
-          </Card>
-        </Link>
-      ))}
-    </>
-  );
-}
-
-async function SentRequestsPanel() {
-  const sent = await loadSentRequests();
-  const requests = sent.ok ? sent.value : null;
-  return (
-    <Panel title="Your consultation requests" href="/consultations" action="View all">
-      {requests === null ? (
-        <Message>We couldn’t load your requests. Refresh to try again.</Message>
-      ) : !requests.length ? (
-        <div className="flex flex-col items-start gap-4 py-2">
-          <Message>
-            You haven’t requested a consultation yet. Find a verified expert and send them your question.
-          </Message>
-          <Button href="/members" size="sm">
-            Find an expert →
-          </Button>
-        </div>
-      ) : (
-        <div className="divide-y divide-line">
-          {requests.slice(0, 5).map((r) => (
-            <Link
-              key={r.id}
-              href="/consultations"
-              className="flex flex-wrap items-center gap-3 rounded-lg py-4 transition-colors hover:bg-bg-alt"
-            >
-              {r.memberAvatarUrl ? (
-                <Image
-                  src={r.memberAvatarUrl}
-                  unoptimized={mustHotlink(r.memberAvatarUrl)}
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="h-10 w-10 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bg-alt text-sm font-medium text-ink"
-                >
-                  {(r.memberName ?? '?').slice(0, 1)}
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{r.memberName ?? 'GrowXQ member'}</p>
-                <p className="truncate text-xs text-ink-3">
-                  {[r.serviceName || r.customServiceLabel || 'Consultation', r.memberFirmName]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </div>
-              <Badge variant={STATUS_BADGE[r.status].variant}>{STATUS_BADGE[r.status].label}</Badge>
-            </Link>
-          ))}
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-async function ClientExpertsPanel() {
-  const members = await settle(getMembersServer('?pageSize=4'));
-  return (
-    <MemberSection
-      title="Experts you can consult"
-      members={members.ok ? members.value.slice(0, 4) : []}
-      error={!members.ok ? 'Members are temporarily unavailable. Refresh to try again.' : undefined}
-    />
-  );
-}
-
-async function ClientDashboard({ user }: { user: Profile }) {
-  return (
-    <div className="bg-bg">
-      <PageHero
-        eyebrow="Your dashboard"
-        title={
-          <>
-            Hello, <span className="text-accent">{user.first_name || 'there'}.</span>
-          </>
-        }
-        lede="Track your consultations, find the right expert, and keep up with what the network is sharing."
-        action={
-          <Button href="/members" variant="secondary-dark">
-            Find an expert <span aria-hidden="true">↗</span>
-          </Button>
-        }
-        decoration={
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-32 hidden h-96 w-96 rounded-full border border-accent/20 sm:block"
-          >
-            <div className="absolute inset-12 rounded-full border border-accent/20" />
-            <div className="absolute inset-24 rounded-full border border-accent/20" />
-          </div>
-        }
-      />
-      <PageContainer className="py-10 sm:py-14">
-        <div className="mb-8 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
-          <Suspense
-            fallback={[0, 1, 2, 3].map((i) => (
-              <PanelSkeleton key={i} className="h-44" />
-            ))}
-          >
-            <ClientStatsRow />
-          </Suspense>
-        </div>
-        <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-12">
-          <div className="min-w-0 space-y-6">
-            <Suspense fallback={<PanelSkeleton />}>
-              <SentRequestsPanel />
-            </Suspense>
-            <Suspense fallback={<PanelSkeleton className="h-56" />}>
-              <ClientExpertsPanel />
-            </Suspense>
-            <Suspense fallback={<PanelSkeleton />}>
-              <CommunityArticlesPanel />
-            </Suspense>
-          </div>
-          <aside className="min-w-0 space-y-6" aria-label="Upcoming events and membership">
-            <Suspense fallback={<PanelSkeleton />}>
-              <UpcomingEventsPanel />
-            </Suspense>
-            <div className="rounded-card bg-ink p-6 text-white">
-              <Eyebrow dark>For practitioners</Eyebrow>
-              <h2 className="mt-4 text-title">Work in finance or law?</h2>
-              <p className="mb-5 mt-3 text-sm text-white/65">
-                Apply for membership to be discovered by clients, publish articles and join member events.
-              </p>
-              <Button href="/membership" variant="secondary-dark" fullWidth>
-                See membership ↗
-              </Button>
-            </div>
-          </aside>
-        </div>
-      </PageContainer>
-    </div>
-  );
-}
-
 export default async function DashboardPage() {
   const user = await getSessionUser();
   if (!user) redirect('/login?returnTo=/dashboard');
-  if (user.role === 'admin') redirect('/admin');
-  if (user.role === 'client') return <ClientDashboard user={user} />;
+  // The dashboard is for members only; clients land on the home page.
+  if (user.role !== 'member') redirect(homePathFor(user.role));
 
   return (
     <div className="bg-bg-warm">
@@ -760,10 +458,10 @@ export default async function DashboardPage() {
         decoration={<HeroConstellation />}
       />
       <PageContainer className="py-10 sm:py-14">
-        {/* Desktop: two columns, as dashboard.html (main | 300px, 56px apart). Below xl the columns dissolve (display: contents)
+        {/* Desktop: two columns, main | 320px, 32px apart (dashboard.html had 56px). Below xl the columns dissolve (display: contents)
             into one list, ordered by what a member needs first: who they are, their numbers, what
             to act on, then everything else. */}
-        <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-14">
+        <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
           <div className="contents xl:block xl:min-w-0 xl:space-y-9">
             <div className="min-w-0 max-xl:order-2">
               <Suspense fallback={<PanelSkeleton className="h-60" />}>

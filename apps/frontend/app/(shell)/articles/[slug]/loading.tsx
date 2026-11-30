@@ -5,7 +5,7 @@ export default function ArticleLoading() {
   return (
     <div role="status" aria-label="Loading article" className="animate-pulse">
       <div className="h-[320px] w-full bg-bg-alt max-[640px]:h-[220px]" />
-      <PageContainer className="grid items-start gap-10 py-10 lg:grid-cols-[1fr_312px]">
+      <PageContainer className="grid items-start gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         <div className="rounded-3xl border border-line bg-bg-card px-6 pb-10 pt-8 min-[640px]:px-12 min-[640px]:pt-10">
           <div className="h-9 w-4/5 rounded-md bg-bg-alt" />
           <div className="mt-3 h-9 w-1/2 rounded-md bg-bg-alt" />

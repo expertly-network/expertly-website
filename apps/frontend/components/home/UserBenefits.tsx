@@ -8,7 +8,10 @@ import type { Vertical } from '@/components/home/verticals-data';
 export function UserBenefits({ benefits }: { benefits: readonly Vertical[] }) {
   return (
     <section aria-labelledby="users-title" className="bg-bg-alt py-12 sm:py-20">
-      <PageContainer className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-14">
+      <PageContainer
+        width="home"
+        className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-14"
+      >
         {/* Capped at the finished stack's height (five 58px bars + one 340px card), so both leave together. */}
         <div className="lg:sticky lg:top-6 lg:flex lg:h-[630px] lg:flex-col">
           <Eyebrow>For users · Free</Eyebrow>

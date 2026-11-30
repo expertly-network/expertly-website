@@ -43,7 +43,7 @@ export function ProfileAuthWall({ member }: { member: MemberListItemDto }) {
     <PageContainer className="pb-20 pt-10 max-[720px]:pt-5">
       <ProfileHeader member={preview} canDownloadPdf={false} />
 
-      <div className="mt-4 flex items-start gap-6 max-[1023px]:flex-col">
+      <div className="mt-4 flex items-start gap-6 max-[1023px]:flex-col min-[1024px]:gap-8">
         <div className="min-w-0 flex-1 max-[1023px]:w-full">
           {/* Mirrors ProfileTabs' bar; locked tabs send the visitor to sign in. */}
           <nav
@@ -91,7 +91,7 @@ export function ProfileAuthWall({ member }: { member: MemberListItemDto }) {
           </div>
         </div>
 
-        <aside className="sticky top-24 flex w-[288px] flex-none flex-col gap-4 max-[1023px]:static max-[1023px]:w-full">
+        <aside className="sticky top-24 flex w-[320px] flex-none flex-col gap-4 max-[1023px]:static max-[1023px]:w-full">
           <Card padding="sm" className="shadow-panel">
             <div className={`${LABEL} mb-1`}>Consultation Fee</div>
             <div className="mb-4 text-title font-semibold text-ink">

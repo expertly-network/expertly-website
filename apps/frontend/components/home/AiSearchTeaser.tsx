@@ -44,7 +44,7 @@ export function AiSearchTeaser() {
 
   return (
     <section className="border-b border-line bg-bg-alt py-10 sm:py-24">
-      <PageContainer className="grid gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
+      <PageContainer width="home" className="grid gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
         <div>
           <Eyebrow>GrowXQ · Intelligent Discovery</Eyebrow>
           <h2 className="font-brand mt-4 text-section-title text-ink">

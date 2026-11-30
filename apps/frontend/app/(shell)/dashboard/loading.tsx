@@ -10,7 +10,7 @@ export default function DashboardLoading() {
             <div key={i} className="h-44 rounded-card bg-bg-alt" />
           ))}
         </div>
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
           <div className="h-96 rounded-card bg-bg-alt" />
           <div className="h-72 rounded-card bg-bg-alt" />
         </div>

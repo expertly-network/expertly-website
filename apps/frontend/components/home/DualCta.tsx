@@ -30,7 +30,7 @@ export function DualCta({ userCta, growthCta }: { userCta: GrowthCta; growthCta:
       aria-label="Two ways to use GrowXQ"
       className="hidden border-b border-line bg-[linear-gradient(to_bottom,var(--ink)_6rem,transparent_6rem)] pb-16 sm:block"
     >
-      <PageContainer className="grid grid-cols-2 gap-8 lg:gap-12">
+      <PageContainer width="home" className="grid grid-cols-2 gap-8 lg:gap-12">
         {/* `!` because Card's own bg-bg-card is emitted later in the CSS and would win otherwise. */}
         <Card padding="md" className="flex min-w-0 flex-col gap-3 !bg-bg-alt shadow-xl sm:gap-3.5 sm:!p-8">
           <div className="text-mono-label text-ink-3">Users · Free · Sign in based</div>

@@ -15,7 +15,7 @@ export function Newsletter() {
 
   return (
     <section id="newsletter" className="scroll-mt-20 pb-16 pt-10 sm:pb-28 sm:pt-24">
-      <PageContainer>
+      <PageContainer width="home">
         <Card
           padding="lg"
           // No overflow-hidden: the decoration is a CSS background (stays inside the rounded card

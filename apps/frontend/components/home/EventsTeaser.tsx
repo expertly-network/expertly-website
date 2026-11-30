@@ -8,7 +8,7 @@ import type { EventCalendarResponse, EventDto } from '@shared/event';
 export function EventsTeaser({ calendar, upcoming }: { calendar: EventCalendarResponse; upcoming: EventDto[] }) {
   return (
     <section className="border-b border-line py-10 sm:py-24">
-      <PageContainer>
+      <PageContainer width="home">
         <div className="flex items-end justify-between gap-4">
           <div>
             <Eyebrow>Calendar</Eyebrow>

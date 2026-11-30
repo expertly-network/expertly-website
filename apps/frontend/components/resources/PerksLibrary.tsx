@@ -7,6 +7,7 @@ import { ResourceHero } from './ResourceHero';
 import { ResourceImage } from './ResourceImage';
 import { ResourceDialog } from './ResourceDialog';
 import { PerkDrawer } from './PerkDrawer';
+import { PerksSidebar } from './PerksSidebar';
 
 export function PerksLibrary({
   perks,
@@ -117,142 +118,155 @@ export function PerksLibrary({
             </SwipeRow>
           </section>
         )}
-        <div className="mb-6 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
-          <h2 className="text-heading">Explore the tools.</h2>
-          <Select id="perk-sort" label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="recommended">Recommended</option>
-            <option value="az">A to Z</option>
-          </Select>
-        </div>
-        <ChipGroup
-          label="Perk categories"
-          options={categories}
-          value={category}
-          onChange={setCategory}
-          className="mb-7"
-        />
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-title">{category === 'All tools' ? 'All perks' : category}</h2>
-          <span aria-live="polite" className="text-xs text-ink-3">
-            {filtered.length} {filtered.length === 1 ? 'tool' : 'tools'}
-          </span>
-        </div>
-        {!filtered.length ? (
-          <Card padding="md">
-            <p className="text-sm text-ink-3">No tools match your search.</p>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setQ('');
-                setCategory('All tools');
-              }}
-            >
-              Clear filters
-            </Button>
-          </Card>
-        ) : (
-          <>
-            {/* Phones: compact rows — tapping opens the same details drawer. Comparing (a wide table)
-                stays a larger-screen feature. */}
-            <CompactRowList label="Perks">
-              {filtered.map((p) => (
-                <CompactRow
-                  key={p.id}
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0">
+            <div className="mb-6 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
+              <h2 className="text-heading">Explore the tools.</h2>
+              <Select id="perk-sort" label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="recommended">Recommended</option>
+                <option value="az">A to Z</option>
+              </Select>
+            </div>
+            <ChipGroup
+              label="Perk categories"
+              options={categories}
+              value={category}
+              onChange={setCategory}
+              className="mb-7"
+            />
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-title">{category === 'All tools' ? 'All perks' : category}</h2>
+              <span aria-live="polite" className="text-xs text-ink-3">
+                {filtered.length} {filtered.length === 1 ? 'tool' : 'tools'}
+              </span>
+            </div>
+            {!filtered.length ? (
+              <Card padding="md">
+                <p className="text-sm text-ink-3">No tools match your search.</p>
+                <Button
+                  variant="ghost"
                   onClick={() => {
-                    setNotice('');
-                    setSelected(p);
+                    setQ('');
+                    setCategory('All tools');
                   }}
-                  leading={
-                    <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-2">
-                      <ResourceImage src={p.logoUrl} width={48} height={48} className="h-full w-full object-contain" />
-                    </span>
-                  }
-                  eyebrow={
-                    <>
-                      {p.category}
-                      {p.isFeatured && <span className="text-ink-3"> · GrowXQ pick</span>}
-                    </>
-                  }
-                  title={p.name}
-                  meta={status(p)}
-                />
-              ))}
-            </CompactRowList>
-            <div className="hidden gap-5 sm:grid sm:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((p) => (
-                <article
-                  key={p.id}
-                  className="flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card"
                 >
-                  <button
-                    onClick={() => {
-                      setNotice('');
-                      setSelected(p);
-                    }}
-                    className="group text-left"
-                  >
-                    <div className="relative">
-                      <ResourceImage src={p.coverImageUrl} className="aspect-[16/8] w-full object-cover" />
-                      <span className="absolute bottom-3 left-4 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-2">
-                        <ResourceImage
-                          src={p.logoUrl}
-                          width={48}
-                          height={48}
-                          className="h-full w-full object-contain"
-                        />
-                      </span>
-                      {p.isFeatured && (
-                        <span className="absolute right-3 top-3">
-                          <Badge variant="surface">GrowXQ pick</Badge>
+                  Clear filters
+                </Button>
+              </Card>
+            ) : (
+              <>
+                {/* Phones: compact rows — tapping opens the same details drawer. Comparing (a wide table)
+                stays a larger-screen feature. */}
+                <CompactRowList label="Perks">
+                  {filtered.map((p) => (
+                    <CompactRow
+                      key={p.id}
+                      onClick={() => {
+                        setNotice('');
+                        setSelected(p);
+                      }}
+                      leading={
+                        <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-2">
+                          <ResourceImage
+                            src={p.logoUrl}
+                            width={48}
+                            height={48}
+                            className="h-full w-full object-contain"
+                          />
                         </span>
-                      )}
-                    </div>
-                    <div className="px-5 pb-3 pt-4">
-                      <p className="text-xs text-ink-3">{p.category}</p>
-                      <h3 className="mt-1 text-title group-hover:text-accent">{p.name}</h3>
-                      <p className="mt-2 line-clamp-2 text-sm text-ink-3">{p.tagline}</p>
-                    </div>
-                  </button>
-                  <div className="mt-auto px-5 pb-4">
-                    <p className="mb-4 border-t border-line pt-3 text-xs font-medium text-accent">{status(p)}</p>
-                    <div className="flex items-center justify-between gap-3">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="!px-0"
+                      }
+                      eyebrow={
+                        <>
+                          {p.category}
+                          {p.isFeatured && <span className="text-ink-3"> · GrowXQ pick</span>}
+                        </>
+                      }
+                      title={p.name}
+                      meta={status(p)}
+                    />
+                  ))}
+                </CompactRowList>
+                <div className="hidden gap-5 sm:grid sm:grid-cols-2 xl:grid-cols-3">
+                  {filtered.map((p) => (
+                    <article
+                      key={p.id}
+                      className="flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card"
+                    >
+                      <button
                         onClick={() => {
                           setNotice('');
                           setSelected(p);
                         }}
+                        className="group text-left"
                       >
-                        View details ↗
-                      </Button>
-                      {signedIn && (
-                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink-3">
-                          <input
-                            type="checkbox"
-                            checked={compared.includes(p.id)}
-                            disabled={compared.length >= 3 && !compared.includes(p.id)}
-                            onChange={(e) =>
-                              setCompared((ids) =>
-                                e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)
-                              )
-                            }
-                            className="h-4 w-4 accent-accent"
-                            aria-label={`Compare ${p.name}`}
-                          />
-                          Compare
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              ))}
+                        <div className="relative">
+                          <ResourceImage src={p.coverImageUrl} className="aspect-[16/8] w-full object-cover" />
+                          <span className="absolute bottom-3 left-4 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-2">
+                            <ResourceImage
+                              src={p.logoUrl}
+                              width={48}
+                              height={48}
+                              className="h-full w-full object-contain"
+                            />
+                          </span>
+                          {p.isFeatured && (
+                            <span className="absolute right-3 top-3">
+                              <Badge variant="surface">GrowXQ pick</Badge>
+                            </span>
+                          )}
+                        </div>
+                        <div className="px-5 pb-3 pt-4">
+                          <p className="text-xs text-ink-3">{p.category}</p>
+                          <h3 className="mt-1 text-title group-hover:text-accent">{p.name}</h3>
+                          <p className="mt-2 line-clamp-2 text-sm text-ink-3">{p.tagline}</p>
+                        </div>
+                      </button>
+                      <div className="mt-auto px-5 pb-4">
+                        <p className="mb-4 border-t border-line pt-3 text-xs font-medium text-accent">{status(p)}</p>
+                        <div className="flex items-center justify-between gap-3">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="!px-0"
+                            onClick={() => {
+                              setNotice('');
+                              setSelected(p);
+                            }}
+                          >
+                            View details ↗
+                          </Button>
+                          {signedIn && (
+                            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-ink-3">
+                              <input
+                                type="checkbox"
+                                checked={compared.includes(p.id)}
+                                disabled={compared.length >= 3 && !compared.includes(p.id)}
+                                onChange={(e) =>
+                                  setCompared((ids) =>
+                                    e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)
+                                  )
+                                }
+                                className="h-4 w-4 accent-accent"
+                                aria-label={`Compare ${p.name}`}
+                              />
+                              Compare
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="mb-2 mt-8 rounded-card bg-bg-alt p-6 text-sm text-ink-3">
+              <strong className="text-ink">More offers on the way.</strong> New offers appear here as soon as they go
+              live.
             </div>
-          </>
-        )}
-        <div className="mb-2 mt-8 rounded-card bg-bg-alt p-6 text-sm text-ink-3">
-          <strong className="text-ink">More offers on the way.</strong> New offers appear here as soon as they go live.
+          </div>
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            <PerksSidebar perks={perks} />
+          </div>
         </div>
       </PageContainer>
       {compared.length > 0 && (

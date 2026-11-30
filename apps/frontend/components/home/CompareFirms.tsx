@@ -140,7 +140,7 @@ export function CompareFirms() {
         className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--accent)_26%,transparent),transparent)]"
       />
 
-      <PageContainer className="relative">
+      <PageContainer width="home" className="relative">
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           <Eyebrow dark>The difference</Eyebrow>
           <h2 id="compare-title" className="font-brand mt-3 text-heading text-white sm:text-section-title">

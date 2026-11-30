@@ -75,7 +75,7 @@ export function Testimonials() {
             'radial-gradient(circle, color-mix(in oklab, var(--accent) 10%, transparent) 0%, transparent 65%)',
         }}
       />
-      <PageContainer className="relative">
+      <PageContainer width="home" className="relative">
         <Eyebrow>Voices</Eyebrow>
         <h2 className="font-brand mt-4 text-section-title text-bg-card">
           <span className="text-accent">Trusted</span> by professionals worldwide.

@@ -17,7 +17,7 @@ const STEPS = [
 export function MembershipTiers() {
   return (
     <section className="border-b border-line bg-bg-alt py-10 sm:py-16" aria-labelledby="how-to-join-title">
-      <PageContainer>
+      <PageContainer width="home">
         <Eyebrow>How to join</Eyebrow>
         <h2 id="how-to-join-title" className="font-brand mt-4 text-section-title text-ink">
           Membership is <span className="text-accent">earned</span>, not bought.

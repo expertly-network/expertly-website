@@ -22,8 +22,8 @@ export function ProfileSidebar({
   const rate = formatRateParts(member.rateMinCents, member.rateMaxCents, member.rateCurrency);
 
   return (
-    // `.mp-sidebar` — 288px, sticky; stacks full-width under the tabs below 1024px.
-    <aside className="sticky top-24 flex w-[288px] flex-none flex-col gap-4 max-[1023px]:static max-[1023px]:w-full max-[720px]:px-4">
+    // `.mp-sidebar` (288px in the prototype, 320px here to match the other sidebars), sticky; stacks full-width under the tabs below 1024px.
+    <aside className="sticky top-24 flex w-[320px] flex-none flex-col gap-4 max-[1023px]:static max-[1023px]:w-full max-[720px]:px-4">
       {isOwnProfile && pct !== null && (
         <Card padding="sm" className="shadow-[0_2px_10px_rgba(0,0,0,0.06)]">
           <div className="flex items-center justify-between">

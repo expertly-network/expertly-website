@@ -68,7 +68,7 @@ async function loadFeaturedMembers(): Promise<MemberListItemDto[]> {
 function SectionSkeleton({ dark = false }: { dark?: boolean }) {
   return (
     <section className={`border-b border-line py-10 sm:py-24 ${dark ? 'bg-ink' : ''}`} aria-busy="true">
-      <PageContainer className="grid animate-pulse gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
+      <PageContainer width="home" className="grid animate-pulse gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
         <div className="flex flex-col gap-4">
           <div className={`h-3 w-28 rounded ${dark ? 'bg-white/10' : 'bg-bg-alt'}`} />
           <div className={`h-10 w-4/5 rounded-md ${dark ? 'bg-white/10' : 'bg-bg-alt'}`} />
@@ -94,7 +94,7 @@ async function CategoriesSection() {
   if (categories.length === 0) return null;
   return (
     <section className="border-b border-line py-10 sm:py-24">
-      <PageContainer className="grid gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
+      <PageContainer width="home" className="grid gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
         <div>
           <Eyebrow>Coverage</Eyebrow>
           <h2 className="font-brand mt-4 text-section-title text-ink">
@@ -126,7 +126,7 @@ async function LatestArticlesSection() {
   if (articles.length === 0) return null;
   return (
     <section className="border-b border-line py-10 sm:py-24">
-      <PageContainer>
+      <PageContainer width="home">
         <div className="flex items-end justify-between gap-4">
           <div>
             <Eyebrow>Library</Eyebrow>
@@ -194,7 +194,7 @@ export default async function HomePage() {
       {/* Featured members — split layout, panel on the left */}
       {members.length > 0 && (
         <section className="border-b border-line py-10 sm:py-24">
-          <PageContainer className="grid gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
+          <PageContainer width="home" className="grid gap-6 sm:gap-12 lg:grid-cols-2 lg:items-center">
             <div className="order-2 -mx-5 overflow-hidden bg-bg-alt py-4 sm:mx-0 sm:rounded-3xl sm:py-6 lg:order-1">
               <FeaturedMembers members={members} />
             </div>

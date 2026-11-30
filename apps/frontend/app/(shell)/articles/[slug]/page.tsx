@@ -141,7 +141,7 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
         </PageContainer>
       </div>
 
-      <PageContainer className="grid items-start gap-10 pb-10 pt-6 sm:pt-10 lg:grid-cols-[1fr_312px]">
+      <PageContainer className="grid items-start gap-10 pb-10 pt-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         {/* Phones: the article sits straight on the page (no card frame) so the text gets the full
             width; from 640px it is a raised card. */}
         <article className="sm:overflow-hidden sm:rounded-3xl sm:border sm:border-line sm:bg-bg-card sm:shadow-[0_1px_2px_rgba(0,0,0,0.02),0_24px_48px_-30px_rgba(0,0,0,0.22)]">
