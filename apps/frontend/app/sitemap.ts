@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getArticlesServer } from '@/lib/api/server';
+import { BRAND_PATH } from '@/lib/brand-assets';
 import { getSiteUrlOrDefault } from '@/lib/env';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH, articlePath } from '@/lib/routes';
 
@@ -21,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${site}/faq`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${site}${TOOLS_PATH}`, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${site}${TECHNOLOGY_PATH}`, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${site}${BRAND_PATH}`, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
   const articles: MetadataRoute.Sitemap = [];

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LogoImage } from '@/components/Logo';
+import { BRAND_PATH } from '@/lib/brand-assets';
 import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/consent';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 
@@ -29,6 +30,7 @@ const LINK_GROUPS: { label: string; links: FooterLink[] }[] = [
     links: [
       { label: 'Membership', href: '/membership' },
       { label: 'FAQ', href: '/faq' },
+      { label: 'Brand assets', href: BRAND_PATH },
       { label: 'Contact us', href: `mailto:${CONTACT_EMAIL}`, external: true },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/company/expertly-network', external: true },
     ],
@@ -38,8 +40,11 @@ const LINK_GROUPS: { label: string; links: FooterLink[] }[] = [
 // Desktop's single row of pages: the Explore and Resources links.
 const DESKTOP_PAGE_LINKS: FooterLink[] = LINK_GROUPS.filter((g) => g.label !== 'Company').flatMap((g) => g.links);
 
-// Desktop's second line: FAQ, then the legal pages.
-const FAQ_LINK: FooterLink = { label: 'FAQ', href: '/faq' };
+// Desktop's second line: FAQ and Brand assets, then the legal pages.
+const DESKTOP_SECOND_LINE_LINKS: FooterLink[] = [
+  { label: 'FAQ', href: '/faq' },
+  { label: 'Brand assets', href: BRAND_PATH },
+];
 
 const LEGAL_LINKS: FooterLink[] = [
   { label: 'User & Member Policy', href: USER_AGREEMENT_URL },
@@ -156,7 +161,7 @@ export function Footer() {
           <LegalLinks
             className="flex gap-x-10"
             linkClassName="text-lg text-white/55 transition-colors hover:text-accent"
-            leading={[FAQ_LINK]}
+            leading={DESKTOP_SECOND_LINE_LINKS}
           />
         </div>
 

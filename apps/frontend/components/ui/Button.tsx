@@ -32,6 +32,12 @@ interface CommonProps {
   className?: string;
 }
 
+/** Button styling for elements Button can't render itself, e.g. a plain `<a download>` for a file
+ *  (Next's Link would try a client-side route change). */
+export function buttonClasses(opts: Omit<CommonProps, 'children'> = {}): string {
+  return classes(opts);
+}
+
 function classes({ variant = 'primary', size = 'md', fullWidth, className = '' }: Omit<CommonProps, 'children'>) {
   return `${BASE} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim();
 }

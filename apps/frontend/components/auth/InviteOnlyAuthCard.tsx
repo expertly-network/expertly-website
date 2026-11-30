@@ -6,7 +6,7 @@ import { SsoButton } from '@/components/auth/SsoButton';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { Card } from '@/components/ui/Card';
 import { signInWithLinkedIn } from '@/lib/auth/linkedin';
-import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL } from '@/lib/consent';
+import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL } from '@/lib/legal';
 
 // Pre-launch (SITE_LAUNCHED=false) replacement for AuthCard: the site is invite-only, so there's
 // no User/Member toggle and no email sign-up — the application requires LinkedIn anyway, so it's

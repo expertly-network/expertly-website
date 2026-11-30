@@ -75,6 +75,9 @@ the signed-in Chrome session (Claude in Chrome) for gated content — and say pl
 Library, article, Technology and Tools URLs come from `lib/routes.ts` (`LIBRARY_PATH`, `articlePath(slug)`,
 `articleWritePath(id)`, `articlesList({ tab })`, `TECHNOLOGY_PATH`, `TOOLS_PATH`). Never hand-write `"/library/..."`
 in a link, so a section can be renamed or moved in one file. Old URLs redirect in `next.config.js`.
+Legal pages (User & Member Agreement, Privacy, Cookie, LinkedIn import consent) come from `lib/legal/`
+(`USER_AGREEMENT_URL`, `PRIVACY_POLICY_URL`, `COOKIE_POLICY_URL`, `LINKEDIN_IMPORT_CONSENT_URL`); their text
+lives there too, verbatim — a wording change also needs a new `consent_policies` version row.
 
 ## Contract, not guesswork
 
