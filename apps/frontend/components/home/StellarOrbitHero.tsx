@@ -9,12 +9,11 @@ import { Button } from '@/components/ui';
 import { LOGO_MARK_ASPECT_RATIO, LOGO_SRC } from '@/lib/brand';
 
 // The homepage's animated hero section, with member photos orbiting the GrowXQ mark.
-// PART1 wraps on its own (balanced), PART2 always starts its own line. Phones set PART1 as the two
-// fixed lines in PART1_PHONE_LINES, each kept to one row by a viewport-scaled font size; the swap
-// happens in CSS at `sm` so there is no hydration flash.
+// PART1 wraps on its own (balanced), PART2 always starts its own line. Phones get the same wording:
+// PART1 wraps to two lines at the viewport-scaled size, so the heading is three lines and never
+// wider than the screen (a fixed no-wrap phone line pushed "professionals" off the edge).
 const PART1 = 'An Ecosystem for Finance, Tax and Legal Professionals';
 const PART2 = 'where expertise thrives';
-const PART1_PHONE_LINES = ['An ecosystem for professionals'] as const;
 
 function ArrowIcon() {
   return (
@@ -266,13 +265,7 @@ export function StellarOrbitHero({
             style={{ animation: 'hs-fade-up 1s cubic-bezier(0.22,1,0.36,1) 0.1s both' }}
           >
             <h1 className="font-brand text-[clamp(26px,9.2vw,40px)] sm:max-w-none sm:text-[clamp(36px,8.3cqi,60px)] font-semibold leading-[1.02] tracking-[-0.035em] text-bg-card">
-              {/* Phones: one row per line. The hidden copy is display:none, so it is not read out twice. */}
-              {PART1_PHONE_LINES.map((line) => (
-                <span key={line} className="block whitespace-nowrap sm:hidden">
-                  {line}
-                </span>
-              ))}
-              <span className="hidden [text-wrap:balance] sm:block">{PART1}</span>
+              <span className="block [text-wrap:balance]">{PART1}</span>
               <TypedLine text={PART2} className="block max-sm:whitespace-nowrap" />
             </h1>
 
@@ -311,7 +304,9 @@ export function StellarOrbitHero({
           </div>
 
           {/* Right: one drawing scaled to the space the grid gives it. The layout square includes
-              the outer photos, so rotation never reaches outside the column. */}
+              the outer photos, so rotation never reaches outside the column. Phones also cap it by
+              the screen height, so on short phones the three-line heading and the buttons below
+              both stay on screen. */}
           <div
             className="my-6 flex min-w-0 items-center justify-center sm:my-0"
             style={{ animation: 'hs-scale-in 1.2s cubic-bezier(0.22,1,0.36,1) 0.3s both' }}
@@ -319,7 +314,7 @@ export function StellarOrbitHero({
           >
             <div
               ref={orbitBox}
-              className="relative aspect-square w-full"
+              className="relative aspect-square w-full max-sm:!max-w-[min(100%,calc(100svh-380px))]"
               style={{ maxWidth: `min(${ORBIT_EXTENT}px, 75dvh)` }}
             >
               <div
