@@ -12,6 +12,12 @@ vi.mock('@/lib/api/events', () => ({
   getEventDays: vi.fn(),
   getEventOrganisers: vi.fn().mockResolvedValue([]),
 }));
+// The Events / Courses tab lives in ?tab= (useUrlTab).
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => '/events',
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock('@/components/events/EventRow', () => ({
   EventRow: ({ event }: { event: EventDto }) => React.createElement('div', null, event.title),
 }));

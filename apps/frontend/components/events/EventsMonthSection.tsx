@@ -19,13 +19,24 @@ export function monthTarget(loads: number): number {
 }
 
 /** The month heading shared by the paged (public) and the client-filtered (admin) event lists. */
-export function MonthHeading({ month, first, count }: { month: string; first: boolean; count?: number }) {
+export function MonthHeading({
+  month,
+  first,
+  count,
+  noun = ['event', 'events'],
+}: {
+  month: string;
+  first: boolean;
+  count?: number;
+  /** Singular and plural for the count ("course"/"courses" on the courses tab). */
+  noun?: readonly [string, string];
+}) {
   return (
     <div className="mb-1 flex items-baseline gap-3.5 sm:mb-[18px]">
       <span className="flex-none text-[clamp(22px,3vw,36px)] font-medium tracking-[-0.03em] text-ink">{month}</span>
       {count !== undefined && (
         <span className="flex-none text-sm text-ink-3">
-          {count.toLocaleString('en-GB')} {count === 1 ? 'event' : 'events'}
+          {count.toLocaleString('en-GB')} {count === 1 ? noun[0] : noun[1]}
         </span>
       )}
       {!first && <span className="h-px flex-1 bg-line" />}
@@ -42,6 +53,7 @@ export function EventsMonthSection({
   query,
   first,
   renderEvent,
+  noun,
 }: {
   /** Any date in the month; only its year and month are used. */
   month: Date;
@@ -49,6 +61,7 @@ export function EventsMonthSection({
   query: ListEventsQuery;
   first: boolean;
   renderEvent: (event: EventDto, index: number) => ReactNode;
+  noun?: readonly [string, string];
 }) {
   const [items, setItems] = useState<EventDto[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -132,7 +145,7 @@ export function EventsMonthSection({
 
   return (
     <section ref={sectionRef} aria-label={label} aria-busy={loading} className={first ? 'mt-5' : 'mt-10 sm:mt-[52px]'}>
-      <MonthHeading month={label} first={first} count={total ?? undefined} />
+      <MonthHeading month={label} first={first} count={total ?? undefined} noun={noun} />
 
       {items.length > 0 && <div>{items.map(renderEvent)}</div>}
 

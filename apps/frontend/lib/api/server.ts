@@ -22,7 +22,7 @@ import type {
   ListArticlesQuery,
 } from '@shared/article';
 import type { PlatformStatsResponse } from '@shared/platform-stats';
-import type { EventCalendarResponse, EventDto, EventStatsResponse, ListEventsQuery } from '@shared/event';
+import type { EventCalendarResponse, EventDto, EventKind, EventStatsResponse, ListEventsQuery } from '@shared/event';
 import { buildEventsQueryString, EVENTS_TOTAL_COUNT_HEADER } from '@/lib/api/events-query';
 import type { ConsultationRequestDto } from '@shared/consultation-request';
 
@@ -262,9 +262,13 @@ export function getEventsServer(): Promise<EventDto[]> {
 
 // One server-filtered page of published events (past and upcoming) plus the total match count.
 // The home calendar's month (see GET /v1/events/calendar); empty on failure.
-export async function getEventCalendarServer(from: string, to: string): Promise<EventCalendarResponse> {
+export async function getEventCalendarServer(
+  from: string,
+  to: string,
+  kind?: EventKind
+): Promise<EventCalendarResponse> {
   const res = await publicGet(
-    `/events/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    `/events/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${kind ? `&kind=${kind}` : ''}`,
     'Failed to load the events calendar.'
   );
   return res ? ((await res.json()) as EventCalendarResponse) : { days: [] };
@@ -283,9 +287,9 @@ export async function getEventsPageServer(query: ListEventsQuery): Promise<{ ite
 
 // The events page sidebar's figures; null when the API can't supply them (the sidebar then
 // hides the stats rather than showing made-up numbers).
-export async function getEventStatsServer(): Promise<EventStatsResponse | null> {
+export async function getEventStatsServer(kind?: EventKind): Promise<EventStatsResponse | null> {
   try {
-    const res = await publicGet('/events/stats', 'Failed to load event stats.');
+    const res = await publicGet(`/events/stats${kind ? `?kind=${kind}` : ''}`, 'Failed to load event stats.');
     return res ? ((await res.json()) as EventStatsResponse) : null;
   } catch {
     return null;

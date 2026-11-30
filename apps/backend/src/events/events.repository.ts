@@ -2,7 +2,7 @@ import { Injectable, InternalServerErrorException, Logger, NotFoundException } f
 import { keywordOrFilter } from './keyword-search';
 import { SupabaseService } from '../auth/supabase.service';
 import type { Database } from '../supabase/database.types';
-import type { EventDto, CalendarEventDto } from '@shared/event';
+import { COURSE_EVENT_TYPES, type EventDto, type CalendarEventDto, type EventKind } from '@shared/event';
 import { generateUniqueSlug, generateUniqueSlugs, isSlugUniqueViolation, SlugTakenException } from '../common/slugify';
 import { mapChunks, mapInParallel } from '../common/batched';
 import { MAX_LIST_ROWS } from '../common/list-limits';
@@ -34,6 +34,20 @@ const EVENT_COLUMNS = [
   'createdAt:created_at',
   'updatedAt:updated_at',
 ] as const;
+
+// `kind=events`: anything that isn't a course, untyped events included (a plain NOT IN would drop
+// rows whose event_type is null). Values are constants, quoted for PostgREST's in-list syntax.
+export const NOT_COURSE_FILTER = `event_type.is.null,event_type.not.in.(${COURSE_EVENT_TYPES.map((t) => `"${t}"`).join(',')})`;
+
+// Narrows a published-events query to one tab of the events page; no kind = both.
+function filterByKind<Q extends { in(column: string, values: readonly string[]): Q; or(filter: string): Q }>(
+  query: Q,
+  kind: EventKind | undefined
+): Q {
+  if (kind === 'courses') return query.in('event_type', COURSE_EVENT_TYPES);
+  if (kind === 'events') return query.or(NOT_COURSE_FILTER);
+  return query;
+}
 
 // Just what the organiser list and sidebar stats aggregate.
 const FACET_COLUMNS = ['organiserName:organiser_name', 'country'] as const;
@@ -102,6 +116,7 @@ export class EventsRepository {
       terms?: string[];
       /** Tagged with any of these categories; an empty list matches nothing. */
       categoryIds?: string[];
+      kind?: EventKind;
     },
     range: { from: number; to: number }
   ): Promise<{ rows: EventDto[]; total: number }> {
@@ -115,6 +130,7 @@ export class EventsRepository {
     if (filters.formats?.length) query = query.in('event_format', filters.formats);
     if (filters.types?.length) query = query.in('event_type', filters.types);
     if (filters.organisers?.length) query = query.in('organiser_name', filters.organisers);
+    query = filterByKind(query, filters.kind);
     if (filters.categoryIds) {
       // An empty list means the taxonomy filter matched no categories, so no event can match.
       if (filters.categoryIds.length === 0) query = query.eq('id', '00000000-0000-0000-0000-000000000000');
@@ -135,12 +151,13 @@ export class EventsRepository {
   // Organiser + country of every published event (still running on/after `sinceIso` when given),
   // for the organiser filter and sidebar stats. PostgREST can't GROUP BY, so rows are read in
   // max_rows-sized chunks and counted in the service.
-  async findPublishedFacets(sinceIso?: string): Promise<EventFacetRow[]> {
+  async findPublishedFacets(sinceIso?: string, kind?: EventKind): Promise<EventFacetRow[]> {
     const CHUNK = 1000;
     const rows: EventFacetRow[] = [];
     for (let offset = 0; ; offset += CHUNK) {
       let query = this.events().select(FACET_COLUMNS.join(', ')).eq('status', 'published');
       if (sinceIso) query = query.or(`end_date.gte.${sinceIso},and(end_date.is.null,start_date.gte.${sinceIso})`);
+      query = filterByKind(query, kind);
       const { data, error } = await query.order('id', { ascending: true }).range(offset, offset + CHUNK - 1);
       if (error) throw new InternalServerErrorException('Failed to load event facets.');
       const chunk = data as unknown as EventFacetRow[];
@@ -152,15 +169,16 @@ export class EventsRepository {
 
   // Start/end of every published event overlapping the span, for the date picker's per-day dots.
   // Read in PostgREST-sized chunks (max_rows is 1000) so a busy span isn't silently truncated.
-  async findPublishedSpans(fromIso: string, toExclusiveIso: string): Promise<CalendarEventDto[]> {
+  async findPublishedSpans(fromIso: string, toExclusiveIso: string, kind?: EventKind): Promise<CalendarEventDto[]> {
     const CHUNK = 1000;
     const spans: CalendarEventDto[] = [];
     for (let offset = 0; ; offset += CHUNK) {
-      const { data, error } = await this.events()
+      const query = this.events()
         .select(CALENDAR_COLUMNS.join(', '))
         .eq('status', 'published')
         .or(`end_date.gte.${fromIso},and(end_date.is.null,start_date.gte.${fromIso})`)
-        .lt('start_date', toExclusiveIso)
+        .lt('start_date', toExclusiveIso);
+      const { data, error } = await filterByKind(query, kind)
         .order('start_date', { ascending: true })
         .order('id', { ascending: true })
         .range(offset, offset + CHUNK - 1);

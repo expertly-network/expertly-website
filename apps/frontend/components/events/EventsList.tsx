@@ -17,7 +17,8 @@ import { EventRow } from '@/components/events/EventRow';
 import { EventFiltersSheet, type EventDateChoice, type EventFilters } from '@/components/events/EventFiltersSheet';
 import type { EventDto, EventOrganiserDto } from '@shared/event';
 import type { CategoryDto } from '@shared/category';
-import { EVENT_TYPES } from '@/lib/events/format';
+import { EVENT_KIND_TABS, eventTypesForKind, type EventKind } from '@/lib/events/format';
+import { useUrlTab } from '@/lib/hooks/useUrlTab';
 import { getEventDays, getEventOrganisers, listEventsPage } from '@/lib/api/events';
 import { toIsoDate } from '@/lib/api/events-query';
 import { EventsMonthSection, MonthHeading } from '@/components/events/EventsMonthSection';
@@ -35,6 +36,8 @@ import {
 
 // Re-exported for existing importers (EventsList.test.ts).
 export { formatsForToggles };
+
+const KIND_KEYS = EVENT_KIND_TABS.map((t) => t.key);
 
 // Day key (local) for the picker's "has events" dots.
 function dayKey(d: Date): string {
@@ -55,6 +58,7 @@ export function EventsList({
   getAdminBadge,
   getAdminActions,
   emptyMessage,
+  kindTotals,
 }: {
   events?: EventDto[];
   /** Match count for the default filters, server-rendered; turns on server-side filtering/paging. */
@@ -67,7 +71,16 @@ export function EventsList({
   getAdminBadge?: (event: EventDto) => ReactNode;
   getAdminActions?: (event: EventDto) => ReactNode;
   emptyMessage?: string;
+  /** Public page only: upcoming matches per tab, server-rendered. Turns on the Events /
+   * Courses & certificates tabs (?tab=courses). */
+  kindTotals?: Record<EventKind, number>;
 }) {
+  // The tab rides in the URL; switching re-renders the server page (sidebar figures) while this
+  // component keeps its filters. Admin mode has no tabs: both kinds, client-filtered.
+  const [tab, setTab] = useUrlTab<EventKind>(KIND_KEYS, 'events');
+  const kind = kindTotals ? tab : undefined;
+  const typeOptions = eventTypesForKind(kind);
+  const noun = kind === 'courses' ? (['course', 'courses'] as const) : (['event', 'events'] as const);
   const defaultRange = useMemo(() => presetRange(defaultDatePreset), [defaultDatePreset]);
   const [dateRange, setDateRange] = useState<DateRange>(defaultRange);
   const [countryFilter, setCountryFilter] = useState<string[]>([]);
@@ -98,7 +111,7 @@ export function EventsList({
   useEffect(() => {
     if (!remote) return;
     let cancelled = false;
-    getEventOrganisers()
+    getEventOrganisers(kind)
       .then((list) => {
         if (!cancelled) setRemoteOrganisers(list);
       })
@@ -108,7 +121,7 @@ export function EventsList({
     return () => {
       cancelled = true;
     };
-  }, [remote]);
+  }, [remote, kind]);
   const organiserOptions = useMemo(() => {
     let list = remoteOrganisers;
     if (!remote) {
@@ -125,9 +138,41 @@ export function EventsList({
 
   // Remote mode: the months that have matches for the current filters (first to last match).
   const remoteQuery = useMemo(
-    () => toQuery(dateRange, countryFilter, formatFilter, typeFilter, query, lineFilter, topicFilter, organiserFilter),
-    [dateRange, countryFilter, formatFilter, typeFilter, query, lineFilter, topicFilter, organiserFilter]
+    () => ({
+      ...toQuery(dateRange, countryFilter, formatFilter, typeFilter, query, lineFilter, topicFilter, organiserFilter),
+      kind,
+    }),
+    [dateRange, countryFilter, formatFilter, typeFilter, query, lineFilter, topicFilter, organiserFilter, kind]
   );
+
+  // The other tab's count for the same filters, so both tabs say what switching would show. Types
+  // that don't exist on the other tab are dropped, as switching drops them.
+  const otherKind: EventKind | undefined = kind && (kind === 'events' ? 'courses' : 'events');
+  const [otherTotal, setOtherTotal] = useState<number | null>(otherKind && kindTotals ? kindTotals[otherKind] : null);
+  useEffect(() => {
+    if (!remote || !otherKind) return;
+    let cancelled = false;
+    const otherTypes = remoteQuery.type?.filter((t) => eventTypesForKind(otherKind).includes(t));
+    listEventsPage({
+      ...remoteQuery,
+      kind: otherKind,
+      type: otherTypes?.length ? otherTypes : undefined,
+      page: 1,
+      pageSize: 1,
+    })
+      .then((r) => !cancelled && setOtherTotal(r.total))
+      .catch(() => !cancelled && setOtherTotal(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [remote, remoteQuery, otherKind]);
+
+  const selectKind = (next: EventKind) => {
+    if (next === tab) return;
+    // Keep only the types the new tab has (Webinar means nothing under Courses).
+    setTypeFilter((prev) => prev.filter((t) => eventTypesForKind(next).includes(t)));
+    setTab(next);
+  };
   const [remoteMonths, setRemoteMonths] = useState<Date[] | null>(null);
   const [remoteTotal, setRemoteTotal] = useState(remote?.total ?? 0);
   const [loading, setLoading] = useState(!!remote);
@@ -185,7 +230,7 @@ export function EventsList({
       if (!remote) return;
       const id = ++daysRequestId.current;
       setRemoteDays(new Set());
-      getEventDays(toIsoDate(first), toIsoDate(last))
+      getEventDays(toIsoDate(first), toIsoDate(last), kind)
         .then(({ days }) => {
           if (id === daysRequestId.current) setRemoteDays(new Set(days));
         })
@@ -193,7 +238,7 @@ export function EventsList({
           if (id === daysRequestId.current) setRemoteDays(new Set());
         }); // dots are a hint; never block the picker
     },
-    [remote]
+    [remote, kind]
   );
 
   // Every day any event runs on, for the picker's dots.
@@ -326,11 +371,12 @@ export function EventsList({
       (
         await listEventsPage({
           ...toQuery(rangeFor(f.when), f.countries, f.formats, f.types, query, f.lines, f.topics, f.organisers),
+          kind,
           page: 1,
           pageSize: 1,
         })
       ).total,
-    [rangeFor, query]
+    [rangeFor, query, kind]
   );
   const activeFilterCount =
     (isDefaultRange ? 0 : 1) +
@@ -398,12 +444,39 @@ export function EventsList({
 
   return (
     <div>
+      {kindTotals && kind && (
+        <div role="tablist" aria-label="Show" className="flex gap-7 border-b border-line max-sm:gap-5">
+          {EVENT_KIND_TABS.map((t) => {
+            const active = t.key === kind;
+            const count = active ? (showCount ? resultCount : null) : otherTotal;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => selectKind(t.key)}
+                className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 pb-3 pt-1 text-[14.5px] font-medium transition-colors ${
+                  active ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-4 hover:text-ink-2'
+                }`}
+              >
+                {t.label}
+                {count !== null && (
+                  <span className={`font-mono text-[11px] font-normal ${active ? 'text-ink-3' : 'text-ink-4'}`}>
+                    {count.toLocaleString('en-GB')}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {/* Phones: Filters button + count (sticky) and removable chips (the hero search too); larger
           screens use the dropdowns below. */}
       <MobileFilterBar
         activeCount={activeFilterCount}
         countLabel={
-          showCount ? `${resultCount.toLocaleString('en-GB')} ${resultCount === 1 ? 'event' : 'events'}` : 'Loading…'
+          showCount ? `${resultCount.toLocaleString('en-GB')} ${resultCount === 1 ? noun[0] : noun[1]}` : 'Loading…'
         }
         onOpen={() => setSheetOpen(true)}
         chips={query ? [{ key: 'query', label: `“${query}”`, href: '/events' }, ...chips] : chips}
@@ -412,6 +485,7 @@ export function EventsList({
         <EventFiltersSheet
           categories={categories}
           organiserOptions={organiserOptions}
+          typeOptions={typeOptions}
           value={sheetValue}
           defaultWhen={defaultDatePreset}
           countFor={remote ? countFor : undefined}
@@ -468,7 +542,7 @@ export function EventsList({
         )}
         <FilterPopover
           label="Type"
-          options={EVENT_TYPES.map((t) => ({ value: t, label: t }))}
+          options={typeOptions.map((t) => ({ value: t, label: t }))}
           selected={typeFilter}
           onChange={setTypeFilter}
         />
@@ -487,7 +561,7 @@ export function EventsList({
           {showCount && (
             <span>
               <strong className="font-semibold text-ink">{resultCount.toLocaleString('en-GB')}</strong>{' '}
-              {resultCount === 1 ? 'event' : 'events'}
+              {resultCount === 1 ? noun[0] : noun[1]}
               {query && <> matching &ldquo;{query}&rdquo;</>}
             </span>
           )}
@@ -519,6 +593,7 @@ export function EventsList({
               query={remoteQuery}
               first={i === 0}
               renderEvent={renderEvent}
+              noun={noun}
             />
           ))}
         </div>
@@ -539,7 +614,7 @@ export function EventsList({
         <div className="py-16 text-center">
           <div className="font-mono text-[11px] text-ink-4">No results</div>
           <h3 className="mb-5 mt-2.5 text-[22px] font-medium tracking-[-0.02em] text-ink">
-            No events match these filters.
+            No {noun[1]} match these filters.
           </h3>
           {hasFilters && (
             <Button variant="secondary" onClick={resetFilters}>

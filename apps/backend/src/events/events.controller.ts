@@ -9,13 +9,13 @@ import {
   type EventOrganiserDto,
   type EventStatsResponse,
 } from '@shared/event';
-import { EventDaysQueryDto, ListEventsQueryDto } from './dto/list-events-query.dto';
+import { EventDaysQueryDto, EventKindQueryDto, ListEventsQueryDto } from './dto/list-events-query.dto';
 
 @Controller('events')
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
-  // 🌐 Public — published events; optional filtered pagination.
+  // 🌐 Public — published events; optional filtered pagination (`kind` picks the events or courses tab).
   @Public()
   @Get()
   async list(@Query() query: ListEventsQueryDto, @Res({ passthrough: true }) reply: FastifyReply): Promise<EventDto[]> {
@@ -43,14 +43,14 @@ export class EventsController {
   // 🌐 Public — organisers with published events and their counts, for the organiser filter.
   @Public()
   @Get('organisers')
-  organisers(): Promise<EventOrganiserDto[]> {
-    return this.eventsService.listOrganisers();
+  organisers(@Query() query: EventKindQueryDto): Promise<EventOrganiserDto[]> {
+    return this.eventsService.listOrganisers(query.kind);
   }
 
   // 🌐 Public — upcoming / countries / organisers figures for the events page sidebar.
   @Public()
   @Get('stats')
-  stats(): Promise<EventStatsResponse> {
-    return this.eventsService.getStats();
+  stats(@Query() query: EventKindQueryDto): Promise<EventStatsResponse> {
+    return this.eventsService.getStats(query.kind);
   }
 }

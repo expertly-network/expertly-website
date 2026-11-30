@@ -13,7 +13,7 @@ import {
   Matches,
   Min,
 } from 'class-validator';
-import { EVENT_FORMATS, EVENTS_PAGE_SIZE_MAX, type EventFormat } from '@shared/event';
+import { EVENT_FORMATS, EVENT_KINDS, EVENTS_PAGE_SIZE_MAX, type EventFormat, type EventKind } from '@shared/event';
 
 // A repeated query param (?country=a&country=b) arrives as an array, a single one as a string.
 const toArray = ({ value }: { value: unknown }) =>
@@ -99,6 +99,11 @@ export class ListEventsQueryDto {
   @MaxLength(200, { each: true })
   organiser?: string[];
 
+  // The events page's tab: `courses` (COURSE_EVENT_TYPES) or `events` (everything else). Omitted = both.
+  @IsOptional()
+  @IsIn(EVENT_KINDS)
+  kind?: EventKind;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -113,7 +118,7 @@ export class ListEventsQueryDto {
   pageSize?: number;
 }
 
-// GET /v1/events/days — which days (UTC dates) have a published event, for the date picker's dots.
+// GET /v1/events/days and /v1/events/calendar — a day span, optionally narrowed to one tab (`kind`).
 export class EventDaysQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsDateString({ strict: true })
@@ -122,4 +127,15 @@ export class EventDaysQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsDateString({ strict: true })
   to!: string;
+
+  @IsOptional()
+  @IsIn(EVENT_KINDS)
+  kind?: EventKind;
+}
+
+// GET /v1/events/organisers and /v1/events/stats — optionally narrowed to one tab.
+export class EventKindQueryDto {
+  @IsOptional()
+  @IsIn(EVENT_KINDS)
+  kind?: EventKind;
 }

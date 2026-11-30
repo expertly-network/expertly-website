@@ -179,14 +179,44 @@ describe('organiser filter and sidebar stats', () => {
       { name: 'ISCA', count: 2 },
       { name: 'ICAI', count: 1 },
     ]);
-    expect(repository.findPublishedFacets).toHaveBeenCalledWith();
+    expect(repository.findPublishedFacets).toHaveBeenCalledWith(undefined, undefined);
   });
 
   it('counts upcoming events and distinct countries/organisers', async () => {
     const { repository, service } = setup();
     Object.assign(repository, { findPublishedFacets: vi.fn().mockResolvedValue(facets) });
     expect(await service.getStats()).toEqual({ upcoming: 5, countries: 2, organisers: 2 });
-    expect(repository.findPublishedFacets).toHaveBeenCalledWith(expect.stringMatching(/T00:00:00\.000Z$/));
+    expect(repository.findPublishedFacets).toHaveBeenCalledWith(expect.stringMatching(/T00:00:00\.000Z$/), undefined);
+  });
+
+  it('narrows organisers and stats to one tab (kind)', async () => {
+    const { repository, service } = setup();
+    Object.assign(repository, { findPublishedFacets: vi.fn().mockResolvedValue(facets) });
+    await service.listOrganisers('courses');
+    expect(repository.findPublishedFacets).toHaveBeenLastCalledWith(undefined, 'courses');
+    await service.getStats('events');
+    expect(repository.findPublishedFacets).toHaveBeenLastCalledWith(expect.any(String), 'events');
+  });
+
+  it('passes the events/courses tab (kind) to the list, calendar and day dots', async () => {
+    const { repository, service } = setup();
+    await service.listPublished({ kind: 'courses' });
+    expect(repository.findPublishedPage).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'courses' }),
+      expect.anything()
+    );
+    await service.listCalendar({ from: '2026-12-01', to: '2026-12-31', kind: 'events' });
+    expect(repository.findPublishedSpans).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), 'events');
+    await service.listEventDays({ from: '2026-12-01', to: '2026-12-31', kind: 'courses' });
+    expect(repository.findPublishedSpans).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), 'courses');
+  });
+
+  it('accepts only events or courses as kind', async () => {
+    const bad = await validate(plainToInstance(ListEventsQueryDto, { kind: 'webinars' }));
+    expect(bad.map((e) => e.property)).toEqual(['kind']);
+    expect(
+      await validate(plainToInstance(EventDaysQueryDto, { from: '2026-12-01', to: '2026-12-31', kind: 'courses' }))
+    ).toEqual([]);
   });
 
   it('passes the organiser filter through', async () => {

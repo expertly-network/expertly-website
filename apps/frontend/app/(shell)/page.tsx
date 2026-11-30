@@ -152,14 +152,16 @@ async function LatestArticlesSection() {
 
 async function EventsSection() {
   // The current month's calendar (per-day counts + two events a day) and the next few events for
-  // the phone-width list; other months load as the visitor navigates.
+  // the phone-width list; other months load as the visitor navigates. Events only — courses and
+  // certificates have their own tab on /events.
   const now = new Date();
   const [calendar, upcoming] = await Promise.all([
     getEventCalendarServer(
       toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)),
-      toIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+      toIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+      'events'
     ).catch(() => ({ days: [] })),
-    getEventsPageServer({ from: toIsoDate(now), pageSize: 4 })
+    getEventsPageServer({ from: toIsoDate(now), pageSize: 4, kind: 'events' })
       .then((p) => p.items)
       .catch(() => []),
   ]);

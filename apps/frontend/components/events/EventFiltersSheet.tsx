@@ -30,6 +30,7 @@ function toggle<T extends string>(list: T[], value: T): T[] {
 export function EventFiltersSheet({
   categories,
   organiserOptions,
+  typeOptions = EVENT_TYPES,
   value,
   defaultWhen,
   countFor,
@@ -38,6 +39,8 @@ export function EventFiltersSheet({
 }: {
   categories: CategoryDto[];
   organiserOptions: { value: string; label: string }[];
+  /** The Type options (the events page narrows them to the current tab); all types by default. */
+  typeOptions?: readonly string[];
   value: EventFilters;
   /** The list's default date preset — what "Clear all" goes back to. */
   defaultWhen: DatePreset;
@@ -154,7 +157,7 @@ export function EventFiltersSheet({
       </FilterSheetSection>
       <FilterSheetSection title="Event type" selected={draft.types.length}>
         <FilterSheetOptions
-          options={EVENT_TYPES.map((t) => ({ value: t, label: t }))}
+          options={typeOptions.map((t) => ({ value: t, label: t }))}
           selected={draft.types}
           onToggle={(v) => setDraft((d) => ({ ...d, types: toggle(d.types, v) }))}
           scroll

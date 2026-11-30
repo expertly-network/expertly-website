@@ -20,6 +20,7 @@ export function buildEventsQueryString(query: ListEventsQuery = {}): string {
   for (const o of query.organiser ?? []) search.append('organiser', o);
   for (const id of query.categoryId ?? []) search.append('categoryId', id);
   for (const id of query.serviceLineId ?? []) search.append('serviceLineId', id);
+  if (query.kind) search.set('kind', query.kind);
   if (query.page !== undefined) search.set('page', String(query.page));
   if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
   const qs = search.toString();

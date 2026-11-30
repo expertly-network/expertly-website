@@ -4,6 +4,12 @@ export const EVENT_FORMATS = ['in_person', 'virtual', 'hybrid'] as const;
 export type EventFormat = (typeof EVENT_FORMATS)[number];
 export type EventStatus = 'draft' | 'published';
 
+// The events page's two tabs. `courses` = events whose type is one of COURSE_EVENT_TYPES; `events` =
+// everything else (an untyped event included). Omitting `kind` on a read means both.
+export const EVENT_KINDS = ['events', 'courses'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const COURSE_EVENT_TYPES = ['Certificate Course', 'Training'] as const;
+
 // Matches supabase/migrations/0004_tables.sql's `events` table. No separate list-item type
 // (unlike ArticleListItemDto/ArticleDto) — `description` isn't a heavy field the way an
 // article's `body` is, so there's nothing to omit for a browse/list view.
@@ -113,6 +119,8 @@ export interface ListEventsQuery {
   type?: string[];
   /** Organiser names, matched exactly (values from GET /v1/events/organisers). */
   organiser?: string[];
+  /** Events or courses only (see EVENT_KINDS); omitted = both. ANDed with `type`. */
+  kind?: EventKind;
   page?: number;
   pageSize?: number;
 }
@@ -152,14 +160,15 @@ export interface EventDaysResponse {
 
 // GET /v1/events/organisers — every organiser with published events, most events first; feeds the
 // events page's organiser filter. Names are as stored (match `organiser` on GET /v1/events).
+// Accepts `?kind=` (as on GET /v1/events), as do /events/stats, /events/days and /events/calendar.
 export interface EventOrganiserDto {
   name: string;
   /** Published events (past and upcoming) by this organiser. */
   count: number;
 }
 
-// GET /v1/events/stats — the events page sidebar's figures, over published events that haven't
-// ended yet.
+// GET /v1/events/stats?kind= — the events page sidebar's figures, over published events (of that
+// kind, when given) that haven't ended yet.
 export interface EventStatsResponse {
   upcoming: number;
   /** Distinct countries those events are in (online events have none). */

@@ -1,10 +1,31 @@
 // Shared event display formatting — used by the homepage's Upcoming Events section and,
 // once built, the standalone Events page.
 
-import { formatDayOfMonth, formatMonth } from '@/lib/dates';
+import { formatDayOfMonth, formatMonth, formatMonthYear } from '@/lib/dates';
 
 export function formatEventMonth(iso: string): string {
   return formatMonth(iso);
+}
+
+/** "Dec": a three-letter month (en-GB's short form says "Sept", so it's sliced). */
+function shortMonth(iso: string, timeZone?: string): string {
+  return formatMonth(iso, { timeZone }).slice(0, 3);
+}
+
+/**
+ * The events list's compact date span: "4 Dec", "1–4 Dec", "30 Oct – 2 Nov". The full form
+ * (formatDayRange) still goes in the cell's tooltip / accessible label.
+ */
+export function formatEventDateShort(start: string, end: string | null, timeZone?: string): string {
+  const day = (iso: string) => formatDayOfMonth(iso, { timeZone });
+  const single = `${day(start)} ${shortMonth(start, timeZone)}`;
+  if (!end || day(start) + formatMonthYear(start, { timeZone }) === day(end) + formatMonthYear(end, { timeZone })) {
+    return single;
+  }
+  if (formatMonthYear(start, { timeZone }) === formatMonthYear(end, { timeZone })) {
+    return `${day(start)}–${day(end)} ${shortMonth(start, timeZone)}`;
+  }
+  return `${single} – ${day(end)} ${shortMonth(end, timeZone)}`;
 }
 
 export function formatEventDay(iso: string): string {
@@ -25,6 +46,23 @@ export const EVENT_TYPES = [
   'Summit',
 ] as const;
 
+// The events page's two tabs. Mirrors EVENT_KINDS / COURSE_EVENT_TYPES in
+// packages/shared-types/event.ts (the API decides membership; this only shapes the Type filter) —
+// kept here because shared-types is `import type`-only on the frontend.
+export type EventKind = 'events' | 'courses';
+export const EVENT_KIND_TABS: readonly { key: EventKind; label: string }[] = [
+  { key: 'events', label: 'Events' },
+  { key: 'courses', label: 'Courses & certificates' },
+];
+export const COURSE_EVENT_TYPES: readonly string[] = ['Certificate Course', 'Training'];
+
+/** The Type filter's options on one tab. */
+export function eventTypesForKind(kind: EventKind | undefined): readonly string[] {
+  if (kind === 'courses') return EVENT_TYPES.filter((t) => COURSE_EVENT_TYPES.includes(t));
+  if (kind === 'events') return EVENT_TYPES.filter((t) => !COURSE_EVENT_TYPES.includes(t));
+  return EVENT_TYPES;
+}
+
 const FORMAT_LABEL: Record<string, string> = {
   in_person: 'In Person',
   virtual: 'Online',
@@ -35,6 +73,15 @@ const FORMAT_LABEL: Record<string, string> = {
 // the city/country an admin may have filled in.
 export function isOnlineEvent(event: { eventFormat: string | null }): boolean {
   return event.eventFormat === 'virtual';
+}
+
+// Imported events use placeholder text ("NA", "N/A", "-") where a city or venue isn't known.
+const PLACEHOLDER_PLACE = /^(n\/?a|na|-+|—|tba|tbc|none|null|not stated)$/i;
+
+/** A city or venue name, or null when it's empty or an import placeholder like "NA". */
+export function cleanPlace(value: string | null | undefined): string | null {
+  const v = value?.trim();
+  return v && !PLACEHOLDER_PLACE.test(v) ? v : null;
 }
 
 export function formatEventFormat(format: string | null): string | null {

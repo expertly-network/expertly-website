@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeEventTitle } from './format';
+import { cleanPlace, formatEventDateShort, normalizeEventTitle } from './format';
 
 describe('normalizeEventTitle', () => {
   it('title-cases an all-caps title and keeps acronyms', () => {
@@ -26,5 +26,28 @@ describe('normalizeEventTitle', () => {
 describe('normalizeEventTitle ordinals', () => {
   it('lower-cases ordinal suffixes', () => {
     expect(normalizeEventTitle('SEMINAR ON 57TH GST COUNCIL MEETING')).toBe('Seminar on 57th GST Council Meeting');
+  });
+});
+
+describe('cleanPlace', () => {
+  it('drops empty values and import placeholders', () => {
+    for (const v of [null, undefined, '', '  ', 'NA', 'n/a', 'N/A', '-', 'TBA', 'not stated']) {
+      expect(cleanPlace(v)).toBeNull();
+    }
+  });
+
+  it('keeps real place names, trimmed', () => {
+    expect(cleanPlace(' Paris ')).toBe('Paris');
+    expect(cleanPlace('Naples')).toBe('Naples');
+  });
+});
+
+describe('formatEventDateShort', () => {
+  const tz = 'UTC';
+  it('uses a three-letter month', () => {
+    expect(formatEventDateShort('2026-12-04T09:00:00Z', null, tz)).toBe('4 Dec');
+    expect(formatEventDateShort('2026-12-04T09:00:00Z', '2026-12-04T17:00:00Z', tz)).toBe('4 Dec');
+    expect(formatEventDateShort('2026-12-01T09:00:00Z', '2026-12-04T17:00:00Z', tz)).toBe('1–4 Dec');
+    expect(formatEventDateShort('2026-09-30T09:00:00Z', '2026-10-02T17:00:00Z', tz)).toBe('30 Sep – 2 Oct');
   });
 });

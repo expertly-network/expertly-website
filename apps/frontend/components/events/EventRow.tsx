@@ -6,9 +6,11 @@ import type { EventDto } from '@shared/event';
 import { externalHref } from '@/lib/members/format';
 import { formatDayRange } from '@/lib/dates';
 import {
+  formatEventDateShort,
   formatEventDay,
   formatEventFormat,
   formatEventMonth,
+  cleanPlace,
   isOnlineEvent,
   normalizeEventTitle,
 } from '@/lib/events/format';
@@ -35,7 +37,11 @@ export function EventRow({
   const detailsId = useId();
   const online = isOnlineEvent(event);
   const title = normalizeEventTitle(event.title);
-  const hasMore = !!(event.description || event.organiserName || event.venueName);
+  const city = cleanPlace(event.city);
+  const venue = online ? null : cleanPlace(event.venueName);
+  const hasMore = !!(event.description || event.organiserName || venue);
+  // From 640px up the organiser is always on the row itself, so expanding only adds these.
+  const hasMoreDesktop = !!(event.description || venue);
 
   // The homepage calendar deep-links to /events#event-<id>; open that row's details on arrival.
   useEffect(() => {
@@ -44,56 +50,85 @@ export function EventRow({
 
   const registrationHref = externalHref(event.registrationUrl);
   // Registration lives on the organiser's site — open it in a new tab so the user keeps their
-  // place (scroll position, filters) on Expertly.
+  // place (scroll position, filters) on Expertly. An icon-only arrow keeps the row's width for the
+  // organiser, event and city columns; the label and tooltip say what it does.
+  const arrow = (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+    >
+      <path d="M5 11 11 5M6 5h5v5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
   const registerAction = registrationHref ? (
     <Button
       href={registrationHref}
       target="_blank"
       rel="noopener noreferrer"
       variant="secondary"
-      size="sm"
-      className="self-start"
+      size="icon"
+      aria-label={`Register for ${title} (opens the organiser's site)`}
+      title="Register on the organiser's site"
+      className="self-start hover:border-accent hover:bg-accent hover:text-bg"
     >
-      Register ↗
+      {arrow}
     </Button>
   ) : (
     <Button
       variant="secondary"
-      size="sm"
+      size="icon"
       disabled
-      aria-disabled="true"
+      aria-label={`Registration for ${title} isn't live yet`}
       title="Coming soon — registration isn't live yet"
       className="self-start"
     >
-      Register ↗
+      {arrow}
     </Button>
   );
 
-  const renderDetails = (id: string) => (
+  // Larger screens show the organiser on the row, so only the phone details repeat it.
+  const renderDetails = (id: string, showOrganiser: boolean) => (
     <div id={id} className="mt-3 space-y-3 rounded-lg bg-bg-alt p-4">
       {event.description && (
         <p className="whitespace-pre-line text-[14px] leading-[1.65] text-ink-2">{event.description}</p>
       )}
-      {(event.organiserName || event.venueName) && (
+      {((showOrganiser && event.organiserName) || venue) && (
         <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
-          {event.organiserName && (
+          {showOrganiser && event.organiserName && (
             <div>
               <dt className="font-mono text-[10px] max-sm:text-[11px] text-ink-4">Organiser</dt>
               <dd className="font-medium text-ink-2">{event.organiserName}</dd>
             </div>
           )}
-          {event.venueName && !online && (
+          {venue && (
             <div>
               <dt className="font-mono text-[10px] max-sm:text-[11px] text-ink-4">Venue</dt>
-              <dd className="font-medium text-ink-2">{event.venueName}</dd>
+              <dd className="font-medium text-ink-2">{venue}</dd>
             </div>
           )}
         </dl>
       )}
     </div>
   );
+  // The desktop "City" value: "Online" for a virtual event; a hybrid event's city plus "Also online".
+  const placeLine = online ? (
+    <div className="text-[13px] font-medium text-accent">Online</div>
+  ) : (
+    <>
+      {city ? (
+        <div className="text-[13px] font-medium text-ink-2">{city}</div>
+      ) : (
+        <div className="text-[13px] text-ink-4">City TBA</div>
+      )}
+      {event.eventFormat === 'hybrid' && <div className="mt-0.5 font-mono text-[11px] text-accent">Also online</div>}
+    </>
+  );
   // Phone meta line: online events already say "Online" in the tag row above.
-  const location = online ? null : (event.country ?? event.city);
+  const location = online ? null : (event.country ?? city);
 
   return (
     <div
@@ -166,19 +201,48 @@ export function EventRow({
               ))}
           </div>
           {adminActions && <div className="mt-2">{adminActions}</div>}
-          {expanded && renderDetails(`${detailsId}-phone`)}
+          {expanded && renderDetails(`${detailsId}-phone`, true)}
         </div>
       </div>
 
-      <div className="hidden grid-cols-[140px_1fr_180px_auto] items-start gap-x-9 sm:grid max-[900px]:grid-cols-1 max-[900px]:gap-y-3">
+      {/* 1280px+: Date | Organiser (country below) | Event | City | Register.
+          640–1279px (the list shares the width with the sidebar): Date with the city below it |
+          the event with "organiser · country" above its title | Register. */}
+      <div className="hidden grid-cols-[112px_minmax(0,1fr)_auto] items-start gap-x-6 sm:grid xl:grid-cols-[120px_minmax(0,200px)_minmax(0,1fr)_120px_auto] xl:gap-x-7">
         <div>
-          <span className="mb-[5px] block font-mono text-[10px] max-sm:text-[11px] text-ink-4">Date</span>
-          <span className="text-[17px] font-medium leading-[1.2] tracking-[-0.02em] text-ink">
-            {formatDayRange(event.startDate, event.endDate)}
+          <span className="mb-[5px] block font-mono text-[10px] text-ink-4">Date</span>
+          <span
+            title={formatDayRange(event.startDate, event.endDate)}
+            aria-label={formatDayRange(event.startDate, event.endDate)}
+            className="text-[17px] font-medium leading-[1.2] tracking-[-0.02em] text-ink"
+          >
+            {formatEventDateShort(event.startDate, event.endDate)}
           </span>
+          <div className="mt-2 xl:hidden">{placeLine}</div>
+        </div>
+
+        {/* The organiser and the country it's based in, so every event (online ones too) says
+            where it comes from. */}
+        <div className="hidden min-w-0 xl:block">
+          <span className="mb-[5px] block font-mono text-[10px] text-ink-4">Organiser</span>
+          {event.organiserName ? (
+            <div title={event.organiserName} className="line-clamp-2 text-[13px] font-medium leading-[1.4] text-ink-2">
+              {event.organiserName}
+            </div>
+          ) : (
+            <div className="text-[13px] text-ink-4">—</div>
+          )}
+          {event.country && <div className="mt-0.5 font-mono text-[11px] text-ink-4">{event.country}</div>}
         </div>
 
         <div className="min-w-0">
+          {(event.organiserName || event.country) && (
+            <div className="mb-2 truncate text-[12px] text-ink-3 xl:hidden">
+              {event.organiserName && <span className="font-medium text-ink-2">{event.organiserName}</span>}
+              {event.organiserName && event.country && <span> · </span>}
+              {event.country}
+            </div>
+          )}
           <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
             {event.eventType && <Badge variant="neutral">{event.eventType}</Badge>}
             {/* A hybrid event is both In Person and Online. In Person is neutral, Online is brand green. */}
@@ -199,7 +263,7 @@ export function EventRow({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            disabled={!hasMore}
+            disabled={!hasMoreDesktop}
             aria-expanded={expanded}
             aria-controls={detailsId}
             className="group block w-full text-left disabled:cursor-default"
@@ -211,25 +275,13 @@ export function EventRow({
               <p className="mt-1 line-clamp-2 text-[13px] leading-[1.55] text-ink-3">{event.description}</p>
             )}
           </button>
-          {expanded && renderDetails(detailsId)}
+          {expanded && renderDetails(detailsId, false)}
         </div>
 
-        {online ? (
-          <div>
-            <span className="mb-[5px] block font-mono text-[10px] max-sm:text-[11px] text-ink-4">Location</span>
-            <div className="text-[13px] font-medium text-ink-2">Online</div>
-          </div>
-        ) : event.country || event.city ? (
-          // Country leads: most imported events have a country but no city/state.
-          <div>
-            <span className="mb-[5px] block font-mono text-[10px] max-sm:text-[11px] text-ink-4">Location</span>
-            <div className="text-[13px] font-medium text-ink-2">{event.country ?? event.city}</div>
-            {event.country && event.city && <div className="mt-0.5 font-mono text-[11px] text-ink-4">{event.city}</div>}
-          </div>
-        ) : (
-          // Keeps the four-column grid aligned when an event has no location at all.
-          <div aria-hidden="true" className="max-[900px]:hidden" />
-        )}
+        <div className="hidden min-w-0 xl:block">
+          <span className="mb-[5px] block font-mono text-[10px] text-ink-4">City</span>
+          {placeLine}
+        </div>
 
         {adminActions ?? registerAction}
       </div>

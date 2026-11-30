@@ -15,16 +15,20 @@ export const metadata = {
   alternates: { canonical: '/events' },
 };
 
-export default async function EventsPage(props: { searchParams: Promise<{ q?: string }> }) {
+export default async function EventsPage(props: { searchParams: Promise<{ q?: string; tab?: string }> }) {
+  const params = await props.searchParams;
   // ?q= comes from the hero's keyword search and filters the list below.
-  const q = (await props.searchParams).q?.trim().slice(0, 200) || undefined;
+  const q = params.q?.trim().slice(0, 200) || undefined;
+  // ?tab=courses is the Courses & certificates tab; anything else is Events.
+  const kind = params.tab === 'courses' ? 'courses' : 'events';
   // The match count for the default "Upcoming" filter; EventsList loads the events themselves, a
   // month at a time, from the API (the calendar is far too large to send whole).
   const from = toIsoDate(new Date());
-  const [firstPage, stats, user, categories] = await Promise.all([
-    getEventsPageServer({ from, q, pageSize: 1 }),
-    // The sidebar's figures cover the whole calendar, not the current search.
-    getEventStatsServer(),
+  const [eventsPage, coursesPage, stats, user, categories] = await Promise.all([
+    getEventsPageServer({ from, q, pageSize: 1, kind: 'events' }),
+    getEventsPageServer({ from, q, pageSize: 1, kind: 'courses' }),
+    // The sidebar's figures cover the current tab's whole calendar, not the current search.
+    getEventStatsServer(kind),
     getSessionUser(),
     getCategoriesServer().catch(() => []),
   ]);
@@ -58,9 +62,15 @@ export default async function EventsPage(props: { searchParams: Promise<{ q?: st
 
       <section className="pb-12 pt-3 sm:pt-12">
         <PageContainer className="grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-          <EventsList key={q ?? ''} remote={{ total: firstPage.total }} query={q} categories={categories} />
+          <EventsList
+            key={q ?? ''}
+            remote={{ total: kind === 'courses' ? coursesPage.total : eventsPage.total }}
+            kindTotals={{ events: eventsPage.total, courses: coursesPage.total }}
+            query={q}
+            categories={categories}
+          />
           <div className="lg:sticky lg:top-6 lg:self-start">
-            <EventsSidebar stats={stats} showApply={canApplyForMembership(user)} />
+            <EventsSidebar stats={stats} showApply={canApplyForMembership(user)} courses={kind === 'courses'} />
           </div>
         </PageContainer>
       </section>

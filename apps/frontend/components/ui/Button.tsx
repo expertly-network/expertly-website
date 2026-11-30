@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'secondary-dark' | 'ghost-dark' | 'accent';
-export type ButtonSize = 'md' | 'sm';
+export type ButtonSize = 'md' | 'sm' | 'icon';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-ink text-bg hover:bg-ink-2',
@@ -17,6 +17,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   md: 'min-h-[48px] px-8',
   sm: 'min-h-[44px] px-6',
+  // A square, icon-only button (44px tap target). Give it an aria-label.
+  icon: 'h-11 w-11 flex-none',
 };
 
 const BASE =

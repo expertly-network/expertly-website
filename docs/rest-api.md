@@ -969,6 +969,7 @@ not-yet-ended list. With `upcoming=false`, results are filtered and paginated:
 | `q`             | Optional free text, at most 200 characters. Split into up to 6 words (stopwords like "in"/"events" dropped, simple plurals trimmed, punctuation stripped); every word must appear in the title, description, type, organiser, city or country (case-insensitive). Instant keyword matching — the conversational search is `POST /v1/search`. |
 | `type`          | Repeatable event type label (e.g. `Seminar`, `Webinar`), at most 20, each at most 60 characters; exact match on `event_type`, any selected type.                                                                                                                                                                                             |
 | `organiser`     | Repeatable organiser name (2026-11-01, additive), at most 20, each at most 200 characters; exact match on `organiser_name` (values from `GET /v1/events/organisers`), any selected organiser. |
+| `kind`          | Optional `events` or `courses` (2026-11-30, additive) — the events page's two tabs. `courses` = `event_type` in `COURSE_EVENT_TYPES` (`Certificate Course`, `Training`); `events` = every other type, untyped events included. Omitted = both. ANDed with `type`. Same param on `/events/calendar`, `/events/days`, `/events/organisers` and `/events/stats`. |
 | `page`          | Integer ≥1, default 1.                                                                                                                                                                                                                                                                                                                       |
 | `pageSize`      | Integer 1–1000, default 50.                                                                                                                                                                                                                                                                                                                  |
 
@@ -983,7 +984,8 @@ the visible month.
 ### 🌐 `GET /v1/events/calendar`
 
 The home page's month grid (2026-10-31). **Query:** `from`, `to` — ISO dates (YYYY-MM-DD),
-inclusive, at most 62 days apart (`400 EVENT_RANGE_INVALID` otherwise). **Response `200`:**
+inclusive, at most 62 days apart (`400 EVENT_RANGE_INVALID` otherwise); optional `kind`
+(`events`|`courses`, 2026-11-30 — the home page passes `events`). **Response `200`:**
 `EventCalendarResponse` — `{ days: { date, count, events }[] }`, only days with at least one
 published event, ascending. `date` is the UTC day; `count` is every published event running that
 day (multi-day events count on each day); `events` holds only two — events starting that day first (earliest first), then ones already
@@ -994,7 +996,7 @@ busy month is ~16 KB instead of ~900 KB for the full event list.
 ### 🌐 `GET /v1/events/organisers`
 
 Added 2026-11-01. Every organiser with at least one published event (past or upcoming), for the
-events page's organiser filter. **Response `200`:** `EventOrganiserDto[]` — `{ name, count }`,
+events page's organiser filter. Optional `kind` (`events`|`courses`, 2026-11-30) counts only that tab's events. **Response `200`:** `EventOrganiserDto[]` — `{ name, count }`,
 most events first, ties by name. Names are returned as stored (pass them back as `organiser` on
 `GET /v1/events`); blank organisers are skipped. Read in 1000-row chunks and counted in the
 service (PostgREST can't group).
@@ -1002,7 +1004,8 @@ service (PostgREST can't group).
 ### 🌐 `GET /v1/events/stats`
 
 Added 2026-11-01. The events page sidebar's figures over published events still running today
-(UTC) or later — the same set as the page's default "Upcoming" filter. **Response `200`:**
+(UTC) or later — the same set as the page's default "Upcoming" filter. Optional `kind`
+(`events`|`courses`, 2026-11-30) narrows it to that tab. **Response `200`:**
 `EventStatsResponse` — `{ upcoming, countries, organisers }`: the event count, and distinct
 countries / organisers among them (case- and whitespace-insensitive; online events have no
 country).
@@ -1012,7 +1015,8 @@ country).
 Required `from` and `to` ISO dates define an inclusive UTC span of at most 400 days.
 Returns `{ "days": ["2026-12-01", "2026-12-02"] }`: sorted distinct `YYYY-MM-DD` dates on
 which any published event runs, clipped to the requested span (including multi-day events).
-No country/format filters. Invalid values → `400 VALIDATION_FAILED`; reversed or oversized
+No country/format filters; optional `kind` (`events`|`courses`, 2026-11-30) limits the dots to
+that tab. Invalid values → `400 VALIDATION_FAILED`; reversed or oversized
 spans → `400 EVENT_RANGE_INVALID`. Used for date-picker dots.
 
 ## Events — admin

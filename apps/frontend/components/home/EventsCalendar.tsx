@@ -78,7 +78,8 @@ export function EventsCalendar({ calendar, upcoming }: { calendar: EventCalendar
   useEffect(() => {
     if (byMonth[monthKey] !== undefined) return;
     let cancelled = false;
-    getEventCalendar(toIsoDate(new Date(yr, mo, 1)), toIsoDate(new Date(yr, mo + 1, 0)))
+    // Events only, like the server-rendered first month (courses have their own tab on /events).
+    getEventCalendar(toIsoDate(new Date(yr, mo, 1)), toIsoDate(new Date(yr, mo + 1, 0)), 'events')
       .then(({ days }) => !cancelled && setByMonth((prev) => ({ ...prev, [monthKey]: days })))
       .catch(() => !cancelled && setByMonth((prev) => ({ ...prev, [monthKey]: null })));
     return () => {

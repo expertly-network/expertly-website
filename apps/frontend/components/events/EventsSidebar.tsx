@@ -4,7 +4,16 @@ import type { EventStatsResponse } from '@shared/event';
 
 // Same card set as the member directory's sidebar. "Suggest an event" is a mailto: link — there's
 // no submission backend yet.
-export function EventsSidebar({ stats, showApply = true }: { stats: EventStatsResponse | null; showApply?: boolean }) {
+export function EventsSidebar({
+  stats,
+  showApply = true,
+  courses = false,
+}: {
+  stats: EventStatsResponse | null;
+  showApply?: boolean;
+  /** The Courses & certificates tab: the figures cover courses, so the labels say so. */
+  courses?: boolean;
+}) {
   // Live figures from GET /v1/events/stats (published events that haven't ended yet).
   const figures = stats
     ? [
@@ -12,7 +21,16 @@ export function EventsSidebar({ stats, showApply = true }: { stats: EventStatsRe
           num: stats.upcoming.toLocaleString('en-GB'),
           label: (
             <>
-              <b className="font-medium text-ink">Upcoming events</b>: conferences, seminars, webinars and workshops.
+              {courses ? (
+                <>
+                  <b className="font-medium text-ink">Upcoming courses</b>: certificate courses and training programmes.
+                </>
+              ) : (
+                <>
+                  <b className="font-medium text-ink">Upcoming events</b>: conferences, seminars, webinars and
+                  workshops.
+                </>
+              )}
             </>
           ),
         },
@@ -20,7 +38,8 @@ export function EventsSidebar({ stats, showApply = true }: { stats: EventStatsRe
           num: stats.countries.toLocaleString('en-GB'),
           label: (
             <>
-              <b className="font-medium text-ink">Countries</b> hosting them in person, plus events you can join online.
+              <b className="font-medium text-ink">Countries</b> hosting them in person, plus{' '}
+              {courses ? 'courses' : 'events'} you can join online.
             </>
           ),
         },

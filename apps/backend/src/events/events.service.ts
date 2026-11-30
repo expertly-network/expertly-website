@@ -7,6 +7,7 @@ import type {
   EventCalendarResponse,
   EventDaysResponse,
   EventDto,
+  EventKind,
   EventOrganiserDto,
   EventStatsResponse,
   ImportEventsResponse,
@@ -98,6 +99,7 @@ export class EventsService {
         organisers: query.organiser,
         terms: query.q ? keywordTerms(query.q) : undefined,
         categoryIds: await this.resolveCategoryFilter(query),
+        kind: query.kind,
       },
       { from: (page - 1) * pageSize, to: page * pageSize - 1 }
     );
@@ -106,9 +108,9 @@ export class EventsService {
 
   // Every organiser with a published event, most events first (ties by name) — the organiser
   // filter's options. Names are trimmed for counting but returned as stored, so they match `organiser`.
-  async listOrganisers(): Promise<EventOrganiserDto[]> {
+  async listOrganisers(kind?: EventKind): Promise<EventOrganiserDto[]> {
     const counts = new Map<string, number>();
-    for (const { organiserName } of await this.eventsRepository.findPublishedFacets()) {
+    for (const { organiserName } of await this.eventsRepository.findPublishedFacets(undefined, kind)) {
       if (!organiserName?.trim()) continue;
       counts.set(organiserName, (counts.get(organiserName) ?? 0) + 1);
     }
@@ -119,10 +121,10 @@ export class EventsService {
 
   // The events page sidebar's figures, over published events that haven't ended yet (same
   // "upcoming" as the page's default filter: still running today or later).
-  async getStats(): Promise<EventStatsResponse> {
+  async getStats(kind?: EventKind): Promise<EventStatsResponse> {
     const startOfToday = new Date();
     startOfToday.setUTCHours(0, 0, 0, 0);
-    const rows = await this.eventsRepository.findPublishedFacets(startOfToday.toISOString());
+    const rows = await this.eventsRepository.findPublishedFacets(startOfToday.toISOString(), kind);
     const distinct = (values: (string | null)[]) =>
       new Set(values.map((v) => v?.trim().toLowerCase()).filter((v): v is string => !!v)).size;
     return {
@@ -143,7 +145,11 @@ export class EventsService {
         message: `\`to\` must be on or after \`from\`, at most ${MAX_DAY_SPAN} days later.`,
       });
     }
-    const spans = await this.eventsRepository.findPublishedSpans(from.toISOString(), toExclusive.toISOString());
+    const spans = await this.eventsRepository.findPublishedSpans(
+      from.toISOString(),
+      toExclusive.toISOString(),
+      query.kind
+    );
     const days = new Set<string>();
     for (const span of spans) {
       const start = utcDayStart(span.startDate.slice(0, 10));
@@ -172,7 +178,11 @@ export class EventsService {
       });
     }
     // Earliest start first (the repository orders by start_date, id).
-    const events = await this.eventsRepository.findPublishedSpans(from.toISOString(), toExclusive.toISOString());
+    const events = await this.eventsRepository.findPublishedSpans(
+      from.toISOString(),
+      toExclusive.toISOString(),
+      query.kind
+    );
     // Per day: events that start that day come first (earliest first), then ones already running —
     // otherwise a month-long course would fill the same two slots on every day it spans.
     const byDay = new Map<string, { starting: CalendarEventDto[]; ongoing: CalendarEventDto[] }>();

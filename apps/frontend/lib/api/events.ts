@@ -1,5 +1,6 @@
 import { ApiError, apiFetch, apiFetchPage, apiFetchResponse } from '@/lib/api/client';
 import type {
+  EventKind,
   CreateEventRequest,
   EventDaysResponse,
   EventDto,
@@ -21,19 +22,26 @@ export function listEventsPage(query: ListEventsQuery): Promise<{ items: EventDt
 
 // Days (UTC dates, YYYY-MM-DD) with a published event between `from` and `to`, for the picker's dots.
 // The home calendar's month: per-day counts plus the first two events of each day.
-export function getEventCalendar(from: string, to: string): Promise<EventCalendarResponse> {
+export function getEventCalendar(from: string, to: string, kind?: EventKind): Promise<EventCalendarResponse> {
   return apiFetch<EventCalendarResponse>(
-    `/events/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    `/events/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${kindParam(kind)}`
   );
 }
 
-// Organisers with published events, most events first — the organiser filter's options.
-export function getEventOrganisers(): Promise<EventOrganiserDto[]> {
-  return apiFetch<EventOrganiserDto[]>('/events/organisers');
+// `&kind=` for the events page's tab (events / courses); nothing = both.
+function kindParam(kind: EventKind | undefined): string {
+  return kind ? `&kind=${kind}` : '';
 }
 
-export function getEventDays(from: string, to: string): Promise<EventDaysResponse> {
-  return apiFetch<EventDaysResponse>(`/events/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+// Organisers with published events, most events first — the organiser filter's options.
+export function getEventOrganisers(kind?: EventKind): Promise<EventOrganiserDto[]> {
+  return apiFetch<EventOrganiserDto[]>(`/events/organisers${kind ? `?kind=${kind}` : ''}`);
+}
+
+export function getEventDays(from: string, to: string, kind?: EventKind): Promise<EventDaysResponse> {
+  return apiFetch<EventDaysResponse>(
+    `/events/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${kindParam(kind)}`
+  );
 }
 
 export function createEvent(body: CreateEventRequest): Promise<EventDto> {
