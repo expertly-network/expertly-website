@@ -1,8 +1,7 @@
 'use client';
 
 import { useUrlTab } from '@/lib/hooks/useUrlTab';
-import { ReceivedConsultationsList } from '@/components/consultations/ReceivedConsultationsList';
-import { MyConsultationsList } from '@/components/consultations/MyConsultationsList';
+import { ConsultationInbox } from '@/components/consultations/ConsultationInbox';
 import type { ConsultationRequestDto } from '@shared/consultation-request';
 
 const TABS = [
@@ -28,33 +27,46 @@ export function ConsultationsTabs({
   const [active, setActive] = useUrlTab<Tab>(TAB_KEYS, 'received');
 
   if (!isMember) {
-    return <MyConsultationsList initialRequests={mine} viewerId={viewerId} />;
+    return <ConsultationInbox side="mine" initialRequests={mine} viewerId={viewerId} />;
   }
+
+  const counts: Record<Tab, number> = { received: received.length, mine: mine.length };
 
   return (
     <div>
-      <div role="tablist" className="mb-6 flex gap-2 border-b border-line">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={active === tab.key}
-            onClick={() => setActive(tab.key)}
-            className={`-mb-px border-b-2 px-1 py-3 text-sm font-medium transition-colors ${
-              active === tab.key ? 'border-ink text-ink' : 'border-transparent text-ink-3 hover:text-ink-2'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div
+        role="tablist"
+        aria-label="Consultation requests"
+        className="mb-6 inline-flex w-full rounded-input bg-bg-alt p-1 sm:w-auto"
+      >
+        {TABS.map((tab) => {
+          const selected = active === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActive(tab.key)}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors sm:min-h-9 sm:flex-none ${
+                selected ? 'bg-bg-card text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]' : 'text-ink-3 hover:text-ink'
+              }`}
+            >
+              {tab.label}
+              <span className={`text-caption tabular-nums ${selected ? 'text-ink-3' : 'text-ink-4'}`}>
+                {counts[tab.key]}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
+      {/* Keyed so each tab keeps its own filter/search state fresh when switching. */}
       <div role="tabpanel">
         {active === 'received' ? (
-          <ReceivedConsultationsList initialRequests={received} viewerId={viewerId} />
+          <ConsultationInbox key="received" side="received" initialRequests={received} viewerId={viewerId} />
         ) : (
-          <MyConsultationsList initialRequests={mine} viewerId={viewerId} />
+          <ConsultationInbox key="mine" side="mine" initialRequests={mine} viewerId={viewerId} />
         )}
       </div>
     </div>

@@ -369,8 +369,16 @@ GrowXQ's tokens, Geist body type, Cormorant marketing headings, shared cards and
 Tier ranges follow approval rules: 5–12 years is Budding, more than 12 is Seasoned.
 The homepage's How to join section presents Apply, Verify, Approve and Go live.
 
-Consultation summaries retain four visible counters even with no requests, with status icons,
-semantic labels, theme-based colors and a two-column mobile layout.
+Consultation summaries retain four visible counters even with no requests. Since 2026-11-30 the
+`/consultations` page is an inbox (`components/consultations/ConsultationInbox.tsx`):
+- **Stat strip** (`ConsultationStats`): one divided panel, neutral numbers, a status dot on each
+  label and a quiet supporting figure (reply rate, needs reply, average rating, decline share)
+  from `lib/consultations/summary.ts`. Each cell is the status filter (`aria-pressed`), so there
+  are no separate filter pills. A thin split bar sits underneath. Two columns below `lg`.
+- **Status colours** live in `lib/consultations/status.ts`: pending `warn`, completed `ok`,
+  declined `ink-4`. Shown as a dot plus a neutral label, never as a filled coloured chip.
+- **Rows** (`ConsultationRow`): compact, expandable list rows sorted pending-first. On phones the
+  list goes full-bleed with no frame, and the status moves under the name.
 
 The member dashboard uses actual received/sent requests in Inbox/Outbox, resource links to
 Learnings, Templates and Perks, and profile-based event preferences (country, taxonomy category,

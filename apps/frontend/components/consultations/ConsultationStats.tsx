@@ -1,93 +1,92 @@
+import type { ConsultationFilter, ConsultationSummary } from '@/lib/consultations/summary';
+import { CONSULTATION_STATUS } from '@/lib/consultations/status';
+import type { ConsultationStatus } from '@shared/consultation-request';
+
+// One divided panel instead of four separate tiles: neutral numbers, a status dot on the label,
+// and a quiet supporting figure underneath. Each cell is also the status filter for the list
+// below (aria-pressed), so the page doesn't show the same four categories twice. A thin split
+// bar under the panel shows the pending / completed / declined mix at a glance.
 export function ConsultationStats({
-  total,
-  pending,
-  completed,
-  declined,
+  summary,
+  side,
+  active,
+  onSelect,
 }: {
-  total: number;
-  pending: number;
-  completed: number;
-  declined: number;
+  summary: ConsultationSummary;
+  side: 'received' | 'mine';
+  active: ConsultationFilter;
+  onSelect: (filter: ConsultationFilter) => void;
 }) {
-  const tiles = [
+  const { total, pending, completed, declined, replyRate, declineShare, avgRating } = summary;
+  const cells: { key: ConsultationFilter; label: string; value: number; hint: string }[] = [
+    { key: 'all', label: 'All', value: total, hint: replyRate === null ? 'No requests yet' : `${replyRate}% replied` },
     {
-      label: 'Total',
-      value: total,
-      tone: 'border-t-accent',
-      iconTone: 'bg-neon text-accent-2',
-      valueTone: 'text-ink',
-      icon: (
-        <>
-          <path d="M20.59 13.41L13.42 20.6a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" />
-          <circle cx="7" cy="7" r="1.5" />
-        </>
-      ),
-    },
-    {
+      key: 'pending',
       label: 'Pending',
       value: pending,
-      tone: 'border-t-warn-line',
-      iconTone: 'bg-warn-soft text-warn',
-      valueTone: 'text-warn',
-      icon: (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 3" />
-        </>
-      ),
+      hint: pending === 0 ? 'All caught up' : side === 'received' ? 'Needs reply' : 'Awaiting reply',
     },
     {
+      key: 'completed',
       label: 'Completed',
       value: completed,
-      tone: 'border-t-ok',
-      iconTone: 'bg-[color-mix(in_oklab,var(--ok)_12%,transparent)] text-ok',
-      valueTone: 'text-ok',
-      icon: <path d="M5 12l5 5L20 7" />,
+      hint: avgRating === null ? 'Not yet rated' : `★ ${avgRating.toFixed(1)} avg rating`,
     },
     {
+      key: 'declined',
       label: 'Declined',
       value: declined,
-      tone: 'border-t-line-2',
-      iconTone: 'bg-bg-alt text-ink-3',
-      valueTone: 'text-ink-3',
-      icon: (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M15 9l-6 6M9 9l6 6" />
-        </>
-      ),
+      hint: declineShare === null ? '—' : `${declineShare}% of all`,
     },
   ];
+
+  const segments = (['pending', 'completed', 'declined'] as ConsultationStatus[]).filter((s) => summary[s] > 0);
+
   return (
-    <dl aria-label="Consultation statistics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map((tile) => (
-        <div
-          key={tile.label}
-          className={`flex min-w-0 items-center gap-3 rounded-panel border border-t-2 border-line bg-bg-card p-4 sm:p-5 ${tile.tone}`}
-        >
-          <span
-            aria-hidden="true"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tile.iconTone}`}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+    <div>
+      <div
+        role="group"
+        aria-label="Consultation statistics"
+        className="grid grid-cols-2 overflow-hidden rounded-panel border border-line bg-bg-card lg:grid-cols-4"
+      >
+        {cells.map((cell, i) => {
+          const selected = active === cell.key;
+          const dot = cell.key === 'all' ? null : CONSULTATION_STATUS[cell.key].dot;
+          return (
+            <button
+              key={cell.key}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSelect(cell.key)}
+              className={`group relative flex min-w-0 flex-col items-start gap-1 border-line p-4 text-left transition-colors sm:p-5 ${
+                i % 2 === 1 ? 'border-l' : ''
+              } ${i >= 2 ? 'border-t lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''} ${
+                selected ? 'bg-bg-alt' : 'hover:bg-bg-alt/60'
+              }`}
             >
-              {tile.icon}
-            </svg>
-          </span>
-          <div className="flex min-w-0 flex-col-reverse gap-1">
-            <dt className="text-caption font-medium text-ink-3">{tile.label}</dt>
-            <dd className={`text-stat font-semibold leading-none tabular-nums ${tile.valueTone}`}>{tile.value}</dd>
-          </div>
+              {selected && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-ink" />}
+              <span className="flex items-center gap-2 text-caption font-medium text-ink-3">
+                {dot && <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${dot}`} />}
+                {cell.label}
+              </span>
+              <span className="text-stat leading-none tabular-nums text-ink">{cell.value}</span>
+              <span className="text-caption text-ink-4">{cell.hint}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {segments.length > 0 && (
+        <div aria-hidden="true" className="mt-3 flex h-1 gap-0.5 overflow-hidden rounded-full">
+          {segments.map((s) => (
+            <span
+              key={s}
+              className={`h-full rounded-full ${CONSULTATION_STATUS[s].dot}`}
+              style={{ flexGrow: summary[s], flexBasis: 0 }}
+            />
+          ))}
         </div>
-      ))}
-    </dl>
+      )}
+    </div>
   );
 }
