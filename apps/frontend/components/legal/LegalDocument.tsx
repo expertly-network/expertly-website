@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { OnThisPage } from '@/components/legal/OnThisPage';
 import { Eyebrow } from '@/components/ui';
 import { LEGAL_DOCS, legalPath, type LegalBlock, type LegalDoc, type LegalSection } from '@/lib/legal';
 
 // Renders one legal document: the switcher between the documents, the heading, an "On this page"
-// list of sections (a sticky side column on desktop) and the text. Server-rendered, no client JS.
+// list of sections (a sticky side column on desktop that highlights the section being read — the
+// only client JS, in OnThisPage) and the text.
 
 const EMAIL = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+';
 // One capture group, so split() returns the plain runs with each match in between.
@@ -190,29 +192,9 @@ function DocSwitcher({ current }: { current: string }) {
   );
 }
 
-function OnThisPage({ doc }: { doc: LegalDoc }) {
-  return (
-    <nav aria-label="On this page" className="sticky top-24 hidden max-h-[calc(100vh-8rem)] overflow-y-auto lg:block">
-      <p className="text-eyebrow uppercase tracking-[0.12em] text-ink-3">On this page</p>
-      <ol className="mt-4 flex flex-col gap-2.5 border-l border-line">
-        {doc.sections.map((s) => (
-          <li key={s.number}>
-            <a
-              href={`#${sectionId(s.number)}`}
-              className="-ml-px block border-l border-transparent pl-4 text-sm leading-5 text-ink-3 transition-colors hover:border-ink hover:text-ink"
-            >
-              {s.number}. {s.title}
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
 export function LegalDocument({ doc }: { doc: LegalDoc }): ReactNode {
   return (
-    <div className="flex flex-col gap-8 sm:gap-12">
+    <div className="mx-auto flex w-full max-w-[1064px] flex-col gap-8 sm:gap-12">
       <header className="flex flex-col gap-6">
         <DocSwitcher current={doc.slug} />
         <div className="flex flex-col gap-4">
@@ -222,7 +204,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }): ReactNode {
       </header>
 
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-16">
-        <OnThisPage doc={doc} />
+        <OnThisPage items={doc.sections.map((s) => ({ id: sectionId(s.number), label: `${s.number}. ${s.title}` }))} />
         <article className="flex max-w-[760px] flex-col gap-10 text-base leading-7 text-ink-2">
           {doc.intro && (
             <div className="flex flex-col gap-4 text-lede text-ink-2">
