@@ -3,9 +3,14 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, Switch } from '@/components/ui';
 import { SECTION_TITLES } from '@/components/members/edit/sectionFieldConfig';
-import { setContactVerified, setItemVerified, setProfileVerified } from '@/lib/api/member-verification';
+import {
+  setContactVerified,
+  setItemVerified,
+  setProfileVerified,
+  updateAdminMember,
+} from '@/lib/api/member-verification';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { formatDate } from '@/lib/dates';
 import type { AdminMemberVerificationDetailDto, MemberEditSection, ProofAttachment } from '@shared/member';
@@ -203,7 +208,7 @@ function SectionChips({ review, total }: { review: number; total: number }) {
 
 export function MemberVerification({ detail }: { detail: AdminMemberVerificationDetailDto }) {
   const router = useRouter();
-  const { member, current, contactVerified, fileUrls } = detail;
+  const { member, current, contactVerified, contactHiddenByMember, contactHiddenByAdmin, fileUrls } = detail;
   const firstName = member.name.split(' ')[0] || 'The member';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -326,6 +331,24 @@ export function MemberVerification({ detail }: { detail: AdminMemberVerification
           >
             {contactVerified ? 'Un-verify' : 'Verify contact'}
           </Button>
+        </div>
+        {/* The admin's hide. The member has their own switch; either one hides the details from
+            everyone but the member and admins. */}
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-ink">Hide contact details on the profile</p>
+            <p className="mt-0.5 text-xs text-ink-3">
+              {contactHiddenByMember
+                ? `${firstName} has hidden them from their side. Yours is separate, and ${firstName} can't turn it off.`
+                : `When on, work email, phone and LinkedIn are shown only to ${firstName} and admins. ${firstName} can't turn it off.`}
+            </p>
+          </div>
+          <Switch
+            checked={contactHiddenByAdmin}
+            onChange={(next) => void run(() => updateAdminMember(member.id, { contactHidden: next }))}
+            label="Hide contact details on the profile"
+            disabled={busy}
+          />
         </div>
       </SectionCard>
 

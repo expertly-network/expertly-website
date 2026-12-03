@@ -28,6 +28,8 @@ export function ProfileAuthWall({ member }: { member: MemberListItemDto }) {
     contactPhone: null,
     linkedinUrl: null,
     contactVisible: false,
+    contactHidden: false,
+    contactHiding: null,
     website: null,
     workExperiences: [],
     educations: [],

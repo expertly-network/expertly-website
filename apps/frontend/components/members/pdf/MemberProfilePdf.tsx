@@ -1,4 +1,5 @@
 import { LOGO_ASPECT_RATIO } from '@/lib/brand';
+import { mayShareContact } from '@/lib/members/contact-visibility';
 import { CONFIDENTIAL_CLIENT_LABEL } from '@/lib/members/confidential';
 import { isFullyVerified } from '@/lib/members/fully-verified';
 import { Children, type ReactNode } from 'react';
@@ -604,7 +605,8 @@ export function MemberProfilePdf({
             {/* Two columns: Expertise | Experience, then Firm | Based in. A fact the member hasn't
                 filled in is skipped and the rest flow up, so there is never an empty slot. */}
             <View style={s.contactGrid}>{glanceCells.map((cell, i) => cell(i % 2 === 0 ? LEFT_COL : RIGHT_COL))}</View>
-            {member.linkedinUrl && (
+            {/* Left out while the member or an admin has hidden contact details (mayShareContact). */}
+            {member.linkedinUrl && mayShareContact(member) && (
               <Link src={externalHref(member.linkedinUrl) ?? member.linkedinUrl} style={s.panelLinkedIn}>
                 <LinkedInMark size={13} />
               </Link>

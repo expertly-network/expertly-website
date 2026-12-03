@@ -104,7 +104,7 @@ immutable snapshot again, same as the original design. Approving an application
 | `service_preferences` | jsonb, check `jsonb_typeof(...) = 'array'`, default `[]` | see below — not a join table; non-empty required at submit |
 | `rate_min_cents`, `rate_max_cents` | int, nullable, check `max > min` (only enforced once both are non-null) | USD/hr; required at submit |
 | `selected_tier` | enum `budding_entrepreneur`\|`seasoned_professional`, nullable | computed and stamped only at the submit transition — admin can override, but that override applies to the eventual `member_profiles` row, not this record |
-| `billing_period` | enum `monthly`\|`annual`, nullable | required at submit; app-layer now only ever writes `'annual'` (monthly removed 2026-08-31 per client feedback) — the DB enum still has the unused `monthly` value, not worth an `ALTER TYPE ... DROP VALUE` migration for a value nothing writes |
+| `billing_period` | enum `monthly`\|`annual`, nullable | required at submit; `annual` ($588) or `monthly` ($69). Monthly was removed 2026-08-31 and brought back 2026-12-02 — the enum always kept the value, so no migration was needed |
 | `list_price_cents` | int, nullable, check `>= 0` | stamped at the submit transition |
 | `coupon_code` | text, nullable | free text; validity checked in application code, no `coupons` table (deliberate — see below) |
 | `discount_amount_cents` | int, default 0, check `>= 0` | |
@@ -392,6 +392,10 @@ Per-item verification stays as `isVerified` inside each section's JSONB object, 
 
 - **`member_profiles.contact_verified`** `boolean not null default false` — contact is columns, not
   a list, so one flag covers the whole block. Reset to `false` when any contact field changes.
+- **`member_profiles.contact_hidden_by_member`** / **`contact_hidden_by_admin`** `boolean not null
+  default false` (migration `0014`, 2026-12-02) — either one hides `work_email`, `contact_phone` and
+  `linkedin_url` from every viewer but the owner and member-managing admins (`website` stays public).
+  Two columns so the member's switch can't clear the admin's. Enforced in `MembersService`, not RLS.
 - **`recommendation_requests`** — requester/recipient → `member_profiles.profile_id` (cascade),
   `requester_id <> recipient_id`; `message` ≤ 500; `status` enum
   `pending|fulfilled|ignored|cancelled`; a **partial unique index** allows one `pending` request per

@@ -1127,6 +1127,8 @@ export type Database = {
           city: string | null;
           contact_email: string | null;
           contact_phone: string | null;
+          contact_hidden_by_admin: boolean;
+          contact_hidden_by_member: boolean;
           contact_verified: boolean;
           country: string;
           created_at: string;
@@ -1170,6 +1172,8 @@ export type Database = {
           city?: string | null;
           contact_email?: string | null;
           contact_phone?: string | null;
+          contact_hidden_by_admin?: boolean;
+          contact_hidden_by_member?: boolean;
           contact_verified?: boolean;
           country: string;
           created_at?: string;
@@ -1212,6 +1216,8 @@ export type Database = {
           city?: string | null;
           contact_email?: string | null;
           contact_phone?: string | null;
+          contact_hidden_by_admin?: boolean;
+          contact_hidden_by_member?: boolean;
           contact_verified?: boolean;
           country?: string;
           created_at?: string;

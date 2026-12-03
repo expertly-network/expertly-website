@@ -70,3 +70,22 @@ export function formatDayRange(start: DateInput, end: DateInput | null, options?
   }
   return `${formatDayMonth(s, options)} – ${formatDayMonth(e, options)}`;
 }
+
+const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * 24 * 60 * 60],
+  ['month', 30 * 24 * 60 * 60],
+  ['week', 7 * 24 * 60 * 60],
+  ['day', 24 * 60 * 60],
+  ['hour', 60 * 60],
+  ['minute', 60],
+];
+
+/** "5 minutes ago", "1 hour ago", "2 days ago", "3 months ago" — "just now" under a minute. */
+export function formatTimeAgo(value: DateInput, now: DateInput = new Date()): string {
+  const seconds = Math.max(0, (toDate(now).getTime() - toDate(value).getTime()) / 1000);
+  const rtf = new Intl.RelativeTimeFormat('en-GB', { numeric: 'always' });
+  for (const [unit, size] of RELATIVE_UNITS) {
+    if (seconds >= size) return rtf.format(-Math.floor(seconds / size), unit);
+  }
+  return 'just now';
+}

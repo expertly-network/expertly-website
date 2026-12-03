@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui';
 import { formatArticleDate, formatReadTime, formatAuthorDesignation } from '@/lib/articles/format';
 import type { ArticleListItemDto } from '@shared/article';
 import { ArticleListRow } from '@/components/articles/ArticleListRow';
+import { EditedStamp } from '@/components/articles/EditedStamp';
 import { mustHotlink } from '@/lib/images';
 import { articlePath } from '@/lib/routes';
 
@@ -70,7 +71,8 @@ export function LatestArticles({ articles }: { articles: ArticleListItemDto[] })
           </div>
           <div>
             <div className="font-mono text-[11px] text-ink-3">
-              {formatArticleDate(featured.createdAt)} · {formatReadTime(featured.readTimeMinutes)}
+              {formatArticleDate(featured.createdAt)}
+              <EditedStamp article={featured} separator=" · " /> · {formatReadTime(featured.readTimeMinutes)}
             </div>
             <h3 className="mt-3 line-clamp-3 font-sans text-article-title text-ink">{featured.title}</h3>
             <div className="mt-5 flex items-center gap-3">
@@ -112,6 +114,7 @@ function ArticleRow({ a, position }: { a: ArticleListItemDto; position: number }
           </div>
           <div className="whitespace-nowrap font-mono text-[11px] text-ink-3">
             {formatArticleDate(a.createdAt)} · {formatReadTime(a.readTimeMinutes)}
+            <EditedStamp article={a} className="block" />
           </div>
         </div>
       </div>

@@ -173,7 +173,9 @@ export class MembersService {
     ]);
 
     const includeProof = isOwner || isMemberAdmin;
-    const contactVisible = includeProof || (await this.canSeeContact(row.profile_id, user));
+    const contactHidden = row.contact_hidden_by_member || row.contact_hidden_by_admin;
+    // A hidden contact block is for the owner and member-managing admins only.
+    const contactVisible = includeProof || (!contactHidden && (await this.canSeeContact(row.profile_id, user)));
 
     const dto: MemberDto = {
       ...this.toListDto(row, profilesById, servicesByMember),
@@ -211,6 +213,11 @@ export class MembersService {
       ) as unknown as MemberDto['keyClients'],
       // Tells the contact tab "hidden from you" apart from "not provided".
       contactVisible,
+      contactHidden,
+      // Which switch hid it — only the owner and admins need (or get) to know.
+      contactHiding: includeProof
+        ? { byMember: row.contact_hidden_by_member, byAdmin: row.contact_hidden_by_admin }
+        : null,
       contactVerified: row.contact_verified,
     };
     return dto;
@@ -315,13 +322,18 @@ export class MembersService {
     return true;
   }
 
-  // PATCH :id — availability and/or photo, applied together and immediately (product decision,
+  // PATCH :id — availability, photo and/or the member's contact hide, applied together and immediately (product decision,
   // 2026-10-21: no admin review for these). A new photo sits in the private member-proofs bucket;
   // it's validated by magic bytes and copied to a fresh public path, so caches never serve the
   // old one. Validation runs before anything is written, so a bad photo leaves availability as-is.
   async updateOwnProfile(memberId: string, user: AuthenticatedUser, dto: UpdateMemberDto): Promise<MemberDto> {
     this.assertOwner(memberId, user);
-    if (dto.isAvailable === undefined && dto.availabilityNotes === undefined && dto.photoUploadPath === undefined) {
+    if (
+      dto.isAvailable === undefined &&
+      dto.availabilityNotes === undefined &&
+      dto.photoUploadPath === undefined &&
+      dto.contactHidden === undefined
+    ) {
       throw new BadRequestException({
         code: 'NOTHING_TO_UPDATE',
         message: 'Send at least one field to update.',
@@ -331,6 +343,7 @@ export class MembersService {
     const patch: MemberSelfUpdate = {};
     if (dto.isAvailable !== undefined) patch.is_available = dto.isAvailable;
     if (dto.availabilityNotes !== undefined) patch.availability_notes = dto.availabilityNotes?.trim() || null;
+    if (dto.contactHidden !== undefined) patch.contact_hidden_by_member = dto.contactHidden;
     if (dto.photoUploadPath !== undefined)
       patch.photo_path = await this.publishProfilePhoto(memberId, dto.photoUploadPath);
 
@@ -383,6 +396,7 @@ export class MembersService {
       membershipStartedAt: row.membership_started_at,
       renewalPaymentStatus: row.renewal_payment_status,
       renewalDueState: computeDueState(row.membership_started_at),
+      contactHiddenByAdmin: row.contact_hidden_by_admin,
     }));
   }
 
@@ -391,6 +405,7 @@ export class MembersService {
     if (dto.status !== undefined) patch.status = dto.status;
     if (dto.membershipStartedAt !== undefined) patch.membership_started_at = dto.membershipStartedAt;
     if (dto.renewalPaymentStatus !== undefined) patch.renewal_payment_status = dto.renewalPaymentStatus;
+    if (dto.contactHidden !== undefined) patch.contact_hidden_by_admin = dto.contactHidden;
 
     const updated = await this.membersRepository.adminUpdateProfile(id, patch);
 
@@ -406,6 +421,7 @@ export class MembersService {
       membershipStartedAt: updated.membership_started_at,
       renewalPaymentStatus: updated.renewal_payment_status,
       renewalDueState: computeDueState(updated.membership_started_at),
+      contactHiddenByAdmin: updated.contact_hidden_by_admin,
     };
   }
 
@@ -433,6 +449,8 @@ export class MembersService {
       },
       current: this.currentSectionValues(row),
       contactVerified: row.contact_verified,
+      contactHiddenByMember: row.contact_hidden_by_member,
+      contactHiddenByAdmin: row.contact_hidden_by_admin,
       fileUrls,
     };
   }

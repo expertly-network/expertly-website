@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { Badge } from '@/components/ui/Badge';
+import { PLANS, YEARLY_SAVING_PERCENT } from '@/lib/membership/pricing';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { StepActions } from '@/components/apply/StepActions';
 import { scrollToFirstError } from '@/components/apply/scrollToError';
@@ -167,6 +169,24 @@ export function ReviewSubmitStep({
     return () => {
       cancelled = true;
     };
+  }, [form.billingPeriod]);
+
+  // The discount depends on the plan's price, so a coupon applied to one plan is re-quoted for the
+  // other when the applicant switches.
+  const appliedCode = couponStatus === 'success' ? form.couponCode.trim() : '';
+  useEffect(() => {
+    if (!appliedCode) return;
+    let cancelled = false;
+    previewCoupon({ billingPeriod: form.billingPeriod, couponCode: appliedCode })
+      .then((res) => {
+        if (!cancelled && res.valid) setAppliedCoupon(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // Re-quote only when the plan changes, not when the code is applied.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.billingPeriod]);
 
   async function handleApplyCoupon(codeToApply?: string) {
@@ -335,36 +355,75 @@ export function ReviewSubmitStep({
 
       <div className="mt-8 border-t border-line pt-6">
         <span className="text-mono-label text-ink-3">MEMBERSHIP PLAN</span>
-        <p className="mt-1.5 text-sm text-ink-3">Billed annually — one plan, no tiers.</p>
+        <p className="mt-1.5 text-sm text-ink-3">One plan, no tiers. Pay yearly and save {YEARLY_SAVING_PERCENT}%.</p>
 
-        <div
-          className={`relative mt-4 overflow-hidden rounded-2xl border p-5 transition-colors ${
-            couponStatus === 'success' ? 'border-ok bg-ok/[0.06]' : 'border-ink bg-bg-alt'
-          }`}
-        >
-          {showConfetti && <ConfettiBurst />}
-          <div className="text-mono-label text-ink-3">Annual</div>
-          <div className="mt-1.5 text-title text-ink">
-            {!displayedPrice ? (
-              'Loading…'
-            ) : displayedPrice.discountAmountCents > 0 ? (
-              <>
-                <span className="mr-2 text-ink-3 line-through">{formatCents(displayedPrice.listPriceCents)}</span>
-                {formatCents(displayedPrice.amountDueCents)}/year
-              </>
-            ) : (
-              `${formatCents(displayedPrice.listPriceCents)}/year`
-            )}
-          </div>
-          {couponStatus === 'success' && (
-            <p className="relative mt-2 text-sm font-medium text-ok">
-              🎉{' '}
-              {isFreeFromCoupon
-                ? "Congratulations — you've got your membership for free!"
-                : `Coupon applied — you saved ${formatCents(appliedCoupon!.discountAmountCents)}!`}
-            </p>
-          )}
+        {/* Yearly is listed first and preselected — it's the better deal. The selected card shows the
+            price the API quotes (coupon included); the other shows the list price to compare. */}
+        <div role="radiogroup" aria-label="Billing period" className="mt-4 grid gap-3 sm:grid-cols-2">
+          {PLANS.map((plan) => {
+            const selected = form.billingPeriod === plan.period;
+            const unit = plan.period === 'annual' ? '/year' : '/month';
+            return (
+              <button
+                key={plan.period}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => update({ billingPeriod: plan.period })}
+                className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-colors ${
+                  selected
+                    ? couponStatus === 'success'
+                      ? 'border-ok bg-ok/[0.06]'
+                      : 'border-ink bg-bg-alt'
+                    : 'border-line bg-bg-card hover:border-line-2'
+                }`}
+              >
+                {selected && showConfetti && <ConfettiBurst />}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${
+                        selected ? 'border-ink' : 'border-line-2'
+                      }`}
+                    >
+                      {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
+                    </span>
+                    <span className="text-mono-label text-ink-3">{plan.name}</span>
+                  </span>
+                  {plan.period === 'annual' && <Badge variant="brand">Save {YEARLY_SAVING_PERCENT}%</Badge>}
+                </div>
+                <div className="mt-2 text-title text-ink">
+                  {plan.perMonth}
+                  <span className="text-sm font-normal text-ink-3">/month</span>
+                </div>
+                <div className="mt-1 text-sm text-ink-3">
+                  {!selected || !displayedPrice ? (
+                    plan.billed
+                  ) : displayedPrice.discountAmountCents > 0 ? (
+                    <>
+                      <span className="mr-1.5 line-through">{formatCents(displayedPrice.listPriceCents)}</span>
+                      <span className="font-medium text-ink">
+                        {formatCents(displayedPrice.amountDueCents)}
+                        {unit}
+                      </span>
+                    </>
+                  ) : (
+                    plan.billed
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
+        {couponStatus === 'success' && (
+          <p className="relative mt-3 text-sm font-medium text-ok">
+            🎉{' '}
+            {isFreeFromCoupon
+              ? "Congratulations — you've got your membership for free!"
+              : `Coupon applied — you saved ${formatCents(appliedCoupon!.discountAmountCents)}!`}
+          </p>
+        )}
 
         <div className="mt-5">
           {/* Input's own label+input+hint stacking can't share a row with a button — composed

@@ -2,7 +2,6 @@ import { getCategoriesServer, getEventStatsServer, getEventsPageServer } from '@
 import { toIsoDate } from '@/lib/api/events-query';
 import { getSessionUser } from '@/lib/auth/session-claims';
 import { canApplyForMembership } from '@/lib/auth/roles';
-import { EventsHeroOrbit } from '@/components/events/EventsHeroOrbit';
 import { EventsHeroSearch } from '@/components/events/EventsHeroSearch';
 import { EventsList } from '@/components/events/EventsList';
 import { EventsSidebar } from '@/components/events/EventsSidebar';
@@ -44,20 +43,6 @@ export default async function EventsPage(props: { searchParams: Promise<{ q?: st
         }
         lede="Conferences, summits, and professional meetings curated for the GrowXQ network: in person or online."
         search={<EventsHeroSearch initialQuery={q ?? ''} />}
-        decoration={
-          <>
-            {/* A soft accent glow off the top-right corner, plus the orbit art (desktop only). */}
-            <div
-              className="pointer-events-none absolute -right-[8%] -top-[35%] h-[480px] w-[480px] rounded-full"
-              style={{
-                background:
-                  'radial-gradient(circle, color-mix(in oklab, var(--accent) 16%, transparent) 0%, transparent 65%)',
-              }}
-              aria-hidden="true"
-            />
-            <EventsHeroOrbit />
-          </>
-        }
       />
 
       <section className="pb-12 pt-3 sm:pt-12">

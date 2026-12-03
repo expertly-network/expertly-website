@@ -42,6 +42,8 @@ const MEMBER_PROFILE_COLUMNS = [
   'website',
   'is_verified',
   'contact_verified',
+  'contact_hidden_by_member',
+  'contact_hidden_by_admin',
   'photo_path',
   'status',
   'application_id',
@@ -77,6 +79,7 @@ export interface MemberSelfUpdate {
   is_available?: boolean;
   availability_notes?: string | null;
   photo_path?: string;
+  contact_hidden_by_member?: boolean;
 }
 
 export interface MemberProfileRow {
@@ -103,6 +106,8 @@ export interface MemberProfileRow {
   website: string | null;
   is_verified: boolean;
   contact_verified: boolean;
+  contact_hidden_by_member: boolean;
+  contact_hidden_by_admin: boolean;
   // Path within the (public) application-assets bucket, same convention and same file as the
   // source application's photo_path — or a legacy/seed full external URL. Never a signed URL.
   photo_path: string | null;

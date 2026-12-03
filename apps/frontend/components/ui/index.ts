@@ -28,3 +28,4 @@ export { Pagination } from './Pagination';
 export { ChipGroup } from './ChipGroup';
 export { SegmentedTabs } from './SegmentedTabs';
 export type { SegmentedTab } from './SegmentedTabs';
+export { Switch } from './Switch';

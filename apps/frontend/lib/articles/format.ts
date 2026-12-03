@@ -4,6 +4,16 @@ export function formatArticleDate(iso: string): string {
   return formatDate(iso);
 }
 
+// updatedAt moves on every write, including the AI summary saved a few seconds after an article is
+// published. Anything within this window of createdAt counts as the original version.
+const EDIT_GRACE_MS = 10 * 60 * 1000;
+
+/** When the article was last edited after it was first saved, or null if it never was. */
+export function articleEditedAt(article: { createdAt: string; updatedAt: string }): string | null {
+  const edited = new Date(article.updatedAt).getTime() - new Date(article.createdAt).getTime() > EDIT_GRACE_MS;
+  return edited ? article.updatedAt : null;
+}
+
 export function formatReadTime(minutes: number): string {
   return `${minutes} min read`;
 }

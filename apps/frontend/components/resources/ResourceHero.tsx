@@ -41,15 +41,6 @@ export function ResourceHero({
           </div>
         )
       }
-      decoration={
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 top-0 hidden h-96 w-96 rounded-full border border-white/10 lg:block"
-        >
-          <div className="absolute inset-12 rounded-full border border-white/10" />
-          <div className="absolute inset-24 rounded-full border border-white/10" />
-        </div>
-      }
     />
   );
 }

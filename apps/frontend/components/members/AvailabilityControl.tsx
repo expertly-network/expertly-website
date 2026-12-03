@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Input } from '@/components/ui';
+import { Button, Input, Switch } from '@/components/ui';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { updateMember } from '@/lib/api/members';
 import type { MemberDto } from '@shared/member';
@@ -53,24 +53,7 @@ export function AvailabilityControl({ member }: { member: MemberDto }) {
           <span className={`h-2 w-2 flex-none rounded-full ${isAvailable ? 'bg-accent' : 'bg-ink-4'}`} />
           {isAvailable ? 'Available for consultations' : 'Currently unavailable'}
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isAvailable}
-          aria-label="Available for consultations"
-          disabled={saving}
-          onClick={toggle}
-          className={`relative h-6 w-11 flex-none rounded-full transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_oklab,var(--accent)_25%,transparent)] disabled:opacity-60 ${
-            isAvailable ? 'bg-accent' : 'bg-line-2'
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-bg-card shadow transition-transform ${
-              isAvailable ? 'translate-x-5' : ''
-            }`}
-          />
-        </button>
+        <Switch checked={isAvailable} onChange={toggle} label="Available for consultations" disabled={saving} />
       </div>
       <form
         className="flex items-end gap-2"

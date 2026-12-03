@@ -13,12 +13,19 @@ import {
   TechMock,
 } from '@/components/membership/BenefitMocks';
 import { BenefitChannels } from '@/components/membership/BenefitChannels';
+import {
+  FROM_PRICE_LABEL,
+  MONTHLY_PRICE,
+  YEARLY_PRICE,
+  YEARLY_PRICE_PER_MONTH,
+  YEARLY_SAVING_PERCENT,
+} from '@/lib/membership/pricing';
 import { VERTICALS, type Channel, type Vertical } from '@/components/home/verticals-data';
 
 export const metadata = {
   title: 'Membership benefits — GrowXQ',
   description:
-    'One flat annual fee for AI tools and training, reach to new clients, a vetted global network and curated tools, with zero commission on any work you win.',
+    'One flat membership fee for AI tools and training, reach to new clients, a vetted global network and curated tools, with zero commission on any work you win.',
   alternates: { canonical: '/membership' },
 };
 
@@ -148,7 +155,11 @@ const BENEFITS: Benefit[] = [
 ];
 
 const STEPS: [string, string, string][] = [
-  ['Apply', 'Import your LinkedIn profile, then add your services and rates. Takes about 10 minutes.', '10 min'],
+  [
+    'Apply',
+    'Import your LinkedIn profile, then add your services and rates. Takes less than 5 minutes.',
+    'Under 5 min',
+  ],
   [
     'Verify',
     'Our team checks your credentials and experience, and takes feedback from fellow professionals.',
@@ -281,8 +292,8 @@ export default async function MembershipPage() {
               <span className="text-accent">without ever giving up a cut</span> of what you earn.
             </h1>
             <p className="mt-5 max-w-[560px] text-lede text-ink-3">
-              A single flat annual fee unlocks AI tools and training, reach to new clients, a vetted global network and
-              curated tools, with zero commission on any work you win.
+              A single flat membership fee unlocks AI tools and training, reach to new clients, a vetted global network
+              and curated tools, with zero commission on any work you win.
             </p>
             {showApply && (
               <Button href="/apply" className="mt-8">
@@ -307,8 +318,8 @@ export default async function MembershipPage() {
             </ul>
             <div className="flex items-center justify-between gap-4 bg-ink px-6 py-5">
               <div>
-                <div className="text-title font-semibold text-bg">From $699/year</div>
-                <div className="mt-0.5 text-caption text-white/50">No commission ever</div>
+                <div className="text-title font-semibold text-bg">{FROM_PRICE_LABEL}</div>
+                <div className="mt-0.5 text-caption text-white/50">Billed yearly · No commission ever</div>
               </div>
               {showApply && (
                 <Button href="/apply" variant="ghost-dark" size="sm" className="!border-0 !px-2 text-bg-card">
@@ -408,9 +419,9 @@ export default async function MembershipPage() {
               Pays for itself in <span className="text-accent">a single consultation.</span>
             </h2>
             <p className="mt-5 max-w-[500px] text-lede text-white/55">
-              The annual fee is a fraction of what you bill in one hour. One new client, introduced through the
+              The membership fee is a fraction of what you bill in one hour. One new client, introduced through the
               platform, who&apos;d never have found you otherwise, and the membership has already paid for itself. No
-              commission. No hidden fees. Just a flat annual cost.
+              commission. No hidden fees. Just one flat fee.
             </p>
           </div>
 
@@ -420,10 +431,17 @@ export default async function MembershipPage() {
               Best value · one client pays it off
             </span>
             <div className="text-mono-label text-white/50">GrowXQ Membership · All Professionals</div>
-            <div className="mt-4 flex items-baseline gap-1.5">
-              <span className="text-[44px] font-semibold leading-none tracking-[-0.03em] text-bg-card">$699</span>
-              <span className="text-sm text-white/50">/year</span>
+            {/* Yearly leads (the better deal); monthly is the smaller line underneath. */}
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-1.5 gap-y-2">
+              <span className="text-[44px] font-semibold leading-none tracking-[-0.03em] text-bg-card">
+                ${YEARLY_PRICE_PER_MONTH}
+              </span>
+              <span className="text-sm text-white/50">/month, billed ${YEARLY_PRICE} yearly</span>
+              <span className="ml-1 rounded-full bg-accent/20 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                Save {YEARLY_SAVING_PERCENT}%
+              </span>
             </div>
+            <p className="mt-2 text-sm text-white/50">or ${MONTHLY_PRICE}/month, billed monthly</p>
             <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 border-y border-white/10 py-5 text-sm text-white/75">
               {['Zero commission, ever', 'Full access from day one'].map((perk) => (
                 <span key={perk} className="flex items-center gap-2">
@@ -520,24 +538,45 @@ export default async function MembershipPage() {
       {showApply && (
         <section className="py-20 max-[640px]:py-14">
           <PageContainer>
-            <div className="relative overflow-hidden rounded-card bg-ink p-14 max-[640px]:px-6 max-[640px]:py-9">
+            <div className="relative overflow-hidden rounded-card bg-ink px-14 py-24 max-lg:py-16 max-[640px]:px-6 max-[640px]:py-10">
+              {/* Faint grid, with a soft green glow from the top left (Roshan's end-CTA mock-up). */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full"
-                style={{ background: 'color-mix(in oklab, var(--accent) 16%, transparent)' }}
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, color-mix(in oklab, var(--bg) 5%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--bg) 5%, transparent) 1px, transparent 1px)',
+                  backgroundSize: '64px 64px',
+                }}
               />
-              <div className="relative flex flex-col items-start gap-8 lg:flex-row lg:items-center lg:justify-between">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(60% 90% at 20% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%)',
+                }}
+              />
+              <div className="relative flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <Eyebrow dark>Ready to join?</Eyebrow>
-                  <h2 className="font-brand mt-4 text-section-title text-bg-card">
-                    Applications reviewed in 5–7 business days.
+                  <h2 className="font-brand text-section-title text-bg-card">
+                    <span className="text-accent">Build</span> the next stage of your practice.
+                    <span className="block text-white/55">Applications reviewed in five business days.</span>
                   </h2>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/55">
-                    Every application is personally reviewed. Once you&apos;re approved, your verified profile goes live
-                    and clients can find you from day one.
-                  </p>
+                  <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-sm text-white/65">
+                    {['Apply in under 5 minutes', 'Live profile in about two weeks', 'Zero commission'].map((t) => (
+                      <li key={t} className="flex items-center gap-1.5">
+                        <span aria-hidden="true">✓</span>
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <Button href="/apply" variant="secondary-dark" className="flex-none">
+                <Button
+                  href="/apply"
+                  variant="secondary-dark"
+                  className="flex-none max-[640px]:w-full sm:min-h-[56px] sm:px-10 sm:text-base"
+                >
                   Apply for membership
                   <Arrow />
                 </Button>

@@ -21,4 +21,10 @@ export class UpdateMemberDto {
   @IsNotEmpty()
   @MaxLength(512)
   photoUploadPath?: string;
+
+  // Hides work email, phone and LinkedIn from everyone but the member and admins. An admin's hide
+  // (contact_hidden_by_admin) is separate and stays on whatever this is set to.
+  @IsOptional()
+  @IsBoolean()
+  contactHidden?: boolean;
 }

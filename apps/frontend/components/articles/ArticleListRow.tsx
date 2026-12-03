@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { formatArticleDate, formatReadTime } from '@/lib/articles/format';
 import { mustHotlink } from '@/lib/images';
+import { EditedStamp } from '@/components/articles/EditedStamp';
 import type { ArticleListItemDto } from '@shared/article';
 import { articlePath } from '@/lib/routes';
 
@@ -26,6 +27,8 @@ export function ArticleListRow({ article: a, detailed = false }: { article: Arti
           {detailed ? '' : `${a.authorName} · `}
           {formatArticleDate(a.createdAt)}
         </div>
+        {/* Its own line: on the byline it would be the part the truncate cuts off. */}
+        <EditedStamp article={a} className="mt-0.5 block font-mono text-[11px] text-ink-4" />
       </div>
       {a.coverImageUrl && (
         <div

@@ -17,7 +17,7 @@ export function HeroSearchDot() {
 }
 
 // The dark hero at the top of every browse page, so title size, spacing and the search bar are
-// identical across pages. `decoration` is optional desktop-only art behind the content.
+// identical across pages.
 // A "← label" link for PageHero's `back` slot.
 export function HeroBackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -39,7 +39,6 @@ export function PageHero({
   action,
   back,
   children,
-  decoration,
 }: {
   eyebrow: string;
   title: ReactNode;
@@ -51,19 +50,20 @@ export function PageHero({
   back?: ReactNode;
   /** Extra content under the text, e.g. a row of links. */
   children?: ReactNode;
-  decoration?: ReactNode;
 }) {
   const text = (
     <>
       {back && <div className="mb-5">{back}</div>}
       <Eyebrow dark>{eyebrow}</Eyebrow>
-      <h1 className="font-brand mt-3 max-w-4xl break-words text-headline text-white">{title}</h1>
-      {lede && <p className="mt-4 max-w-2xl text-lede text-white/65">{lede}</p>}
+      {/* Widths keep every browse hero the same height from 640px up without padding: titles get room
+          to stay on one line (Technology's is the longest), and the lede is capped so every current
+          lede wraps to exactly two lines. Re-measure the heroes if you change either. */}
+      <h1 className="font-brand mt-3 max-w-4xl break-words lg:max-w-6xl text-headline text-white">{title}</h1>
+      {lede && <p className="mt-4 max-w-[38em] text-lede text-white/65">{lede}</p>}
     </>
   );
   return (
     <section className="relative overflow-hidden bg-ink py-12 sm:py-16">
-      {decoration}
       <PageContainer className="relative">
         {action ? (
           <div className="flex flex-wrap items-end justify-between gap-7">

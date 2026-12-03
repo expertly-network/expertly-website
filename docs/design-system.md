@@ -221,6 +221,7 @@ form, and the application wizard before this existed).
 | `Textarea` | A labeled multi-line field | Same label pattern, plus an optional `hint` line below it. |
 | `Card` | A bordered surface/panel | `rounded-card border border-line bg-bg-card`; `padding="lg"` (default, collapses on mobile — also the homepage testimonial cards' size, measured at design's own 36px, close enough to `lg`'s 40px to reuse rather than add a 5th variant), `"md"`, `"xl"` (56px — design's `.dual-card`, a genuinely bigger card like the homepage's two-way-in split cards), or `"sm"` (20px — design's `.mp-sidebar-card`, for cards in a narrow ~288px column such as the member profile sidebar, where `lg`'s 40px leaves too little content width). Real variants, not one-off className padding overrides, which fight the existing padding utility at unpredictable specificity. |
 | `SegmentedTabs` | Two or three top-level views of one page (Events / Courses & certificates) | `components/ui/SegmentedTabs.tsx` — pills in a `bg-bg-alt` track, active pill `bg-ink text-bg` with an accent icon; full width on phones (`shortLabel` swaps in a shorter phone label in CSS), content-width from `sm`. Use it where an underline tab row would be missed; keep underline tabs for in-page section switches (profile tabs). |
+| `Switch` | An on/off setting that applies at once, with no Save button (availability, hiding contact details) | `components/ui/Switch.tsx` — `checked`, `onChange(next)`, `label` (the accessible name; render the visible label beside it), `disabled` while saving. 44×24 accent track inside a 44px hit area. Update optimistically and revert on error, as `AvailabilityControl` and `ContactHideControl` do. Don't hand-roll a `role="switch"` button. |
 | `Badge` | A pill/chip/tag | `variant`: `neutral` (bg-bg-alt), `emphasis` (bg-ink), `brand` (accent-tinted) — the same three chip treatments documented above — plus `success` (`ok`-tinted), `danger` (`error`-tinted), `warning` (`warn-soft`/`warn` tokens, same pair as the pending-verification chip), `info` (sky-50/sky-700) for status-style indicators (e.g. an application's `approved`/`rejected`/`draft`/`submitted` state) that need a distinct hue per state rather than one flat neutral chip. `surface` (white bg-bg-card + hairline shadow) is for chips sitting on a tinted background — e.g. the accent-tinted first row in `EventRow` — where `neutral`/`brand` fills disappear. |
 | `FilterPopover` | Multi/single-select filter control with optional in-list search (directory filters) | `components/ui/FilterPopover.tsx` — native `<select>` (see `Select`) can't do multi-select or in-list search |
 | `Combobox` | Single-select field over a long list, with search (the application's service preferences) | `components/ui/Combobox.tsx` — each option is two lines: a muted `context` path (e.g. `Tax › Direct Tax`) above the `label`, so long hierarchies stay readable at 375px instead of truncating one long line. Search matches word starts across both lines (`m&a tax` finds `M&A / Transaction Tax`, not `…Management Tax`). Same label/error look as `Select`; `clearable` adds a ✕ for optional fields; `disabled` greys the trigger out for a dependent field (the application's City list before a state is chosen). Also used for the application's Country → State → City cascade (2026-11-14). Use `Select` for short lists. |
@@ -272,8 +273,15 @@ right of the title on desktop, below it on phones), an optional `back` link (`He
 the eyebrow on detail pages, and `children` for an extra row under the text. The description is
 optional. The Membership page keeps its own marketing hero with the pricing panel. Search bars use the exported
 `HERO_SEARCH_CLASS` / `HERO_SEARCH_INPUT_CLASS` / `HERO_SEARCH_BUTTON_CLASS` (white pill, 56px min
-height, with or without a submit button). Page-specific art goes in `decoration`. Don't hand-roll
+height, with or without a submit button). Heroes carry no art on the right — it was removed site-wide on 2026-12-02 so every page looks the same; don't add it back per page. Don't hand-roll
 a new hero; extend `PageHero` instead.
+
+**One height for browse heroes, from content, not padding.** From 640px up the browse heroes
+(Library, Events, Members, Technology, Tools) are the same height because their content lines up:
+the title area (`lg:max-w-6xl`) lets every title stay on one line, and the lede is capped at `38em`
+so every lede wraps to exactly two lines. Keep a new hero's title short enough for one line and its
+lede long enough for two (one line leaves its band shorter, three lines taller), and re-measure the
+band heights when you change either width. Phones keep the natural height.
 
 ## Phone-width patterns
 

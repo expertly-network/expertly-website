@@ -5,7 +5,7 @@ import type { PerkDto } from '@shared/resource';
 // The Tools page's right-hand sidebar, built from the same cards as the Events and Members
 // sidebars. "Pitch your product" is a mailto: link with a pre-filled template; there's no vendor
 // submission backend.
-const VENDOR_EMAIL = 'resources@growxq.com';
+const VENDOR_EMAIL = 'partners@growxq.com';
 const VENDOR_SUBJECT = 'Product showcase on GrowXQ';
 const VENDOR_BODY = `Hi GrowXQ team,
 

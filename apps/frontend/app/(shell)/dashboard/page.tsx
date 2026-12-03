@@ -25,7 +25,6 @@ import { cache, Suspense, type ReactNode } from 'react';
 import { MemberSection } from '@/components/dashboard/MemberSection';
 import { DashboardArticles } from '@/components/dashboard/DashboardArticles';
 import { DashboardHeroSearch } from '@/components/dashboard/DashboardHeroSearch';
-import { HeroConstellation } from '@/components/layout/HeroConstellation';
 import { computeCompletionPct } from '@/lib/members/completion';
 import type { Profile } from '@/lib/auth/types';
 import { formatDate } from '@/lib/dates';
@@ -456,7 +455,6 @@ export default async function DashboardPage() {
         }
         lede="Here's your practice at a glance - membership, contributions, and what needs your attention."
         search={<DashboardHeroSearch />}
-        decoration={<HeroConstellation />}
       />
       <PageContainer className="py-10 sm:py-14">
         {/* Desktop: two columns, main | 320px, 32px apart (dashboard.html had 56px). Below xl the columns dissolve (display: contents)

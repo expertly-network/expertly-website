@@ -4,6 +4,7 @@ import { Card } from '@/components/ui';
 import type { ArticleListItemDto } from '@shared/article';
 import { mustHotlink } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
+import { EditedStamp } from '@/components/articles/EditedStamp';
 import { articlePath } from '@/lib/routes';
 
 // Same service first, backfilled with other published articles, capped at 4. The page passes an
@@ -43,7 +44,8 @@ export function RelatedArticles({
               <div className="min-w-0">
                 <p className="line-clamp-2 text-sm font-medium text-ink">{article.title}</p>
                 <p className="mt-1 text-xs text-ink-3">
-                  {formatDate(new Date(article.createdAt))} · {article.readTimeMinutes} min
+                  {formatDate(new Date(article.createdAt))}
+                  <EditedStamp article={article} separator=" · " /> · {article.readTimeMinutes} min
                 </p>
               </div>
             </Link>

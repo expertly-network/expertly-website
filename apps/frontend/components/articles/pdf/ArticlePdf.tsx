@@ -3,7 +3,12 @@ import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/
 import type { ArticleDto } from '@shared/article';
 import { LOGO_ASPECT_RATIO } from '@/lib/brand';
 import { formatDate } from '@/lib/dates';
-import { ARTICLE_LEGAL_DISCLAIMER, aiSummaryPoints, formatAuthorDesignation } from '@/lib/articles/format';
+import {
+  ARTICLE_LEGAL_DISCLAIMER,
+  aiSummaryPoints,
+  articleEditedAt,
+  formatAuthorDesignation,
+} from '@/lib/articles/format';
 import type { ArticleBlock, InlineRun, ListBlock } from '@/lib/articles/html-blocks';
 import { displayHost } from '@/lib/members/format';
 import { PDF_COLORS as C, PDF_FONT_FAMILY, PDF_HEADING_FONT_FAMILY } from '@/lib/pdf/theme';
@@ -288,8 +293,11 @@ export function ArticlePdf({
   generatedAt,
 }: ArticlePdfProps) {
   const designation = formatAuthorDesignation(article.authorHeadline, article.authorFirmName);
+  // A PDF is a snapshot that ages, so it gives the edit date rather than "Edited 2 days ago".
+  const editedAt = articleEditedAt(article);
   const meta = [
     formatDate(new Date(article.createdAt)),
+    editedAt ? `Edited ${formatDate(new Date(editedAt))}` : '',
     `${article.readTimeMinutes} min read`,
     article.countries.join(', '),
   ]

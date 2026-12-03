@@ -33,6 +33,8 @@ function detailRow(overrides: Partial<MemberProfileDetailRow> = {}): MemberProfi
     website: 'https://doe.co',
     is_verified: true,
     contact_verified: false,
+    contact_hidden_by_member: false,
+    contact_hidden_by_admin: false,
     photo_path: null,
     status: 'active',
     application_id: null,
@@ -176,6 +178,42 @@ describe('MembersService.findOneBySlug — contact visibility', () => {
   it('hides them from a client without a consultation', async () => {
     const { service } = setup({ hasConsultation: false });
     expect(await service.findOneBySlug('jane-doe', viewer())).toMatchObject(CONTACT_HIDDEN);
+  });
+
+  describe('hidden by the member or an admin', () => {
+    it.each<[string, Partial<MemberProfileDetailRow>]>([
+      ['the member', { contact_hidden_by_member: true }],
+      ['an admin', { contact_hidden_by_admin: true }],
+    ])('hides them from an active member and a consultation client when %s hid them', async (_who, patch) => {
+      const { service } = setup({ row: detailRow(patch), hasConsultation: true });
+      const member = await service.findOneBySlug('jane-doe', viewer({ role: 'member', memberStatus: 'active' }));
+      expect(member).toMatchObject({ ...CONTACT_HIDDEN, contactHidden: true, contactHiding: null });
+      expect(await service.findOneBySlug('jane-doe', viewer())).toMatchObject({
+        ...CONTACT_HIDDEN,
+        contactHidden: true,
+      });
+    });
+
+    it('still shows them to the owner, saying which switch hid them', async () => {
+      const { service } = setup({ row: detailRow({ contact_hidden_by_admin: true }) });
+      const dto = await service.findOneBySlug(
+        'jane-doe',
+        viewer({ id: MEMBER_ID, role: 'member', memberStatus: 'active' })
+      );
+      expect(dto).toMatchObject({
+        ...CONTACT_SHOWN,
+        contactHidden: true,
+        contactHiding: { byMember: false, byAdmin: true },
+      });
+    });
+
+    it('still shows them to an admin with manageMembers', async () => {
+      const { service } = setup({ row: detailRow({ contact_hidden_by_member: true }), managesMembers: true });
+      expect(await service.findOneBySlug('jane-doe', viewer({ role: 'admin' }))).toMatchObject({
+        ...CONTACT_SHOWN,
+        contactHiding: { byMember: true, byAdmin: false },
+      });
+    });
   });
 
   // Guests never reach the service: GET /v1/members/:slug requires a session (see
@@ -382,5 +420,31 @@ describe('MembersService.recordProfileView', () => {
     await service.recordProfileView('../../etc', null);
     await service.recordProfileView('x'.repeat(201), null);
     expect(repo.recordProfileView).not.toHaveBeenCalled();
+  });
+});
+
+describe('MembersService — contact hide switches', () => {
+  it("writes the owner's switch to contact_hidden_by_member only", async () => {
+    const { service, repo } = setup();
+    repo.updateOwnFields = vi.fn().mockResolvedValue(undefined);
+    await service.updateOwnProfile(MEMBER_ID, viewer({ id: MEMBER_ID, role: 'member', memberStatus: 'active' }), {
+      contactHidden: true,
+    });
+    expect(repo.updateOwnFields).toHaveBeenCalledWith(MEMBER_ID, { contact_hidden_by_member: true });
+  });
+
+  it("refuses to change someone else's switch", async () => {
+    const { service } = setup();
+    await expect(
+      service.updateOwnProfile(MEMBER_ID, viewer({ role: 'member', memberStatus: 'active' }), { contactHidden: true })
+    ).rejects.toMatchObject({ response: { code: 'MEMBER_NOT_OWNER' } });
+  });
+
+  it("writes the admin's switch to contact_hidden_by_admin only", async () => {
+    const { service, repo } = setup();
+    repo.adminUpdateProfile = vi.fn().mockResolvedValue(detailRow({ contact_hidden_by_admin: true }));
+    const dto = await service.adminUpdateMember(MEMBER_ID, { contactHidden: true });
+    expect(repo.adminUpdateProfile).toHaveBeenCalledWith(MEMBER_ID, { contact_hidden_by_admin: true });
+    expect(dto.contactHiddenByAdmin).toBe(true);
   });
 });

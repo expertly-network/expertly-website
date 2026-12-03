@@ -37,28 +37,15 @@
 }
 
 /* The member dial's benefit text is chosen by screen width, never window height, so a given
-   screen always shows the same thing: the one-line summary below 1536px (phones, tablets, laptops,
-   most office monitors), the full description from 1536px (large monitors). */
+   screen always shows the same thing: the short summary on phones (below 640px), the full
+   description from 640px, where there is room for it. */
 .member-benefit-summary {
   display: none;
 }
 
-@media (max-width: 1535px) {
+@media (max-width: 639px) {
   .member-benefit-summary {
     display: block;
-  }
-
-  .member-benefit-description {
-    display: none;
-  }
-}
-
-/* Beside the dial on tablets and laptops, the summary is the card's main text: give it lede size. */
-@media (min-width: 640px) and (max-width: 1535px) {
-  .member-benefit-summary {
-    margin-top: 1rem;
-    font-size: 1.125rem;
-    line-height: 1.6;
   }
 }
 
@@ -124,7 +111,7 @@
   }
 }
 
-/* Large monitors with a short window: the description a step smaller so it sits beside the dial. */
+/* Short laptop windows: the description a step smaller so it sits beside the dial. */
 @media (min-width: 1024px) and (max-height: 780px) {
   .member-benefit-description {
     margin-top: 0.75rem;

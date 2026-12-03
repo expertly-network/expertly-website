@@ -9,7 +9,6 @@ import { DirectorySidebar } from '@/components/members/DirectorySidebar';
 import { MemberDirectoryList } from '@/components/members/MemberDirectoryList';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { PageHero } from '@/components/layout/PageHero';
-import { HeroConstellation } from '@/components/layout/HeroConstellation';
 
 const PAGE_SIZE = MEMBER_LIST_PAGE_SIZE;
 
@@ -48,7 +47,6 @@ export default async function MembersPage(props: {
         }
         lede="Every practitioner below has been individually credential-verified and peer-reviewed. No agencies, no intermediaries, direct access only."
         search={<DirectoryHeroSearch filters={filters} />}
-        decoration={<HeroConstellation />}
       />
 
       <PageContainer className="pb-10 pt-3 sm:pt-10">

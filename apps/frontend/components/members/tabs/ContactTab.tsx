@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { ProfileSectionEmpty, ProfileSectionHeader } from '@/components/members/ProfileSection';
 import type { EditTarget } from '@/components/members/edit/SectionEditModal';
 import { displayHost, externalHref } from '@/lib/members/format';
-import { CONTACT_HIDDEN_MESSAGE, isContactVisible } from '@/lib/members/contact-visibility';
+import { contactWithheldMessage, isContactVisible } from '@/lib/members/contact-visibility';
+import { ContactHideControl } from '@/components/members/ContactHideControl';
 import { Button } from '@/components/ui';
 import type { MemberDto } from '@shared/member';
 
@@ -118,10 +119,11 @@ export function ContactTab({
         verified={hasContactDetails ? member.contactVerified : undefined}
         onEdit={isOwnProfile ? () => onEdit({ section: 'contact' }) : undefined}
       />
+      {isOwnProfile && <ContactHideControl member={member} />}
       {contactHidden && (
         // Website / company links stay public, so they can still render below this notice.
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line bg-bg-alt p-4">
-          <p className="min-w-0 flex-1 basis-60 text-profile-item text-ink-3">{CONTACT_HIDDEN_MESSAGE}</p>
+          <p className="min-w-0 flex-1 basis-60 text-profile-item text-ink-3">{contactWithheldMessage(member)}</p>
           {onRequestConsultation && (
             <Button size="sm" onClick={onRequestConsultation}>
               Request Consultation

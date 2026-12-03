@@ -225,8 +225,9 @@ for the discussion.
 every field optional, plus `status?: 'draft' | 'submitted'` and `currentStep?: number` (which
 wizard step to resume on, pure UX convenience, not validated).
 
-- `billingPeriod` — annual only as of 2026-08-31 (`BillingPeriod` is now a single-member
-  `'annual'` union); `'monthly'` is rejected by validation, not silently accepted.
+- `billingPeriod` — `'annual' | 'monthly'`. Monthly was removed 2026-08-31 and brought back
+  2026-12-02: members pay yearly ($588, shown as $49/month — the better deal, preselected in the
+  wizard) or monthly ($69/month).
 - `peerReferences` — not required at all while the backend's `SITE_LAUNCHED=false` (founding-cohort
   pre-launch; the wizard hides the section). Otherwise up to 2 entries while a draft, exactly 2 required to submit; each is
   `{ name, relationship, email, phone? }` (blanks allowed in a draft, all three required to submit).
@@ -272,7 +273,9 @@ wizard step to resume on, pure UX convenience, not validated).
   `status` (beyond the `'draft'|'submitted'` request flag), `applicantId` are **never accepted
   from the client** — computed server-side exactly as before:
   - `selectedTier`: `yearsOfExperience > 12 → seasoned_professional`, else `budding_entrepreneur`.
-  - `listPriceCents`: flat `$699/year` regardless of tier.
+  - `listPriceCents`: the price for the chosen `billingPeriod`, regardless of tier — `58800` ($588)
+    for `annual`, `6900` ($69) for `monthly` (`MEMBERSHIP_PRICE_CENTS`; was a flat `$699/year` until
+    2026-12-02). Applications already submitted keep the price stored on them.
   - `couponCode` (optional, free text) checked against a small hardcoded map — an unrecognized
     code is rejected with `400` at submit time, not silently ignored.
   - `paymentStatus` is `waived` if `amountDueCents` resolves to `0`, else `pending`.
@@ -367,7 +370,8 @@ submission path uses, so the review step can show the real discounted price live
 is typed instead of a hardcoded label that never reflected it. Doesn't touch or require a draft
 application to exist.
 
-**Request:** `CouponPreviewRequest` — `{ billingPeriod: 'annual', couponCode?: string }`
+**Request:** `CouponPreviewRequest` — `{ billingPeriod: 'annual' | 'monthly', couponCode?: string }` — the quote is for one billing
+period ($588 a year, or $69 a month), coupon applied to that amount
 (`couponCode` ≤ 50).
 **Response `200`:** `CouponPreviewResponse` — `{ valid, listPriceCents, discountAmountCents,
 amountDueCents }`. `valid: false` (with `discountAmountCents: 0`) when a non-empty `couponCode`
@@ -1290,6 +1294,14 @@ status). Everyone else gets `null` for those four. `website` stays public. (`fir
 `contactVisible: boolean` — `true` when the four were included, so the UI can tell "hidden from you"
 apart from "not provided". Same rule on the `PATCH /v1/members/:id` response.
 
+**Hidden contact details (2026-12-02):** a member (`PATCH /v1/members/:id`, `contactHidden`) or an
+admin (`PATCH /v1/admin/members/:id`, `contactHidden`) can hide those four from everyone. While
+either switch is on, only the owner and an admin with fresh `manageMembers` get them; active
+members and consultation clients get `null` like everyone else. `website` stays public. New fields:
+`contactHidden: boolean` (either switch is on; every viewer, so the UI can explain why) and
+`contactHiding: { byMember: boolean, byAdmin: boolean } | null` (owner and member-managing admins
+only, `null` for everyone else). The member can't clear the admin's switch.
+
 A member's own published articles are **not** embedded here — fetch
 `GET /v1/articles?authorId=:id` separately (see that endpoint's note above). `memberServices`
 resolves service (and category) names the same way `ArticleService` does.
@@ -1331,6 +1343,9 @@ consolidated here the same day, before any external consumer — not a `/v2`-wor
   returned `path` (must start with `<id>/`). Magic-byte checked: JPEG, PNG or WebP only
   (`400 PHOTO_INVALID_TYPE`), ≤ 5MB (`400 PHOTO_TOO_LARGE`). Copied to a fresh public path in
   `application-assets` (`members/<id>/profile-photo-<uuid>.<ext>`) so caches never serve the old one.
+- `contactHidden?: boolean` (2026-12-02) — the member's own "hide my contact details" switch
+  (`member_profiles.contact_hidden_by_member`). Doesn't reset `contactVerified` and doesn't touch
+  the admin's switch.
 
 All validation runs before anything is written — a rejected photo leaves availability unchanged.
 
@@ -1346,13 +1361,15 @@ All members, including `deactivated`, unfiltered by the public directory's `stat
 constraint.
 
 **Response `200`:** `MemberListItemDto[]` plus `status`, `applicationId`,
-`membershipStartedAt`, `renewalPaymentStatus`, `renewalDueState` (computed
+`membershipStartedAt`, `renewalPaymentStatus`, `contactHiddenByAdmin`, `renewalDueState` (computed
 `active`\|`due-soon`\|`overdue` from `membershipStartedAt` plus a hardcoded 12-month period / 30-day
 reminder window — see `docs/database-erd.md`).
 
 ### 🛡️ `manageMembers` `PATCH /v1/admin/members/:id`
 
-Admin override of `status`, `membershipStartedAt`, `renewalPaymentStatus`. Does not touch anything
+Admin override of `status`, `membershipStartedAt`, `renewalPaymentStatus`, and (2026-12-02)
+`contactHidden?: boolean` — the admin's hide of the member's work email, phone and LinkedIn
+(`member_profiles.contact_hidden_by_admin`; the member can't clear it). Does not touch anything
 the member's own content (headline, bio, child tables, etc.) — that is edited by the member through
 `PUT /v1/members/:id/sections/:section` and verified through the verification endpoints below.
 
@@ -1461,7 +1478,7 @@ plus an unverified contact block) and `profileVerified`.
 ### 🛡️ `manageMembers` `GET /v1/admin/members/:id/verification`
 
 `AdminMemberVerificationDetailDto`: the member's identity, the live value of every section **with
-its proof**, `contactVerified`, and `fileUrls` (storage path → signed URL valid
+its proof**, `contactVerified`, `contactHiddenByMember`, `contactHiddenByAdmin` (2026-12-02), and `fileUrls` (storage path → signed URL valid
 for an hour) for every private proof file on the live items.
 
 ### 🛡️ `manageMembers` `PATCH /v1/admin/members/:id/sections/:section/items/:itemId`

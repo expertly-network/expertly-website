@@ -39,8 +39,9 @@ export type FirmSize =
 // Derived server-side from years of experience at submission; never accepted from the client.
 export type MembershipTier = 'budding_entrepreneur' | 'seasoned_professional';
 
-// Annual-only for now.
-export type BillingPeriod = 'annual';
+// How the member pays (2026-12-02): yearly ($588, shown as $49/month — the better deal) or monthly
+// ($69/month). The amount charged per billing period is MEMBERSHIP_PRICE_CENTS in the backend.
+export type BillingPeriod = 'annual' | 'monthly';
 
 // 'paid' is reserved for a future real payment gateway.
 export type PaymentStatus = 'pending' | 'waived' | 'paid';
@@ -132,7 +133,7 @@ export class UpdateApplicationRequest {
   servicePreferences?: ServicePreferenceInput[];
   @ApiPropertyOptional() rateMinCents?: number;
   @ApiPropertyOptional() rateMaxCents?: number;
-  @ApiPropertyOptional({ enum: ['annual'] }) billingPeriod?: BillingPeriod;
+  @ApiPropertyOptional({ enum: ['annual', 'monthly'] }) billingPeriod?: BillingPeriod;
   /** Free text, validated server-side. Omit or send an invalid code for no discount. */
   @ApiPropertyOptional() couponCode?: string;
   @ApiPropertyOptional() linkedinImportConsent?: boolean;
@@ -188,7 +189,7 @@ export class ApplicationDto {
   @ApiProperty({ nullable: true, type: Number }) rateMaxCents!: number | null;
   @ApiProperty({ nullable: true, enum: ['budding_entrepreneur', 'seasoned_professional'] })
   selectedTier!: MembershipTier | null;
-  @ApiProperty({ nullable: true, enum: ['annual'] }) billingPeriod!: BillingPeriod | null;
+  @ApiProperty({ nullable: true, enum: ['annual', 'monthly'] }) billingPeriod!: BillingPeriod | null;
   @ApiProperty({ nullable: true, type: Number }) listPriceCents!: number | null;
   @ApiProperty({ nullable: true, type: String }) couponCode!: string | null;
   @ApiProperty({ nullable: true, type: Number }) discountAmountCents!: number | null;
@@ -287,7 +288,7 @@ export class AdminApplicationReviewRequest {
 
 /** POST /v1/applications/me/coupon-preview request body — a stateless price calculation. */
 export class CouponPreviewRequest {
-  @ApiProperty({ enum: ['annual'] }) billingPeriod!: BillingPeriod;
+  @ApiProperty({ enum: ['annual', 'monthly'] }) billingPeriod!: BillingPeriod;
   /** Omit or send an invalid code to preview the undiscounted price. */
   @ApiPropertyOptional() couponCode?: string;
 }

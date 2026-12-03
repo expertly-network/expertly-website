@@ -3,11 +3,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ArticleListItemDto } from '@shared/article';
 import { ArticleCountries } from '@/components/articles/ArticleCountries';
+import { EditedStamp } from '@/components/articles/EditedStamp';
 import { formatAuthorDesignation } from '@/lib/articles/format';
 import { formatDate } from '@/lib/dates';
 import { mustHotlink } from '@/lib/images';
 
-// The line under an article's title: date · read time · countries, with `actions` (Edit, Share) on
+// The line under an article's title: date · "Edited …" (if edited) · read time · countries, with `actions` (Edit, Share) on
 // the right. `showAuthor` adds the author's photo, name and designation in front — for the
 // signed-out preview, which has no "About the author" sidebar; the full article leaves it out
 // because that sidebar already shows the author.
@@ -24,6 +25,14 @@ export function ArticleByline({
   const meta = (
     <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-3 ${showAuthor ? 'mt-1' : ''}`}>
       <time dateTime={article.createdAt}>{formatDate(new Date(article.createdAt))}</time>
+      <EditedStamp
+        article={article}
+        separator={
+          <span aria-hidden="true" className="text-ink-4">
+            ·
+          </span>
+        }
+      />
       <span aria-hidden="true" className="text-ink-4">
         ·
       </span>

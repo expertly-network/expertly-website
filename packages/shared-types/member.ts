@@ -184,6 +184,10 @@ export class MemberDto extends MemberListItemDto {
   @ApiProperty({ nullable: true, type: String }) linkedinUrl!: string | null;
   /** False when contactEmail/workEmail/contactPhone/linkedinUrl were withheld (null) for this viewer. */
   @ApiProperty() contactVisible!: boolean;
+  /** True when the member or an admin hid the contact details; only the owner and admins still see them. */
+  @ApiProperty() contactHidden!: boolean;
+  /** Which switch hid them. Owner and member-managing admins only; null for everyone else. */
+  @ApiProperty({ nullable: true, type: () => MemberContactHiding }) contactHiding!: MemberContactHiding | null;
   @ApiProperty({ nullable: true, type: String }) website!: string | null;
   @ApiProperty({ type: () => MemberWorkExperience, isArray: true }) workExperiences!: MemberWorkExperience[];
   @ApiProperty({ type: () => MemberEducation, isArray: true }) educations!: MemberEducation[];
@@ -198,6 +202,12 @@ export class MemberDto extends MemberListItemDto {
 }
 
 // Admin-only fields layered on top of the list shape — GET /v1/admin/members.
+/** Who hid a member's contact details. byAdmin can only be changed by an admin. */
+export class MemberContactHiding {
+  @ApiProperty() byMember!: boolean;
+  @ApiProperty() byAdmin!: boolean;
+}
+
 export class AdminMemberListItemDto extends MemberListItemDto {
   @ApiProperty({ enum: ['active', 'deactivated'] }) status!: MemberProfileStatus;
   @ApiProperty({ nullable: true, type: String }) applicationId!: string | null;
@@ -205,6 +215,8 @@ export class AdminMemberListItemDto extends MemberListItemDto {
   @ApiProperty({ nullable: true, enum: ['paid', 'pending', 'overdue'] })
   renewalPaymentStatus!: RenewalPaymentStatus | null;
   @ApiProperty({ enum: ['active', 'due-soon', 'overdue'] }) renewalDueState!: RenewalDueState;
+  /** The admin's hide of the member's contact details (PATCH /v1/admin/members/:id, contactHidden). */
+  @ApiProperty() contactHiddenByAdmin!: boolean;
 }
 
 export class UpdateAdminMemberRequest {
@@ -212,6 +224,8 @@ export class UpdateAdminMemberRequest {
   @ApiPropertyOptional() membershipStartedAt?: string;
   @ApiPropertyOptional({ nullable: true, enum: ['paid', 'pending', 'overdue'] })
   renewalPaymentStatus?: RenewalPaymentStatus | null;
+  /** Hide (true) or show (false) the member's work email, phone and LinkedIn. The member can't undo it. */
+  @ApiPropertyOptional() contactHidden?: boolean;
 }
 
 /** Every type POST /v1/members/:id/uploads accepts (mirrors the member-proofs bucket). */
@@ -241,6 +255,8 @@ export class UpdateMemberRequest {
   @ApiPropertyOptional({ nullable: true, type: String }) availabilityNotes?: string | null;
   /** New profile photo: the `path` returned by POST /v1/members/:id/uploads (JPEG/PNG/WebP, ≤5MB). */
   @ApiPropertyOptional() photoUploadPath?: string;
+  /** The member's own switch: hide work email, phone and LinkedIn from everyone but themselves and admins. */
+  @ApiPropertyOptional() contactHidden?: boolean;
 }
 
 // Self-editable profile sections. `payload`'s shape depends on `section` — a discriminated union
@@ -379,6 +395,8 @@ export class AdminMemberVerificationDetailDto {
   /** The live value of every section, proof included. */
   @ApiProperty({ type: () => MemberEditCurrentValues }) current!: MemberEditCurrentValues;
   @ApiProperty() contactVerified!: boolean;
+  @ApiProperty() contactHiddenByMember!: boolean;
+  @ApiProperty() contactHiddenByAdmin!: boolean;
   /** Storage path -> short-lived signed URL for every private proof file on the live items. */
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) fileUrls!: Record<string, string>;
 }

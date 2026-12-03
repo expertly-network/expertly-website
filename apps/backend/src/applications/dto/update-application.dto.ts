@@ -35,7 +35,7 @@ const REGIONS: ApplicationRegion[] = [
   'south_asia',
   'africa',
 ];
-const BILLING_PERIODS: BillingPeriod[] = ['annual'];
+const BILLING_PERIODS: BillingPeriod[] = ['annual', 'monthly'];
 
 // Every field optional — a draft may be incomplete; completeness for `status: 'submitted'` is
 // validated server-side.

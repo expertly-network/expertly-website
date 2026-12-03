@@ -5,6 +5,7 @@ import { formatAuthorDesignation } from '@/lib/articles/format';
 import type { ArticleListItemDto } from '@shared/article';
 import { mustHotlink } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
+import { EditedStamp } from '@/components/articles/EditedStamp';
 import { ArticleCountries } from '@/components/articles/ArticleCountries';
 import { articlesList, articlePath } from '@/lib/routes';
 
@@ -80,6 +81,7 @@ export function ArticleCard({ article }: { article: ArticleListItemDto }) {
           <span className="ml-auto flex-none pl-2 text-right text-xs leading-tight text-ink-3">
             {formatDate(new Date(article.createdAt))}
             <br />
+            <EditedStamp article={article} className="block text-ink-4" />
             {article.readTimeMinutes} min read
           </span>
         </div>

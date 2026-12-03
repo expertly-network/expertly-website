@@ -28,14 +28,14 @@ export function ProfileSectionHeader({
 }) {
   return (
     <div className={`flex items-center justify-between gap-3 ${hideLabel ? (onEdit || onNew ? 'mb-3' : '') : 'mb-4'}`}>
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <div className="relative flex min-w-0 flex-wrap items-center gap-2.5">
         <h2
           className={`flex items-center gap-1.5 font-mono text-profile-label font-bold text-ink-3 ${hideLabel ? 'sr-only' : ''}`}
         >
           {icon}
           {label}
         </h2>
-        {verified !== undefined && <VerificationBadge verified={verified} />}
+        {verified !== undefined && <VerificationBadge verified={verified} tooltipAlign="start" />}
       </div>
       <div className="flex flex-none items-center gap-2">
         {onNew && (

@@ -257,8 +257,10 @@ export function StellarOrbitHero({
         }}
       />
 
-      <div className="relative z-[1] mx-auto flex w-full max-w-[1520px] flex-1 items-center px-6 pb-6 pt-9 sm:py-12 lg:px-[clamp(2rem,4vw,4rem)] lg:pb-10 lg:pt-[clamp(5rem,10dvh,6.125rem)]">
-        <div className="grid w-full min-w-0 items-center gap-2 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-[clamp(1.5rem,3vw,3.5rem)]">
+      <div className="relative z-[1] mx-auto flex w-full max-w-[1520px] flex-1 items-center px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-7 sm:py-12 lg:px-[clamp(2rem,4vw,4rem)] lg:pb-10 lg:pt-[clamp(5rem,10dvh,6.125rem)]">
+        {/* Phones: a full-height column, the heading at the top, the orbit filling the middle and the
+            actions at the bottom in thumb reach, so no dead space sits above the heading. */}
+        <div className="grid w-full min-w-0 items-center gap-2 max-sm:flex max-sm:flex-col max-sm:self-stretch sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-[clamp(1.5rem,3vw,3.5rem)]">
           {/* Left */}
           <div
             className="mx-auto flex w-full min-w-0 max-w-[580px] flex-col text-center [container-type:inline-size] lg:mx-0 lg:text-left"
@@ -308,13 +310,13 @@ export function StellarOrbitHero({
               the screen height, so on short phones the three-line heading and the buttons below
               both stay on screen. */}
           <div
-            className="my-6 flex min-w-0 items-center justify-center sm:my-0"
+            className="my-4 flex min-w-0 items-center justify-center max-sm:-mx-6 max-sm:flex-1 max-sm:self-stretch sm:my-0"
             style={{ animation: 'hs-scale-in 1.2s cubic-bezier(0.22,1,0.36,1) 0.3s both' }}
             aria-hidden="true"
           >
             <div
               ref={orbitBox}
-              className="relative aspect-square w-full max-sm:!max-w-[min(100%,calc(100svh-380px))]"
+              className="relative aspect-square w-full max-sm:!max-w-[min(calc(100%-16px),calc(100svh-360px))]"
               style={{ maxWidth: `min(${ORBIT_EXTENT}px, 75dvh)` }}
             >
               <div
@@ -408,8 +410,8 @@ export function StellarOrbitHero({
           <div className="grid w-full grid-cols-2 gap-2.5 sm:hidden">
             <Button
               href={userCta.href}
-              variant="secondary"
-              className="!px-2 text-center leading-tight max-[359px]:text-xs"
+              variant="ghost-dark"
+              className="!border-white/25 !px-2 text-center leading-tight !text-bg-card max-[359px]:text-xs"
             >
               {userCta.label}
             </Button>

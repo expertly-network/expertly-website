@@ -1029,9 +1029,7 @@ export class ApplicationsService {
       rateMinCents: row.rate_min_cents,
       rateMaxCents: row.rate_max_cents,
       selectedTier: row.selected_tier,
-      // The DB enum still has the retired 'monthly'; the API only sells annual (BillingPeriod), and
-      // new rows can't be monthly (UpdateApplicationDto) — a legacy monthly row reads as unset.
-      billingPeriod: row.billing_period === 'annual' ? 'annual' : null,
+      billingPeriod: row.billing_period,
       listPriceCents: row.list_price_cents,
       couponCode: row.coupon_code,
       discountAmountCents: row.discount_amount_cents,
