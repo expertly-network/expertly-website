@@ -1,40 +1,29 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@/components/ui';
+import { SegmentedTabs, type SegmentedTab } from '@/components/ui';
 import type { FaqEntry } from '@/lib/faq';
 
-// The two FAQ groups side by side; phones show one at a time behind a two-button toggle.
+type Audience = 'membership' | 'clients';
+
+const AUDIENCE_TABS: readonly SegmentedTab<Audience>[] = [
+  { key: 'membership', label: 'For members', shortLabel: 'Members' },
+  { key: 'clients', label: 'For users & clients', shortLabel: 'Users' },
+];
+
+// One FAQ group at a time behind the same segmented control the Events / Courses page uses.
 export function Faq({ membership, clients }: { membership: readonly FaqEntry[]; clients: readonly FaqEntry[] }) {
-  const [audience, setAudience] = useState<'membership' | 'clients'>('membership');
+  const [audience, setAudience] = useState<Audience>('membership');
 
   return (
-    <div>
-      <div className="mb-6 flex gap-2 sm:hidden" role="group" aria-label="Question topics">
-        <Button
-          variant={audience === 'membership' ? 'primary' : 'secondary'}
-          className="min-h-11 flex-1 !px-3"
-          aria-pressed={audience === 'membership'}
-          onClick={() => setAudience('membership')}
-        >
-          Membership
-        </Button>
-        <Button
-          variant={audience === 'clients' ? 'primary' : 'secondary'}
-          className="min-h-11 flex-1 !px-3"
-          aria-pressed={audience === 'clients'}
-          onClick={() => setAudience('clients')}
-        >
-          For clients
-        </Button>
-      </div>
-      <div className="grid gap-8 sm:gap-12 lg:grid-cols-2">
-        <div className={audience === 'membership' ? '' : 'hidden sm:block'}>
-          <FaqGroup title="Joining & membership" items={membership} />
-        </div>
-        <div className={audience === 'clients' ? '' : 'hidden sm:block'}>
-          <FaqGroup title="For clients & users" items={clients} />
-        </div>
+    <div className="mx-auto flex max-w-3xl flex-col items-stretch sm:items-center">
+      <SegmentedTabs label="Question topics" tabs={AUDIENCE_TABS} value={audience} onChange={setAudience} />
+      <div role="tabpanel" className="mt-6 w-full text-left sm:mt-8">
+        {audience === 'membership' ? (
+          <FaqGroup key="membership" title="Joining & membership" items={membership} />
+        ) : (
+          <FaqGroup key="clients" title="For clients & users" items={clients} />
+        )}
       </div>
     </div>
   );

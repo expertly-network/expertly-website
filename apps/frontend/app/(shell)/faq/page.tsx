@@ -13,11 +13,14 @@ export const metadata: Metadata = {
 
 export default function FaqPage() {
   return (
-    <PageContainer className="py-10 sm:py-24">
+    <PageContainer className="py-10 text-center sm:py-24">
       <Eyebrow>Questions</Eyebrow>
       <h1 className="font-brand mt-4 text-section-title text-ink">
         Common <span className="text-accent">questions</span>.
       </h1>
+      <p className="mx-auto mt-4 max-w-[560px] text-lede text-ink-3">
+        Everything you need to know about joining as a professional or finding the right expert as a client.
+      </p>
       <div className="mt-8 sm:mt-10">
         <Faq membership={FAQ_MEMBERSHIP} clients={FAQ_CLIENTS} />
       </div>

@@ -1,4 +1,4 @@
-// The questions on the /faq page, in two groups: joining as a member, and using GrowXQ as a client.
+// The questions on the /faq page, in two groups: joining as a member, and using GrowXQ as a client/user.
 
 export interface FaqEntry {
   q: string;
@@ -7,32 +7,24 @@ export interface FaqEntry {
 
 export const FAQ_MEMBERSHIP: readonly FaqEntry[] = [
   {
-    q: 'What is GrowXQ?',
-    a: 'GrowXQ is a growth platform for independent practitioners and mid-size firms in finance and tax. It brings together AI tools we review for you, practical training, reach and a global network, so a small practice gets the capability of a big one. Some parts are live today and others are on the way, and each is marked with its status. We disclose every vendor relationship.',
-  },
-  {
-    q: 'Why trust a new platform?',
-    a: 'We disclose every vendor relationship. Members decide what gets listed. Nothing is marked live until it is.',
-  },
-  {
-    q: 'What does membership cost?',
-    a: 'Membership is a flat $699/year, with zero commission on any work you win. Occasionally, we offer promotional discount codes for new members - keep an eye on our website and social media channels for such offers.',
-  },
-  {
     q: 'Who can join GrowXQ?',
-    a: "GrowXQ is open to practising finance and tax professionals across the world with at least five years of experience (applications below that are not accepted). Law professionals can also apply. Members with 5 to 12 years join as Budding Professionals and those with more than 12 as Seasoned Professionals; our team confirms the tier on the strength of each member's experience and work.",
+    a: 'GrowXQ is open to all practising finance and legal professionals across the world. Whether you are an independent practitioner or part of a firm, if you are serious about your practice and looking for a trusted network of verified peers to collaborate, share knowledge, and grow across borders - GrowXQ is the right place for you.',
   },
   {
     q: 'What types of professionals are on GrowXQ?',
-    a: 'Members come from tax, M&A, transfer pricing, restructuring and related finance disciplines.',
+    a: 'Our network spans professionals across all finance and legal domains - including tax and transfer pricing advisors, M&A and transaction advisors, investment bankers, private equity and venture capital advisors, insolvency and restructuring professionals, corporate and commercial lawyers, dispute resolution and arbitration counsel, banking and finance lawyers, capital markets and securities lawyers, intellectual property and technology lawyers, company secretaries, compliance and governance professionals, forensic accountants, valuation experts, and cost accountants.',
   },
   {
     q: 'How are members onboarded?',
-    a: 'Every member goes through a selection process before being onboarded and listed in the directory. We review professional credentials, years of experience, and areas of specialisation, and take feedback from fellow professionals before granting membership. The process typically takes 5 to 7 business days from application to approval.',
+    a: 'Every member goes through a robust selection process before being onboarded and listed in the directory. We review professional credentials, years of experience, and areas of specialisation, and take feedback from fellow professionals before granting membership. The process typically takes 5 to 7 business days from application to approval.',
   },
   {
     q: 'How do I apply for membership?',
     a: "Click 'Apply for membership' on our website and complete the application form. We review all applications and notify you by email within 5 business days.",
+  },
+  {
+    q: 'What does membership cost?',
+    a: 'Membership is $49/month when paid yearly, or $69/month when paid monthly, with zero commission on any work you win. Occasionally, we offer promotional discount codes for new members - keep an eye on our website and social media channels for such offers.',
   },
   {
     q: 'Can I publish articles on GrowXQ?',
@@ -40,7 +32,7 @@ export const FAQ_MEMBERSHIP: readonly FaqEntry[] = [
   },
   {
     q: 'Can firms or organisations join GrowXQ?',
-    a: 'Membership on GrowXQ is individual-based, not firm-based. Each professional joins on their own merits, credentials, and experience - independent of the firm or organisation they work for. This means your profile, reputation, articles, and network on GrowXQ belong entirely to you. If you move firms, set up your own practice, or change roles, your membership and everything you have built on the platform stays with you.',
+    a: 'Membership on GrowXQ is individual-based, not firm-based. Each professional joins on their own merits, credentials, and experience - independent of the firm or organisation they work for. This means your profile, reputation, articles, and network on GrowXQ belong entirely to you. If you move firms, set up your own practice, or change roles, your membership and everything you have built on the platform remains fully intact.',
   },
 ];
 

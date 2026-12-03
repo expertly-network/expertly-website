@@ -77,12 +77,13 @@ describe('home page navigation', () => {
         />
       )
     );
-    const findButton = (text: string) =>
-      [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
-    expect(findButton('Membership').getAttribute('aria-pressed')).toBe('true');
-    await act(async () => findButton('For clients').click());
-    expect(findButton('For clients').getAttribute('aria-pressed')).toBe('true');
-    expect(findButton('Membership').getAttribute('aria-pressed')).toBe('false');
+    const tab = (name: string) =>
+      [...host.querySelectorAll('[role="tab"]')].find((b) => b.textContent?.includes(name))!;
+    expect(tab('Members').getAttribute('aria-selected')).toBe('true');
+    expect(host.textContent).not.toContain('How to browse?');
+    await act(async () => (tab('Users') as HTMLButtonElement).click());
+    expect(tab('Users').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Members').getAttribute('aria-selected')).toBe('false');
     const question = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('How to browse?'))!;
     await act(async () => question.click());
     expect(question.getAttribute('aria-expanded')).toBe('true');
