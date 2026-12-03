@@ -61,6 +61,8 @@ let container: HTMLDivElement;
 let observers: (() => void)[] = [];
 
 beforeEach(() => {
+  // The fixtures sit in December 2026; pin "today" before it so that month is fully in the future.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00Z') });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   observers = [];
   vi.stubGlobal(
@@ -85,6 +87,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const loadMoreButtons = () =>
