@@ -78,6 +78,7 @@ function setup(live = row()) {
     applySectionEdit: vi.fn().mockResolvedValue(undefined),
     applyContactLive: vi.fn().mockResolvedValue(undefined),
     applyHeadlineBioEdit: vi.fn().mockResolvedValue(undefined),
+    findInterviewExtras: vi.fn().mockResolvedValue({ verified: false, serviceSubtags: [] }),
   };
   const service = new MembersService(
     repo as unknown as MembersRepository,

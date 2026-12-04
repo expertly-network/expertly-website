@@ -289,14 +289,23 @@ function Field({
   );
 }
 
+// AI interview drafts open this same modal pre-filled: a fields section takes the draft values over
+// the live ones; a list section gets the draft rows after the live rows, so saving keeps both.
+function withDraftRows(live: Row[], section: MemberEditSection, drafts: Row[]): Row[] {
+  return [...live, ...drafts.map((row) => ({ ...EMPTY_ROW[section], ...row }))];
+}
+
 export function SectionEditModal({
   member,
   target,
+  prefill,
   onClose,
   onSaved,
 }: {
   member: MemberDto;
   target: EditTarget | null;
+  /** Optional starting values (AI interview drafts): one object for a fields section, rows for a list. */
+  prefill?: Row | Row[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -326,21 +335,24 @@ export function SectionEditModal({
     setConfirmDelete(false);
     setConfirmRemove(null);
     setOpenIndex(0);
+    const draftRows = Array.isArray(prefill) ? prefill : [];
     if (config.shape === 'fields') {
-      setFields(fieldsInitial(member, target.section));
+      setFields({ ...fieldsInitial(member, target.section), ...(prefill && !Array.isArray(prefill) ? prefill : {}) });
       setRows([]);
     } else if (config.shape === 'clients') {
-      const live = liveRows(member, target.section);
-      setRows(live.length ? live : [{ ...EMPTY_ROW.key_clients }]);
+      const all = withDraftRows(liveRows(member, target.section), target.section, draftRows);
+      setRows(all.length ? all : [{ ...EMPTY_ROW.key_clients }]);
     } else if (!target.itemId) {
       // The whole list: every entry collapsed to a summary, or one blank entry when there are none.
+      // Draft rows (if any) follow the live ones and the first of them opens expanded.
       const live = liveRows(member, target.section);
       if (target.section === 'work_experiences') {
         setRows(live.length ? withCompanyGroups(live) : [blankWorkRow(newWorkGroup())]);
       } else {
-        setRows(live.length ? live : [{ ...EMPTY_ROW[target.section] }]);
+        const all = withDraftRows(live, target.section, draftRows);
+        setRows(all.length ? all : [{ ...EMPTY_ROW[target.section] }]);
       }
-      setOpenIndex(live.length ? -1 : 0);
+      setOpenIndex(draftRows.length ? live.length : live.length ? -1 : 0);
     } else if (target.itemId && target.itemId !== 'new') {
       const existing = liveRows(member, target.section).find((r) => r.id === target.itemId);
       setRows([existing ?? { ...EMPTY_ROW[target.section] }]);

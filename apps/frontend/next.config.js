@@ -8,7 +8,7 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // The image cropper and file pickers need none of these device APIs.
+  // Device APIs stay off outside the member interview.
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
 ];
 
@@ -64,7 +64,15 @@ module.exports = (phase) => {
       localPatterns: [{ pathname: '/brand/**' }, { pathname: '/**', search: '' }],
     },
     async headers() {
-      return [{ source: '/:path*', headers: securityHeaders }];
+      return [
+        { source: '/:path*', headers: securityHeaders },
+        {
+          source: '/dashboard/interview',
+          headers: [
+            { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()' },
+          ],
+        },
+      ];
     },
     // Renamed sections (2026-11-30): Articles → Library, Learnings → Technology, Perks/Templates → Tools.
     // Old URLs were live (shared links, search indexes, emails), so they redirect permanently; the

@@ -8,7 +8,8 @@ export type AutomationKey =
   | 'renewal_due_soon'
   | 'recommendation_requested'
   | 'application_approved'
-  | 'application_rejected';
+  | 'application_rejected'
+  | 'interview_drafts_ready';
 export const AUTOMATION_KEYS: readonly AutomationKey[] = [
   'founding_application_submitted',
   'application_submitted',
@@ -16,6 +17,7 @@ export const AUTOMATION_KEYS: readonly AutomationKey[] = [
   'recommendation_requested',
   'application_approved',
   'application_rejected',
+  'interview_drafts_ready',
 ];
 // Sent with every email. Resend reserves FIRST_NAME, LAST_NAME and EMAIL, hence NAME.
 export const STANDARD_VARIABLES = ['NAME', 'SITE_URL'] as const;
@@ -27,6 +29,7 @@ export const AUTOMATION_VARIABLES: Record<AutomationKey, readonly string[]> = {
   recommendation_requested: [...STANDARD_VARIABLES, 'REQUESTER_NAME'],
   application_approved: STANDARD_VARIABLES,
   application_rejected: [...STANDARD_VARIABLES, 'REASON'],
+  interview_drafts_ready: STANDARD_VARIABLES,
 };
 export function isAutomationKey(key: string): key is AutomationKey {
   return (AUTOMATION_KEYS as readonly string[]).includes(key);

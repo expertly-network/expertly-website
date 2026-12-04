@@ -1,11 +1,11 @@
 # GrowXQ Postman collection
 
-`GrowXQ.postman_collection.json` covers every route in `apps/backend` (126 requests). Structure
+`GrowXQ.postman_collection.json` covers every route in `apps/backend` (145 requests). Structure
 and naming follow two fixed principles — **read these before adding or editing anything**:
 
 1. **Role is the primary split, resource is secondary.** Public/member folders (Categories &
-   Services, Membership Applications, Articles, Stats, Events, Member Directory & Profiles,
-   Consultations, AI Search) hold only non-admin requests. Every 🛡️ admin-only route lives in the single
+   Services, Membership Applications, Articles, Events, Member Directory & Profiles,
+   Consultations, AI Search, AI Interviewer) hold only non-admin requests. Every 🛡️ admin-only route lives in the single
    top-level **Admin** folder instead, in a sub-folder named after the same resource (e.g. public
    `Articles` vs. `Admin → Articles`) — never mixed into the public/member folder it'd otherwise
    belong to. This keeps a resource folder from being cluttered with routes only an admin can call.
@@ -86,3 +86,16 @@ and a realistic mock body — not an empty one), then **Export** the collection
 (`...` menu → Export → Collection v2.1) back over this file, or hand-edit the JSON directly for a
 small change. Keep `GrowXQ.postman_environment.json` in sync too if you add a new resource-id
 variable.
+
+## AI Interviewer → Integrations (ElevenLabs)
+
+These two requests impersonate ElevenLabs, not the app, so they skip the collection's bearer
+token:
+
+- **Custom-LLM turn**: set `elevenlabsLlmSecret` to the API's `ELEVENLABS_LLM_SECRET`, run
+  `POST /interviews/me/start` as a member, and copy its `sessionToken` into
+  `interviewSessionToken`. The response streams Server-Sent Events. Postman shows the raw `data:`
+  lines.
+- **Post-call webhook**: the body must be signed. Compute
+  `t=<unix seconds>,v0=<hex HMAC-SHA256 of "<t>.<exact body>">` with the webhook secret and put it
+  in `elevenlabsSignature`. Any edit to the body after signing makes it 401.

@@ -915,6 +915,7 @@ export type Database = {
           duration_seconds: number | null;
           elevenlabs_conversation_id: string | null;
           ended_at: string | null;
+          first_turn_at: string | null;
           id: string;
           interview_id: string;
           session_token_expires_at: string;
@@ -931,6 +932,7 @@ export type Database = {
           duration_seconds?: number | null;
           elevenlabs_conversation_id?: string | null;
           ended_at?: string | null;
+          first_turn_at?: string | null;
           id?: string;
           interview_id: string;
           session_token_expires_at: string;
@@ -946,6 +948,7 @@ export type Database = {
           duration_seconds?: number | null;
           elevenlabs_conversation_id?: string | null;
           ended_at?: string | null;
+          first_turn_at?: string | null;
           id?: string;
           interview_id?: string;
           session_token_expires_at?: string;
