@@ -402,6 +402,30 @@ describe('MembersService public preview', () => {
   });
 });
 
+describe('MembersService.findMine', () => {
+  const caller = { id: MEMBER_ID, role: 'member' } as unknown as Parameters<MembersService['findMine']>[0];
+
+  it('returns the photo as a public URL alongside id and slug', async () => {
+    const { service, repo } = setup();
+    vi.mocked(repo.findSlugAndPhotoByProfileIds).mockResolvedValue(
+      new Map([[MEMBER_ID, { slug: 'jane-doe', photo_path: 'members/jane.jpg' }]])
+    );
+    await expect(service.findMine(caller)).resolves.toEqual({
+      id: MEMBER_ID,
+      slug: 'jane-doe',
+      photoUrl: 'https://cdn.test/members/jane.jpg',
+    });
+  });
+
+  it('returns a null photo when the member has none', async () => {
+    const { service, repo } = setup();
+    vi.mocked(repo.findSlugAndPhotoByProfileIds).mockResolvedValue(
+      new Map([[MEMBER_ID, { slug: 'jane-doe', photo_path: null }]])
+    );
+    await expect(service.findMine(caller)).resolves.toMatchObject({ photoUrl: null });
+  });
+});
+
 describe('MembersService.recordProfileView', () => {
   it('records the view with the signed-in viewer, so the database can skip self-views', async () => {
     const { service, repo } = setup();

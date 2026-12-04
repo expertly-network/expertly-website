@@ -7,7 +7,7 @@ import { SidebarNav, SidebarFooter } from '@/components/layout/Sidebar';
 import type { Profile } from '@/lib/auth/types';
 
 // Mobile-only, below 1024px.
-export function MobileDrawer({ user }: { user: Profile | null }) {
+export function MobileDrawer({ user, photoUrl = null }: { user: Profile | null; photoUrl?: string | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -56,7 +56,7 @@ export function MobileDrawer({ user }: { user: Profile | null }) {
               </button>
             </div>
             <SidebarNav user={user} variant="full" />
-            <SidebarFooter user={user} variant="full" />
+            <SidebarFooter user={user} photoUrl={photoUrl} variant="full" />
           </div>
         </div>
       )}

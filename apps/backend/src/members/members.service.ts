@@ -141,7 +141,11 @@ export class MembersService {
         code: 'MEMBER_NOT_FOUND',
         message: 'You have no member profile yet.',
       });
-    return { id: user.id, slug: found.slug };
+    return {
+      id: user.id,
+      slug: found.slug,
+      photoUrl: found.photo_path ? this.membersRepository.buildPhotoUrl(found.photo_path) : null,
+    };
   }
 
   async findOneBySlug(slug: string, user: AuthenticatedUser): Promise<MemberDto> {

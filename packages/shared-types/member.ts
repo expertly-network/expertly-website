@@ -405,4 +405,6 @@ export class AdminMemberVerificationDetailDto {
 export class MyMemberProfileDto {
   @ApiProperty() id!: string;
   @ApiProperty() slug!: string;
+  /** Public URL of the member's profile photo, or null when they have none (added 2026-12-04). */
+  @ApiProperty({ nullable: true, type: String }) photoUrl!: string | null;
 }

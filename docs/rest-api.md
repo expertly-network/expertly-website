@@ -1241,10 +1241,11 @@ The body is still a plain array. A page past the end returns `[]` with `X-Total-
 ### _member_ `GET /v1/members/me/profile`
 
 _Added 2026-10-23._ The signed-in member's own profile handle — **Response `200`:**
-`MyMemberProfileDto` (`{ id, slug }`, `packages/shared-types/member.ts`). `404` when the caller has
+`MyMemberProfileDto` (`{ id, slug, photoUrl }`, `packages/shared-types/member.ts`; `photoUrl` —
+the public profile-photo URL or `null` — added 2026-12-04, additive). `404` when the caller has
 no member profile; `403` for clients. Two path segments, so it can never collide with a slug read.
 Backs the frontend's `/members/me` route, which redirects to `/members/<slug>` (the home hero's
-"View my profile" button for members).
+"View my profile" button for members), and the sidebar's signed-in account row (photo + name).
 
 ### 🌐 `GET /v1/members/:slug/preview`
 

@@ -1605,7 +1605,7 @@
           "response": []
         },
         {
-          "name": "GET /members/me/profile — Get my own profile id + slug",
+          "name": "GET /members/me/profile — Get my own profile id, slug + photo",
           "request": {
             "method": "GET",
             "header": [
@@ -1628,7 +1628,7 @@
                 "profile"
               ]
             },
-            "description": "👤 Member only (admin also admitted by rank). Returns `{ id, slug }` for the caller's own member profile — used by the frontend's `/members/me` redirect (the home hero's \"View my profile\"). `404` if the caller has no member profile; `403` for clients."
+            "description": "👤 Member only (admin also admitted by rank). Returns `{ id, slug, photoUrl }` for the caller's own member profile (`photoUrl` is the public photo URL or `null`) — used by the frontend's `/members/me` redirect (the home hero's \"View my profile\") and the sidebar account row. `404` if the caller has no member profile; `403` for clients."
           },
           "response": []
         },
