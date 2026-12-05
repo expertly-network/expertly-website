@@ -184,7 +184,7 @@ export function ReviewSubmitStep({
       .then((res) => {
         if (!cancelled && res.valid) setAppliedCoupon(res);
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -390,20 +390,22 @@ export function ReviewSubmitStep({
                     role="radio"
                     aria-checked={selected}
                     onClick={() => update({ billingPeriod: plan.period })}
-                    className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-colors ${selected
-                      ? couponStatus === 'success'
-                        ? 'border-ok bg-ok/[0.06]'
-                        : 'border-ink bg-bg-alt'
-                      : 'border-line bg-bg-card hover:border-line-2'
-                      }`}
+                    className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-colors ${
+                      selected
+                        ? couponStatus === 'success'
+                          ? 'border-ok bg-ok/[0.06]'
+                          : 'border-ink bg-bg-alt'
+                        : 'border-line bg-bg-card hover:border-line-2'
+                    }`}
                   >
                     {selected && showConfetti && <ConfettiBurst />}
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${selected ? 'border-ink' : 'border-line-2'
-                            }`}
+                          className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${
+                            selected ? 'border-ink' : 'border-line-2'
+                          }`}
                         >
                           {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
                         </span>
@@ -469,10 +471,11 @@ export function ReviewSubmitStep({
                 }
               }}
               aria-invalid={couponStatus === 'invalid' || Boolean(errors.couponCode) || undefined}
-              className={`w-full min-w-0 flex-1 rounded-input border px-3.5 py-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-[3px] ${couponStatus === 'invalid' || errors.couponCode
-                ? 'border-error focus:border-error focus:ring-error/[0.08]'
-                : 'border-line focus:border-ink focus:ring-ink/[0.08]'
-                }`}
+              className={`w-full min-w-0 flex-1 rounded-input border px-3.5 py-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-[3px] ${
+                couponStatus === 'invalid' || errors.couponCode
+                  ? 'border-error focus:border-error focus:ring-error/[0.08]'
+                  : 'border-line focus:border-ink focus:ring-ink/[0.08]'
+              }`}
             />
             <Button
               type="button"
@@ -525,8 +528,9 @@ export function ReviewSubmitStep({
         <div className="mt-4 flex flex-col gap-3">
           <div>
             <label
-              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${errors.consentTerms ? 'border-error' : 'border-line-2'
-                }`}
+              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${
+                errors.consentTerms ? 'border-error' : 'border-line-2'
+              }`}
             >
               <input
                 id="consentTerms"
@@ -556,8 +560,9 @@ export function ReviewSubmitStep({
           </div>
           <div>
             <label
-              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${errors.consentPrivacy ? 'border-error' : 'border-line-2'
-                }`}
+              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${
+                errors.consentPrivacy ? 'border-error' : 'border-line-2'
+              }`}
             >
               <input
                 id="consentPrivacy"
@@ -587,8 +592,9 @@ export function ReviewSubmitStep({
           </div>
           <div>
             <label
-              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${errors.backgroundCheckConsent ? 'border-error' : 'border-line-2'
-                }`}
+              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${
+                errors.backgroundCheckConsent ? 'border-error' : 'border-line-2'
+              }`}
             >
               <input
                 id="backgroundCheckConsent"
