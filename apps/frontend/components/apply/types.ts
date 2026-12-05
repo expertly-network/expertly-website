@@ -78,15 +78,13 @@ export function toUpdateRequest(
         .map((w) => ({ ...w, companyUrl: w.companyUrl || undefined }))
     ),
     educations: nonEmptyOrUndefined(form.educations.filter((e) => e.institution.trim() || e.degree.trim())),
-    // Filters out blank template entries.
-    peerReferences: nonEmptyOrUndefined(
-      form.peerReferences.filter((r) => r.name.trim() || r.relationship.trim() || r.email.trim())
-    ),
+    // Explicitly save an empty list when the applicant clears their optional references.
+    peerReferences: form.peerReferences.filter((r) => r.name.trim() || r.relationship.trim() || r.email.trim()),
     servicePreferences: form.servicePreferences,
     rateMinCents: form.rateMinDollars ? Math.round(Number(form.rateMinDollars) * 100) : undefined,
     rateMaxCents: form.rateMaxDollars ? Math.round(Number(form.rateMaxDollars) * 100) : undefined,
     billingPeriod: form.billingPeriod,
-    couponCode: form.couponCode || undefined,
+    couponCode: form.couponCode,
     linkedinImportConsent: form.linkedinImportConsent,
     backgroundCheckConsent: form.backgroundCheckConsent || undefined,
     termsVersionAgreed: TERMS_VERSION,

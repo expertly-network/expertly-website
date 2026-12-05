@@ -1,7 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
-import { getApiUrl, getSiteUrlOrDefault, getSupabaseUrl, isSiteLaunched } from '@/lib/env';
-import { COUPON_COOKIE, COUPON_COOKIE_MAX_AGE, cleanCouponCode, isOpenBeforeLaunch } from '@/lib/launch';
+import { getApiUrl, getSiteUrlOrDefault, getSupabaseUrl, isGrowXqLaunchMode, isSiteLaunched } from '@/lib/env';
+import {
+  COUPON_COOKIE,
+  COUPON_COOKIE_MAX_AGE,
+  FOUNDING_APPLICATION_PATH,
+  FOUNDING_COUPON_CODE,
+  cleanCouponCode,
+  isOpenBeforeLaunch,
+} from '@/lib/launch';
 import { ARTICLE_WRITE_PATH } from '@/lib/routes';
 
 // Routes that require a signed-in user. Add more prefixes here as new protected
@@ -88,10 +95,11 @@ export async function middleware(request: NextRequest) {
   });
 
   const { pathname } = request.nextUrl;
-  // A `?coupon=` link (the founding invitation's CTA) — remembered so it survives the redirect to
-  // login/sign-up and an OAuth round trip, then pre-filled by /apply.
+  const launchMode = isGrowXqLaunchMode();
+  // Older deployments remember coupon links in a cookie. GrowXQ launch carries the invitation
+  // code in returnTo so later visits to the plain /apply URL start without a browser-wide code.
   const linkCoupon = cleanCouponCode(request.nextUrl.searchParams.get('coupon'));
-  if (linkCoupon) {
+  if (linkCoupon && !launchMode) {
     response.cookies.set(COUPON_COOKIE, linkCoupon, {
       path: '/',
       maxAge: COUPON_COOKIE_MAX_AGE,
@@ -111,7 +119,7 @@ export async function middleware(request: NextRequest) {
   // is sent to their application instead (/apply forwards anyone who has already applied to
   // /apply/submitted); a signed-out one goes to `/`. Admins skip the gate entirely — they
   // need the whole site to prepare it for launch (the Coming soon page stays reachable for them at /coming-soon).
-  if (!isSiteLaunched() && role !== 'admin') {
+  if (!launchMode && !isSiteLaunched() && role !== 'admin') {
     if (userId && !isOpenBeforeLaunch(pathname)) {
       return withSessionCookies(NextResponse.redirect(new URL('/apply', request.url)));
     }
@@ -134,7 +142,8 @@ export async function middleware(request: NextRequest) {
 
   if (isProtected && !userId) {
     const redirectUrl = new URL('/login', request.url);
-    redirectUrl.searchParams.set('returnTo', pathname);
+    const foundingApplication = launchMode && pathname === '/apply' && linkCoupon === FOUNDING_COUPON_CODE;
+    redirectUrl.searchParams.set('returnTo', foundingApplication ? FOUNDING_APPLICATION_PATH : pathname);
     return withSessionCookies(NextResponse.redirect(redirectUrl));
   }
 

@@ -40,8 +40,17 @@ const COPY: Record<AuthMode, Record<AuthView, { title: string; sub: string }> & 
   },
 };
 
-export function AuthCard({ initialMode, returnTo }: { initialMode: AuthMode; returnTo: string }) {
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+export function AuthCard({
+  initialMode,
+  returnTo,
+  memberOnly = false,
+}: {
+  initialMode: AuthMode;
+  returnTo: string;
+  memberOnly?: boolean;
+}) {
+  const [selectedMode, setMode] = useState<AuthMode>(initialMode);
+  const mode = memberOnly ? 'member' : selectedMode;
   const [authView, setAuthView] = useState<AuthView>('signin');
   const [linkedinPending, setLinkedinPending] = useState(false);
   const [linkedinError, setLinkedinError] = useState<string | null>(null);
@@ -63,14 +72,16 @@ export function AuthCard({ initialMode, returnTo }: { initialMode: AuthMode; ret
 
   return (
     <>
-      <AuthTabs
-        mode={mode}
-        onChange={(next) => {
-          setMode(next);
-          setAuthView('signin');
-          setAwaitingEmailConfirmation(false);
-        }}
-      />
+      {!memberOnly && (
+        <AuthTabs
+          mode={mode}
+          onChange={(next) => {
+            setMode(next);
+            setAuthView('signin');
+            setAwaitingEmailConfirmation(false);
+          }}
+        />
+      )}
 
       <Card>
         <h1 className="text-heading text-ink">{copy.title}</h1>

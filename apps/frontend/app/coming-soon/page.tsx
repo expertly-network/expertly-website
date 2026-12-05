@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { isSiteLaunched } from '@/lib/env';
+import { isGrowXqLaunchMode, isSiteLaunched } from '@/lib/env';
 
 // The public home while SITE_LAUNCHED=false: middleware.ts serves this at `/` (invitees are sent
 // /invitation instead). Once launched it doesn't exist.
@@ -16,7 +16,7 @@ const RISE = 'motion-safe:[animation:hs-fade-up_1s_cubic-bezier(0.22,1,0.36,1)_1
 const FADE = 'motion-safe:[animation:hs-fade-in_1.2s_ease-out_1.2s_both]';
 
 export default function ComingSoonPage() {
-  if (isSiteLaunched()) notFound();
+  if (isGrowXqLaunchMode() || isSiteLaunched()) notFound();
 
   return (
     <main className="relative isolate flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-black px-4 py-16 text-white">

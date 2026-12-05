@@ -158,3 +158,8 @@ export function getSiteUrlOrDefault(): string {
 export function isSiteLaunched(): boolean {
   return runtimeEnv('SITE_LAUNCHED')?.trim().toLowerCase() !== 'false';
 }
+
+/** GrowXQ's public launch with complimentary memberships. */
+export function isGrowXqLaunchMode(): boolean {
+  return runtimeEnv('GROWXQ_LAUNCH_MODE') === 'true';
+}

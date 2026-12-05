@@ -29,7 +29,7 @@ import { ReviewApplicationDto } from './dto/review-application.dto';
 import { applyProfileOverrides, resolveMemberTier } from './profile-overrides';
 import { CouponPreviewDto } from './dto/coupon-preview.dto';
 import { computeTier, MEMBERSHIP_PRICE_CENTS } from './constants/pricing';
-import { applyCoupon } from './constants/coupons';
+import { applyCoupon, FOUNDING_COUPON_CODE } from './constants/coupons';
 import { incompleteEntryFields } from './application-completeness';
 import { env } from '../config/env';
 import { ConsentPoliciesService } from '../consent-policies/consent-policies.service';
@@ -212,6 +212,10 @@ export class ApplicationsService {
     const country = patch.country !== undefined ? patch.country : existing?.country;
     patch.region = deriveRegion(country);
 
+    const launchMode = dto.status === 'submitted' && env().GROWXQ_LAUNCH_MODE === 'true';
+    if (launchMode) {
+      patch.billing_period = 'annual';
+    }
     const merged: ApplicationPatch = { ...(existing ?? { status: 'draft' }), ...patch };
 
     if (!validRatesCents(merged.rate_min_cents, merged.rate_max_cents)) {
@@ -244,8 +248,15 @@ export class ApplicationsService {
       // assertComplete() above guarantees both are set (REQUIRED_TO_SUBMIT).
       const selectedTier = computeTier(merged.years_of_experience as number);
       const listPriceCents = MEMBERSHIP_PRICE_CENTS[merged.billing_period as BillingPeriod];
-      const couponResult = applyCoupon(merged.coupon_code ?? undefined, listPriceCents);
-      if (!couponResult.valid)
+      const couponCode = merged.coupon_code?.trim().toUpperCase();
+      if (launchMode && !couponCode) {
+        throw new BadRequestException({
+          code: 'COUPON_REQUIRED',
+          message: 'Enter a launch coupon code before submitting your application.',
+        });
+      }
+      const couponResult = applyCoupon(couponCode, listPriceCents);
+      if (!couponResult.valid || (launchMode && couponCode !== FOUNDING_COUPON_CODE))
         throw new BadRequestException({
           code: 'COUPON_INVALID',
           message: 'Invalid or expired coupon code.',
@@ -260,6 +271,7 @@ export class ApplicationsService {
       patch.discount_amount_cents = discountAmountCents;
       patch.amount_due_cents = amountDueCents;
       patch.payment_status = amountDueCents === 0 ? 'waived' : 'pending';
+      if (launchMode) patch.coupon_code = couponCode;
 
       // assertComplete() above only confirmed the applicant ticked these boxes (using whatever
       // boolean/placeholder the client sent, via merged) — the actual values stored are always
@@ -283,7 +295,8 @@ export class ApplicationsService {
       : await this.applicationsRepository.insert({ ...patch, applicant_id: user.id });
 
     if (patch.status === 'submitted') {
-      const key = process.env.SITE_LAUNCHED === 'false' ? 'founding_application_submitted' : 'application_submitted';
+      const key =
+        launchMode || env().SITE_LAUNCHED === 'false' ? 'founding_application_submitted' : 'application_submitted';
       try {
         // Keyed per application: re-submitting the same one never queues twice, but a fresh
         // application after a rejection gets its own confirmation.
@@ -392,8 +405,13 @@ export class ApplicationsService {
   // instead of a hardcoded label that never reflects the coupon. Reuses the exact same
   // applyCoupon() logic the real submission path uses, so the two can never drift apart.
   previewCoupon(dto: CouponPreviewDto): CouponPreviewResponse {
-    const listPriceCents = MEMBERSHIP_PRICE_CENTS[dto.billingPeriod];
-    const couponResult = applyCoupon(dto.couponCode, listPriceCents);
+    const launchMode = env().GROWXQ_LAUNCH_MODE === 'true';
+    const couponCode = dto.couponCode?.trim().toUpperCase();
+    const listPriceCents = MEMBERSHIP_PRICE_CENTS[launchMode ? 'annual' : dto.billingPeriod];
+    const couponResult =
+      launchMode && couponCode !== FOUNDING_COUPON_CODE
+        ? { valid: false as const }
+        : applyCoupon(couponCode, listPriceCents);
     const discountAmountCents = couponResult.valid ? couponResult.discountAmountCents : 0;
     return {
       valid: couponResult.valid,
@@ -924,8 +942,12 @@ export class ApplicationsService {
     }
     if (educations.length < 1) missing.push('educations');
     if (servicePreferences.length < 1) missing.push('servicePreferences');
-    // Peer references aren't collected during the founding-cohort pre-launch.
-    missing.push(...incompleteEntryFields(row, { requirePeerReferences: env().SITE_LAUNCHED !== 'false' }));
+    const { GROWXQ_LAUNCH_MODE, SITE_LAUNCHED } = env();
+    missing.push(
+      ...incompleteEntryFields(row, {
+        requirePeerReferences: GROWXQ_LAUNCH_MODE !== 'true' && SITE_LAUNCHED !== 'false',
+      })
+    );
     if (!backgroundCheckConsentTicked) missing.push('backgroundCheckConsent must be true');
     if (!row.terms_version_agreed) missing.push('termsVersionAgreed');
     if (!row.privacy_version_agreed) missing.push('privacyVersionAgreed');

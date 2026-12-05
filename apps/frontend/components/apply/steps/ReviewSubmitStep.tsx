@@ -104,6 +104,7 @@ export function ReviewSubmitStep({
   onBack,
   onEditStep,
   suggestedCoupon = null,
+  launchMode = false,
   onSubmit,
 }: {
   form: WizardFormState;
@@ -119,6 +120,7 @@ export function ReviewSubmitStep({
    * set (pre-launch, or an invite link's code), a coupon must be applied before submitting.
    */
   suggestedCoupon?: string | null;
+  launchMode?: boolean;
   /** `couponCode` is the code that was actually applied, or '' for none. */
   onSubmit: (opts: { couponCode: string }) => void;
 }) {
@@ -158,6 +160,7 @@ export function ReviewSubmitStep({
   }
 
   useEffect(() => {
+    if (launchMode) return;
     let cancelled = false;
     previewCoupon({ billingPeriod: form.billingPeriod })
       .then((res) => {
@@ -169,25 +172,25 @@ export function ReviewSubmitStep({
     return () => {
       cancelled = true;
     };
-  }, [form.billingPeriod]);
+  }, [form.billingPeriod, launchMode]);
 
   // The discount depends on the plan's price, so a coupon applied to one plan is re-quoted for the
   // other when the applicant switches.
   const appliedCode = couponStatus === 'success' ? form.couponCode.trim() : '';
   useEffect(() => {
-    if (!appliedCode) return;
+    if (launchMode || !appliedCode) return;
     let cancelled = false;
     previewCoupon({ billingPeriod: form.billingPeriod, couponCode: appliedCode })
       .then((res) => {
         if (!cancelled && res.valid) setAppliedCoupon(res);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
     // Re-quote only when the plan changes, not when the code is applied.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.billingPeriod]);
+  }, [form.billingPeriod, launchMode]);
 
   async function handleApplyCoupon(codeToApply?: string) {
     const code = (codeToApply ?? form.couponCode).trim();
@@ -199,8 +202,10 @@ export function ReviewSubmitStep({
       if (res.valid && res.discountAmountCents > 0) {
         setAppliedCoupon(res);
         setCouponStatus('success');
-        setShowConfetti(true);
-        setTimeout(() => setShowConfetti(false), 2500);
+        if (!launchMode) {
+          setShowConfetti(true);
+          setTimeout(() => setShowConfetti(false), 2500);
+        }
       } else {
         setAppliedCoupon(null);
         setCouponStatus('invalid');
@@ -212,6 +217,7 @@ export function ReviewSubmitStep({
   }
 
   function handleCouponCodeChange(value: string) {
+    clearError('couponCode');
     update({ couponCode: value });
     // A previously applied/rejected code no longer describes what's now typed — back to idle
     // until they hit Apply again, rather than leaving a stale success/error showing.
@@ -223,7 +229,7 @@ export function ReviewSubmitStep({
 
   const displayedPrice = couponStatus === 'success' && appliedCoupon ? appliedCoupon : basePrice;
   const couponApplied = couponStatus === 'success';
-  const couponRequired = Boolean(suggestedCoupon);
+  const couponRequired = launchMode || Boolean(suggestedCoupon);
   // What the pop-up offers: the code they typed, else the one offered to them.
   const promptCode = form.couponCode.trim() || suggestedCoupon || '';
   const showSuggestion = Boolean(suggestedCoupon) && !couponApplied;
@@ -236,11 +242,12 @@ export function ReviewSubmitStep({
     if (!form.backgroundCheckConsent) {
       e.backgroundCheckConsent = 'You must consent to background verification to submit.';
     }
+    if (launchMode && !form.couponCode.trim()) e.couponCode = 'Enter your launch coupon code.';
     return e;
   }
 
   function handleSubmit() {
-    if (saving) return;
+    if (saving || couponStatus === 'applying') return;
     const fieldErrors = validate();
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
@@ -264,7 +271,11 @@ export function ReviewSubmitStep({
   return (
     <div>
       <h2 className="text-heading text-ink">Ready to submit.</h2>
-      <p className="mt-2 text-lede text-ink-3">Review your details, then choose your membership plan.</p>
+      <p className="mt-2 text-lede text-ink-3">
+        {launchMode
+          ? 'Review your details and apply your launch code.'
+          : 'Review your details, then choose your membership plan.'}
+      </p>
 
       <div className="mt-7 overflow-hidden rounded-2xl border border-line bg-bg-card divide-y divide-line">
         <SectionHeader title="Identity" onEdit={() => onEditStep(2)} />
@@ -354,74 +365,85 @@ export function ReviewSubmitStep({
       </div>
 
       <div className="mt-8 border-t border-line pt-6">
-        <span className="text-mono-label text-ink-3">MEMBERSHIP PLAN</span>
-        <p className="mt-1.5 text-sm text-ink-3">One plan, no tiers. Pay yearly and save {YEARLY_SAVING_PERCENT}%.</p>
+        {launchMode ? (
+          <>
+            <span className="text-mono-label text-ink-3">LAUNCH MEMBERSHIP</span>
+            <p className="mt-1.5 text-sm text-ink-3">Your first year is complimentary with a valid launch code.</p>
+          </>
+        ) : (
+          <>
+            <span className="text-mono-label text-ink-3">MEMBERSHIP PLAN</span>
+            <p className="mt-1.5 text-sm text-ink-3">
+              One plan, no tiers. Pay yearly and save {YEARLY_SAVING_PERCENT}%.
+            </p>
 
-        {/* Yearly is listed first and preselected — it's the better deal. The selected card shows the
+            {/* Yearly is listed first and preselected — it's the better deal. The selected card shows the
             price the API quotes (coupon included); the other shows the list price to compare. */}
-        <div role="radiogroup" aria-label="Billing period" className="mt-4 grid gap-3 sm:grid-cols-2">
-          {PLANS.map((plan) => {
-            const selected = form.billingPeriod === plan.period;
-            const unit = plan.period === 'annual' ? '/year' : '/month';
-            return (
-              <button
-                key={plan.period}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => update({ billingPeriod: plan.period })}
-                className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-colors ${
-                  selected
-                    ? couponStatus === 'success'
-                      ? 'border-ok bg-ok/[0.06]'
-                      : 'border-ink bg-bg-alt'
-                    : 'border-line bg-bg-card hover:border-line-2'
-                }`}
-              >
-                {selected && showConfetti && <ConfettiBurst />}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${
-                        selected ? 'border-ink' : 'border-line-2'
+            <div role="radiogroup" aria-label="Billing period" className="mt-4 grid gap-3 sm:grid-cols-2">
+              {PLANS.map((plan) => {
+                const selected = form.billingPeriod === plan.period;
+                const unit = plan.period === 'annual' ? '/year' : '/month';
+                return (
+                  <button
+                    key={plan.period}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => update({ billingPeriod: plan.period })}
+                    className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-colors ${selected
+                      ? couponStatus === 'success'
+                        ? 'border-ok bg-ok/[0.06]'
+                        : 'border-ink bg-bg-alt'
+                      : 'border-line bg-bg-card hover:border-line-2'
                       }`}
-                    >
-                      {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
-                    </span>
-                    <span className="text-mono-label text-ink-3">{plan.name}</span>
-                  </span>
-                  {plan.period === 'annual' && <Badge variant="brand">Save {YEARLY_SAVING_PERCENT}%</Badge>}
-                </div>
-                <div className="mt-2 text-title text-ink">
-                  {plan.perMonth}
-                  <span className="text-sm font-normal text-ink-3">/month</span>
-                </div>
-                <div className="mt-1 text-sm text-ink-3">
-                  {!selected || !displayedPrice ? (
-                    plan.billed
-                  ) : displayedPrice.discountAmountCents > 0 ? (
-                    <>
-                      <span className="mr-1.5 line-through">{formatCents(displayedPrice.listPriceCents)}</span>
-                      <span className="font-medium text-ink">
-                        {formatCents(displayedPrice.amountDueCents)}
-                        {unit}
+                  >
+                    {selected && showConfetti && <ConfettiBurst />}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${selected ? 'border-ink' : 'border-line-2'
+                            }`}
+                        >
+                          {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
+                        </span>
+                        <span className="text-mono-label text-ink-3">{plan.name}</span>
                       </span>
-                    </>
-                  ) : (
-                    plan.billed
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                      {plan.period === 'annual' && <Badge variant="brand">Save {YEARLY_SAVING_PERCENT}%</Badge>}
+                    </div>
+                    <div className="mt-2 text-title text-ink">
+                      {plan.perMonth}
+                      <span className="text-sm font-normal text-ink-3">/month</span>
+                    </div>
+                    <div className="mt-1 text-sm text-ink-3">
+                      {!selected || !displayedPrice ? (
+                        plan.billed
+                      ) : displayedPrice.discountAmountCents > 0 ? (
+                        <>
+                          <span className="mr-1.5 line-through">{formatCents(displayedPrice.listPriceCents)}</span>
+                          <span className="font-medium text-ink">
+                            {formatCents(displayedPrice.amountDueCents)}
+                            {unit}
+                          </span>
+                        </>
+                      ) : (
+                        plan.billed
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
         {couponStatus === 'success' && (
           <p className="relative mt-3 text-sm font-medium text-ok">
             🎉{' '}
-            {isFreeFromCoupon
-              ? "Congratulations — you've got your membership for free!"
-              : `Coupon applied — you saved ${formatCents(appliedCoupon!.discountAmountCents)}!`}
+            {launchMode
+              ? 'Launch code applied. Your first year is complimentary if approved.'
+              : isFreeFromCoupon
+                ? "Congratulations — you've got your membership for free!"
+                : `Coupon applied — you saved ${formatCents(appliedCoupon!.discountAmountCents)}!`}
           </p>
         )}
 
@@ -438,6 +460,7 @@ export function ReviewSubmitStep({
               id="couponCode"
               placeholder="Enter a code"
               value={form.couponCode}
+              disabled={couponStatus === 'applying'}
               onChange={(e) => handleCouponCodeChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -445,12 +468,11 @@ export function ReviewSubmitStep({
                   handleApplyCoupon();
                 }
               }}
-              aria-invalid={couponStatus === 'invalid' ? true : undefined}
-              className={`w-full min-w-0 flex-1 rounded-input border px-3.5 py-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-[3px] ${
-                couponStatus === 'invalid'
-                  ? 'border-error focus:border-error focus:ring-error/[0.08]'
-                  : 'border-line focus:border-ink focus:ring-ink/[0.08]'
-              }`}
+              aria-invalid={couponStatus === 'invalid' || Boolean(errors.couponCode) || undefined}
+              className={`w-full min-w-0 flex-1 rounded-input border px-3.5 py-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-[3px] ${couponStatus === 'invalid' || errors.couponCode
+                ? 'border-error focus:border-error focus:ring-error/[0.08]'
+                : 'border-line focus:border-ink focus:ring-ink/[0.08]'
+                }`}
             />
             <Button
               type="button"
@@ -461,10 +483,16 @@ export function ReviewSubmitStep({
               {couponStatus === 'applying' ? 'Applying…' : 'Apply'}
             </Button>
           </div>
-          {couponStatus === 'invalid' ? (
-            <span className="mt-1.5 block text-xs text-error">Invalid or expired coupon code.</span>
+          {errors.couponCode || couponStatus === 'invalid' ? (
+            <span className="mt-1.5 block text-xs text-error">
+              {errors.couponCode || 'Invalid or expired coupon code.'}
+            </span>
           ) : (
-            <p className="mt-1.5 text-xs text-ink-3">Apply a coupon code to your order.</p>
+            <p className="mt-1.5 text-xs text-ink-3">
+              {launchMode
+                ? 'Apply LAUNCH100 coupen code in order to get the full benefits for first year.'
+                : 'Apply a coupon code to your order.'}
+            </p>
           )}
 
           {showSuggestion && (
@@ -497,9 +525,8 @@ export function ReviewSubmitStep({
         <div className="mt-4 flex flex-col gap-3">
           <div>
             <label
-              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${
-                errors.consentTerms ? 'border-error' : 'border-line-2'
-              }`}
+              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${errors.consentTerms ? 'border-error' : 'border-line-2'
+                }`}
             >
               <input
                 id="consentTerms"
@@ -529,9 +556,8 @@ export function ReviewSubmitStep({
           </div>
           <div>
             <label
-              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${
-                errors.consentPrivacy ? 'border-error' : 'border-line-2'
-              }`}
+              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${errors.consentPrivacy ? 'border-error' : 'border-line-2'
+                }`}
             >
               <input
                 id="consentPrivacy"
@@ -561,9 +587,8 @@ export function ReviewSubmitStep({
           </div>
           <div>
             <label
-              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${
-                errors.backgroundCheckConsent ? 'border-error' : 'border-line-2'
-              }`}
+              className={`flex items-start gap-3 rounded-input border bg-bg-alt px-3.5 py-3 text-sm ${errors.backgroundCheckConsent ? 'border-error' : 'border-line-2'
+                }`}
             >
               <input
                 id="backgroundCheckConsent"
@@ -638,10 +663,10 @@ export function ReviewSubmitStep({
             {couponStatus === 'invalid' && (
               <p className="mt-2 text-xs text-error">
                 That code is invalid or expired.
-                {couponRequired && suggestedCoupon !== promptCode ? ` Try ${suggestedCoupon} instead.` : ''}
+                {suggestedCoupon && suggestedCoupon !== promptCode ? ` Try ${suggestedCoupon} instead.` : ''}
               </p>
             )}
-            {couponRequired && suggestedCoupon !== promptCode && couponStatus === 'invalid' && (
+            {suggestedCoupon && suggestedCoupon !== promptCode && couponStatus === 'invalid' && (
               <div className="mt-3">
                 <Button type="button" size="sm" variant="secondary" onClick={() => handleApplyCoupon(suggestedCoupon!)}>
                   Apply {suggestedCoupon}
@@ -662,7 +687,7 @@ export function ReviewSubmitStep({
         onBack={onBack}
         onNext={handleSubmit}
         nextLabel={saving ? 'Submitting…' : 'Submit application'}
-        nextDisabled={saving}
+        nextDisabled={saving || couponStatus === 'applying'}
       />
     </div>
   );

@@ -40,16 +40,17 @@ const PRELAUNCH_RECEIVED = {
   description: 'Everything you shared is safely with us. We’ll be in touch personally, soon.',
 };
 
-// The applicant's status page (/apply/submitted). `prelaunch` is !isSiteLaunched() — the
-// founding-cohort framing until the site goes public.
+// The applicant's status page (/apply/submitted) keeps founding-cohort framing during the teaser.
 export function SubmittedView({
   status,
   firstName,
   prelaunch,
+  launchMode = false,
 }: {
   status: ApplicationStatus;
   firstName: string | null;
   prelaunch: boolean;
+  launchMode?: boolean;
 }) {
   const isRejected = status === 'rejected';
   // Founding-cohort framing for anything still pending; approved/rejected keep their own copy.
@@ -134,7 +135,9 @@ export function SubmittedView({
             ) : (
               <div className="grid grid-cols-3 gap-4 max-[720px]:grid-cols-1">
                 <NextStepCard num="01 · REVIEW" title="Credentials check">
-                  Our committee verifies your qualifications and peer references.
+                  {launchMode
+                    ? 'Our committee verifies your qualifications and reviews any references you provided.'
+                    : 'Our committee verifies your qualifications and peer references.'}
                 </NextStepCard>
                 <NextStepCard num="02 · DECISION" title="Email notification">
                   You&apos;ll receive an email once the review is complete with next steps.

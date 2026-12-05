@@ -4,9 +4,11 @@ interface CouponDefinition {
   value?: number;
 }
 
+export const FOUNDING_COUPON_CODE = 'LAUNCH100';
+
 // Coupon codes and their discounts.
 const COUPONS: Record<string, CouponDefinition> = {
-  LAUNCH100: { discountType: 'full_waiver' },
+  [FOUNDING_COUPON_CODE]: { discountType: 'full_waiver' },
 };
 
 export type CouponResult = { valid: true; discountAmountCents: number } | { valid: false };

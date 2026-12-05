@@ -104,7 +104,6 @@ export function BackgroundStep({
 
       <EducationFields form={form} update={update} errors={errors} clearErrors={clearErrors} />
 
-      {/* Optional during the founding-cohort pre-launch (SITE_LAUNCHED=false). */}
       <div className="mt-8 flex items-baseline justify-between border-t border-line pt-6">
         <span className="text-mono-label text-ink-3">PEER REFERENCES</span>
         <span className="text-xs text-ink-3">
@@ -114,7 +113,7 @@ export function BackgroundStep({
       <p className="mt-1.5 text-sm text-ink-3">
         {referencesRequired
           ? 'Two professional peers we can contact to verify your background.'
-          : 'Professional peers we can contact to verify your background. We’ve added one to start you off — edit or clear it as you like.'}
+          : 'You can add professional peers we can contact to verify your background, or leave both references blank.'}
       </p>
 
       <div className="mt-4 flex flex-col gap-4">

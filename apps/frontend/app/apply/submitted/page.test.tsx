@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ user: vi.fn(), application: vi.fn(), launched: vi.fn() }));
 vi.mock('@/lib/auth/session-claims', () => ({ getSessionUser: mocks.user }));
 vi.mock('@/lib/api/server', () => ({ getMyApplicationServer: mocks.application }));
-vi.mock('@/lib/env', () => ({ isSiteLaunched: mocks.launched }));
+vi.mock('@/lib/env', () => ({ isSiteLaunched: mocks.launched, isGrowXqLaunchMode: () => false }));
 vi.mock('@/components/apply/SubmittedView', () => ({ SubmittedView: () => null }));
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
