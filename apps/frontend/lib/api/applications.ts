@@ -79,8 +79,8 @@ export function replaceApplicationPhoto(id: string, file: File): Promise<Applica
 export function reviewApplication(
   id: string,
   payload: AdminApplicationReviewRequest
-): Promise<{ status: 'approved' | 'rejected' }> {
-  return apiFetch<{ status: 'approved' | 'rejected' }>(`/admin/applications/${id}`, {
+): Promise<{ status: AdminApplicationReviewRequest['status'] }> {
+  return apiFetch<{ status: AdminApplicationReviewRequest['status'] }>(`/admin/applications/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   });

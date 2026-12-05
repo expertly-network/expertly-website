@@ -37,7 +37,7 @@ export default async function ApplyPage(props: { searchParams: Promise<{ coupon?
   ) {
     redirect('/apply/submitted');
   }
-  const draft = existing?.status === 'draft' ? existing : null;
+  const editable = existing?.status === 'draft' || existing?.status === 'sent_back' ? existing : null;
   // Legacy deployments offer the cookie's code, or the pre-launch default. In launch mode only
   // the explicit invitation URL prefills a fresh application.
   const suggestedCoupon = launchMode
@@ -48,7 +48,7 @@ export default async function ApplyPage(props: { searchParams: Promise<{ coupon?
   return (
     <main className="relative min-h-screen">
       <ApplicationWizard
-        initialApplication={draft}
+        initialApplication={editable}
         accountEmail={profile.email}
         categories={categories}
         suggestedCoupon={suggestedCoupon}

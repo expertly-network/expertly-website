@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
-import type { ApplicationStatus } from '@shared/membership-application';
+import { ReviewCommentsDrawer } from '@/components/apply/ReviewCommentsDrawer';
+import type { ApplicationReviewCommentDto, ApplicationStatus } from '@shared/membership-application';
 
 const STATUS_COPY: Record<string, { badge: string; title: string; description: string }> = {
   submitted: {
@@ -17,6 +18,11 @@ const STATUS_COPY: Record<string, { badge: string; title: string; description: s
     badge: 'Approved',
     title: 'Application approved',
     description: 'Your membership is being set up — check back shortly.',
+  },
+  sent_back: {
+    badge: 'Sent Back',
+    title: 'Changes requested',
+    description: 'Review the comments, update your application, and submit it again for review.',
   },
   rejected: {
     badge: 'Not approved',
@@ -46,15 +52,18 @@ export function SubmittedView({
   firstName,
   prelaunch,
   launchMode = false,
+  reviewComments = [],
 }: {
   status: ApplicationStatus;
   firstName: string | null;
   prelaunch: boolean;
   launchMode?: boolean;
+  reviewComments?: ApplicationReviewCommentDto[];
 }) {
   const isRejected = status === 'rejected';
   // Founding-cohort framing for anything still pending; approved/rejected keep their own copy.
-  const prelaunchPending = prelaunch && !isRejected && status !== 'approved';
+  const isSentBack = status === 'sent_back';
+  const prelaunchPending = prelaunch && !isRejected && !isSentBack && status !== 'approved';
   const copy =
     status === 'approved' && prelaunch
       ? PRELAUNCH_APPROVED
@@ -65,7 +74,10 @@ export function SubmittedView({
   return (
     <main className="min-h-screen bg-bg">
       <div className="mx-auto max-w-[820px] px-6 py-10 max-[640px]:px-5">
-        <Logo variant="auth" className="mb-10" />
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-3">
+          <Logo variant="auth" />
+          {isSentBack && <ReviewCommentsDrawer comments={reviewComments} />}
+        </div>
 
         <div className="flex items-center gap-4 rounded-2xl border border-line bg-bg-card p-6">
           <div
@@ -84,7 +96,13 @@ export function SubmittedView({
           </div>
         </div>
 
-        {prelaunchPending ? (
+        {isSentBack ? (
+          <div className="mt-8 rounded-2xl border border-line bg-bg-card p-6">
+            <Link href="/apply" className="font-medium text-accent underline">
+              Review and update application
+            </Link>
+          </div>
+        ) : prelaunchPending ? (
           <>
             <div className="mt-8 rounded-2xl border border-line bg-bg-card px-8 py-10 text-center max-[640px]:px-5">
               <span className="text-3xl">🎉</span>

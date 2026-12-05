@@ -28,7 +28,7 @@ export function IdentityStep({
   update: (patch: Partial<WizardFormState>) => void;
   saving?: boolean;
   saveError?: string | null;
-  onBack: () => void;
+  onBack?: () => void;
   onNext: () => void;
 }) {
   const [uploading, setUploading] = useState(false);
@@ -226,6 +226,7 @@ export function IdentityStep({
 
       <StepActions
         onBack={onBack}
+        backHidden={!onBack}
         onNext={handleNext}
         nextLabel={saving ? 'Saving…' : uploading ? 'Uploading photo…' : 'Next: Background'}
         nextDisabled={saving || uploading}

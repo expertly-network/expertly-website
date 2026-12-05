@@ -106,6 +106,7 @@ export function ReviewSubmitStep({
   suggestedCoupon = null,
   launchMode = false,
   onSubmit,
+  isResubmission = false,
 }: {
   form: WizardFormState;
   update: (patch: Partial<WizardFormState>) => void;
@@ -121,9 +122,11 @@ export function ReviewSubmitStep({
    */
   suggestedCoupon?: string | null;
   launchMode?: boolean;
+  isResubmission?: boolean;
   /** `couponCode` is the code that was actually applied, or '' for none. */
   onSubmit: (opts: { couponCode: string }) => void;
 }) {
+  const submitLabel = isResubmission ? 'Resubmit application' : 'Submit application';
   const [consentTerms, setConsentTerms] = useState(false);
   const [consentPrivacy, setConsentPrivacy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -276,6 +279,9 @@ export function ReviewSubmitStep({
           ? 'Review your details and apply your launch code.'
           : 'Review your details, then choose your membership plan.'}
       </p>
+      {isResubmission && (
+        <p className="mt-2 text-sm text-ink-3">Click on the Next button on each stage in order to save.</p>
+      )}
 
       <div className="mt-7 overflow-hidden rounded-2xl border border-line bg-bg-card divide-y divide-line">
         <SectionHeader title="Identity" onEdit={() => onEditStep(2)} />
@@ -644,7 +650,7 @@ export function ReviewSubmitStep({
             </p>
             <div className="mt-6 flex justify-end max-sm:flex-col">
               <Button type="button" onClick={submitWithAppliedCoupon} disabled={saving}>
-                {saving ? 'Submitting…' : 'Submit application'}
+                {saving ? 'Submitting…' : submitLabel}
               </Button>
             </div>
           </>
@@ -692,7 +698,7 @@ export function ReviewSubmitStep({
       <StepActions
         onBack={onBack}
         onNext={handleSubmit}
-        nextLabel={saving ? 'Submitting…' : 'Submit application'}
+        nextLabel={saving ? 'Submitting…' : submitLabel}
         nextDisabled={saving || couponStatus === 'applying'}
       />
     </div>

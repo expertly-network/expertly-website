@@ -27,7 +27,7 @@ export function BackgroundStep({
   saving?: boolean;
   saveError?: string | null;
   onBack: () => void;
-  onNext: () => void;
+  onNext: (overrides: Pick<WizardFormState, 'workExperiences'>) => void;
   /** False during the founding-cohort pre-launch: references are optional (a card is still checked
    * once anything is typed into it). */
   referencesRequired?: boolean;
@@ -84,8 +84,7 @@ export function BackgroundStep({
     const cleaned = workExperiences.map((w, i) =>
       pastCompanyRoles.has(i) ? { ...w, firmSize: undefined, companyUrl: undefined } : w
     );
-    update({ workExperiences: sortWorkHistoryNewestFirst(cleaned) });
-    onNext();
+    onNext({ workExperiences: sortWorkHistoryNewestFirst(cleaned) });
   }
 
   function updateReference(index: number, patch: Partial<WizardFormState['peerReferences'][number]>) {

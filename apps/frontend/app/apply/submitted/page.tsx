@@ -30,6 +30,7 @@ export default async function ApplicationSubmittedPage() {
   return (
     <SubmittedView
       status={application.status}
+      reviewComments={application.reviewComments}
       firstName={application.firstName}
       prelaunch={prelaunch}
       launchMode={launchMode}

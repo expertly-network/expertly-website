@@ -1499,6 +1499,8 @@ export type Database = {
           rate_min_cents: number | null;
           region: Database['public']['Enums']['application_region'] | null;
           rejection_reason: string | null;
+          send_back_comments: string | null;
+          review_comments: Json;
           reviewed_at: string | null;
           reviewed_by: string | null;
           selected_tier: Database['public']['Enums']['membership_tier'] | null;
@@ -1543,6 +1545,8 @@ export type Database = {
           rate_min_cents?: number | null;
           region?: Database['public']['Enums']['application_region'] | null;
           rejection_reason?: string | null;
+          send_back_comments?: string | null;
+          review_comments?: Json;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           selected_tier?: Database['public']['Enums']['membership_tier'] | null;
@@ -1586,6 +1590,8 @@ export type Database = {
           rate_min_cents?: number | null;
           region?: Database['public']['Enums']['application_region'] | null;
           rejection_reason?: string | null;
+          send_back_comments?: string | null;
+          review_comments?: Json;
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           selected_tier?: Database['public']['Enums']['membership_tier'] | null;
@@ -2432,7 +2438,7 @@ export type Database = {
         | 'north_america'
         | 'south_asia'
         | 'africa';
-      application_status: 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected';
+      application_status: 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected' | 'sent_back';
       article_status: 'draft' | 'published' | 'pending_review' | 'rejected';
       auth_provider: 'email' | 'linkedin_oidc' | 'google';
       billing_period: 'monthly' | 'annual';
@@ -2597,7 +2603,7 @@ export const Constants = {
         'south_asia',
         'africa',
       ],
-      application_status: ['draft', 'submitted', 'under_review', 'approved', 'rejected'],
+      application_status: ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'sent_back'],
       article_status: ['draft', 'published', 'pending_review', 'rejected'],
       auth_provider: ['email', 'linkedin_oidc', 'google'],
       billing_period: ['monthly', 'annual'],
