@@ -5,7 +5,9 @@ import { LinkedInImportProvider } from './linkedin-import/linkedin-import.provid
 import { ConsentPoliciesService } from '../consent-policies/consent-policies.service';
 import { EmailService } from '../email/email.service';
 import type { AuthenticatedUser } from '../auth/types/auth.types';
-vi.mock('../config/env', () => ({ env: () => ({ SITE_LAUNCHED: process.env.SITE_LAUNCHED }) }));
+vi.mock('../config/env', () => ({
+  env: () => ({ SITE_LAUNCHED: process.env.SITE_LAUNCHED, GROWXQ_LAUNCH_MODE: process.env.GROWXQ_LAUNCH_MODE }),
+}));
 afterEach(() => vi.unstubAllEnvs());
 const user = {
   id: 'profile-1',
@@ -144,6 +146,44 @@ describe('application submission emails', () => {
       'save failed'
     );
     expect(email.enqueueAutomation).not.toHaveBeenCalled();
+  });
+});
+
+describe('GrowXQ launch submissions', () => {
+  const submission = { status: 'submitted', backgroundCheckConsent: true } as const;
+
+  it.each([undefined, '', 'INVALID'])('rejects the submission without a valid launch code (%s)', async (couponCode) => {
+    vi.stubEnv('GROWXQ_LAUNCH_MODE', 'true');
+    const { service, repo } = setup();
+    await expect(service.saveOrSubmit(user, { ...submission, couponCode })).rejects.toMatchObject({
+      response: { code: couponCode ? 'COUPON_INVALID' : 'COUPON_REQUIRED' },
+    });
+    expect(repo.updateById).not.toHaveBeenCalled();
+  });
+
+  it('waives the first year, accepts empty references and queues the GrowXQ founding confirmation', async () => {
+    vi.stubEnv('GROWXQ_LAUNCH_MODE', 'true');
+    vi.stubEnv('SITE_LAUNCHED', 'true');
+    const { service, email, repo } = setup();
+    const result = await service.saveOrSubmit(user, {
+      ...submission,
+      couponCode: ' launch100 ',
+      billingPeriod: 'monthly',
+      peerReferences: [],
+    });
+    expect(result).toMatchObject({
+      status: 'submitted',
+      billingPeriod: 'annual',
+      amountDueCents: 0,
+      paymentStatus: 'waived',
+      couponCode: 'LAUNCH100',
+    });
+    expect(repo.promoteToMember).not.toHaveBeenCalled();
+    expect(email.enqueueAutomation).toHaveBeenCalledWith(
+      'founding_application_submitted',
+      { profileId: user.id, workEmail: 'jane@work.example' },
+      { idempotencyKey: 'founding_application_submitted:application-1' }
+    );
   });
 });
 

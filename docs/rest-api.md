@@ -210,6 +210,10 @@ the coupon-preview limit; the wizard saves once per step change).
   not just a generic rejection. On success: computes `selectedTier`, `listPriceCents`,
   `discountAmountCents`, `amountDueCents`, `paymentStatus` exactly as the old endpoint did (see
   below), and transitions the row to `submitted`.
+- With `GROWXQ_LAUNCH_MODE=true`, submission requires `LAUNCH100` (case-insensitive).
+  Missing code returns `400 COUPON_REQUIRED`, and an invalid code returns `400 COUPON_INVALID`.
+  The API records the annual plan, zero amount due and `paymentStatus: 'waived'`. Admin approval
+  still activates the membership. This applies to new submissions, including resumed drafts.
 - Omitted/`'draft'` `status` → just saves progress, stays `draft`. **Drafts may hold half-filled
   entries** (2026-11-01): `workExperiences[]` `title`/`company`, `educations[]`
   `institution`/`degree` and `peerReferences[]` `name`/`relationship`/`email` accept `""` — the
@@ -228,8 +232,8 @@ wizard step to resume on, pure UX convenience, not validated).
 - `billingPeriod` — `'annual' | 'monthly'`. Monthly was removed 2026-08-31 and brought back
   2026-12-02: members pay yearly ($588, shown as $49/month — the better deal, preselected in the
   wizard) or monthly ($69/month).
-- `peerReferences` — not required at all while the backend's `SITE_LAUNCHED=false` (founding-cohort
-  pre-launch; the wizard hides the section). Otherwise up to 2 entries while a draft, exactly 2 required to submit; each is
+- `peerReferences` — optional with `SITE_LAUNCHED=false` or `GROWXQ_LAUNCH_MODE=true`.
+  Otherwise up to 2 entries while a draft, exactly 2 required to submit; each is
   `{ name, relationship, email, phone? }` (blanks allowed in a draft, all three required to submit).
 - `phone` — optional while a draft, required to submit (6–15 digits, any spacing/punctuation).
 - `workEmail` (added 2026-11-08) — optional while a draft, **required to submit** (email, ≤ 254). It is
@@ -377,6 +381,7 @@ period ($588 a year, or $69 a month), coupon applied to that amount
 amountDueCents }`. `valid: false` (with `discountAmountCents: 0`) when a non-empty `couponCode`
 doesn't match a known code — not an error response, so the frontend can render "invalid code"
 inline without a failed request.
+With `GROWXQ_LAUNCH_MODE=true`, the quote uses annual pricing and only `LAUNCH100` is valid.
 
 ### 🔒 `POST /v1/applications/me/uploads`
 
@@ -2088,8 +2093,9 @@ is queued.
 `application_submitted` → `application-received` (initially disabled), `renewal_due_soon` →
 `renewal-due-soon` (initially disabled), `application_approved` → `application-approved` (initially
 disabled), `application_rejected` → `application-rejected` (initially disabled). A successful
-application submission chooses the founding automation when `SITE_LAUNCHED=false`, otherwise the
-regular one; enqueue failures are logged without failing the saved submission. `PATCH
+application submission chooses the founding automation when `SITE_LAUNCHED=false` or
+`GROWXQ_LAUNCH_MODE=true`, otherwise the regular one. Enqueue failures are logged without failing
+the saved submission. `PATCH
 /admin/applications/:id` (see "Membership applications — admin") enqueues `application_approved`
 or `application_rejected` the same way — best-effort, after the decision is committed, never
 failing the review itself. Renewal reminders go to active members with a null/non-paid payment override,

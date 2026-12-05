@@ -23,6 +23,7 @@ export function isOpenBeforeLaunch(pathname: string): boolean {
 // cookie so it survives the sign-up / login / OAuth hops. The wizard never applies it on its own:
 // the review step offers it with an Apply button, and asks again if the applicant submits without.
 export const FOUNDING_COUPON_CODE = 'LAUNCH100';
+export const FOUNDING_APPLICATION_PATH = `/apply?coupon=${FOUNDING_COUPON_CODE}`;
 export const COUPON_COOKIE = 'growxq_coupon';
 export const COUPON_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 

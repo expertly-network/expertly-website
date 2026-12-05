@@ -2,6 +2,7 @@ import { MembershipTierSection } from '@/components/membership/MembershipTierSec
 import type { ReactNode } from 'react';
 import { getSessionUser } from '@/lib/auth/session-claims';
 import { canApplyForMembership } from '@/lib/auth/roles';
+import { isGrowXqLaunchMode } from '@/lib/env';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button, Eyebrow } from '@/components/ui';
 import {
@@ -267,6 +268,7 @@ function SoonBadge() {
 export default async function MembershipPage() {
   const user = await getSessionUser();
   const showApply = canApplyForMembership(user);
+  const launchMode = isGrowXqLaunchMode();
 
   return (
     <div>
@@ -318,8 +320,12 @@ export default async function MembershipPage() {
             </ul>
             <div className="flex items-center justify-between gap-4 bg-ink px-6 py-5">
               <div>
-                <div className="text-title font-semibold text-bg">{FROM_PRICE_LABEL}</div>
-                <div className="mt-0.5 text-caption text-white/50">Billed yearly · No commission ever</div>
+                <div className="text-title font-semibold text-bg">
+                  {launchMode ? 'First year complimentary' : FROM_PRICE_LABEL}
+                </div>
+                <div className="mt-0.5 text-caption text-white/50">
+                  {launchMode ? 'With a valid launch code' : 'Billed yearly · No commission ever'}
+                </div>
               </div>
               {showApply && (
                 <Button href="/apply" variant="ghost-dark" size="sm" className="!border-0 !px-2 text-bg-card">
@@ -428,9 +434,14 @@ export default async function MembershipPage() {
           <div className="relative rounded-card border border-accent/40 bg-white/[0.04] p-8 shadow-[0_0_60px_-20px_var(--accent)] max-[640px]:p-6">
             <span className="absolute -top-3 left-6 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-bg">
               <span className="h-1.5 w-1.5 rounded-full bg-bg" />
-              Best value · one client pays it off
+              {launchMode ? 'Launch offer' : 'Best value · one client pays it off'}
             </span>
             <div className="text-mono-label text-white/50">GrowXQ Membership · All Professionals</div>
+            {launchMode && (
+              <p className="mt-3 text-sm text-white/75">
+                Your first year is complimentary with a valid launch code. Standard pricing is shown below.
+              </p>
+            )}
             {/* Yearly leads (the better deal); monthly is the smaller line underneath. */}
             <div className="mt-4 flex flex-wrap items-baseline gap-x-1.5 gap-y-2">
               <span className="text-[44px] font-semibold leading-none tracking-[-0.03em] text-bg-card">

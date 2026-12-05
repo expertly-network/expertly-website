@@ -144,3 +144,33 @@ describe('pre-launch gate (SITE_LAUNCHED=false)', () => {
     }
   });
 });
+
+describe('GrowXQ public launch', () => {
+  beforeEach(() => {
+    vi.stubEnv('SITE_LAUNCHED', 'false');
+    vi.stubEnv('GROWXQ_LAUNCH_MODE', 'true');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const go = (path: string) => middleware(new NextRequest(`https://growxq.test${path}`));
+
+  it.each(['/', '/invitation', '/library', '/members'])('opens %s to the public', async (path) => {
+    const response = await go(path);
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+  });
+
+  it('keeps the invitation code through login without storing it for later visits', async () => {
+    const response = await go('/apply?coupon=LAUNCH100');
+    const destination = new URL(response.headers.get('location')!);
+    expect(destination.pathname).toBe('/login');
+    expect(destination.searchParams.get('returnTo')).toBe('/apply?coupon=LAUNCH100');
+    expect(response.cookies.get('growxq_coupon')).toBeUndefined();
+  });
+
+  it.each(['/forgot-password', '/reset-password'])('keeps user password recovery open at %s', async (path) => {
+    const response = await go(path);
+    expect(response.headers.get('location')).toBeNull();
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull();
+  });
+});

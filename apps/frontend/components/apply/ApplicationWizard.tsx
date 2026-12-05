@@ -14,7 +14,7 @@ import { INITIAL_WIZARD_STATE, fromDto, toUpdateRequest, type WizardFormState } 
 import { importLinkedInPhoto, saveApplication } from '@/lib/api/applications';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { validationFieldsMessage } from '@/lib/apply/save-errors';
-import { FOUNDING_DEFAULT_REFERENCE } from '@/lib/launch';
+import { FOUNDING_COUPON_CODE, FOUNDING_DEFAULT_REFERENCE } from '@/lib/launch';
 import { ApiError } from '@/lib/api/client';
 import { hasLinkedInIdentity } from '@/lib/auth/linkedin';
 import type { CategoryDto } from '@shared/category';
@@ -37,7 +37,8 @@ const SAVE_ERROR_COPY = {
 function initialForm(
   application: ApplicationDto | null,
   accountEmail: string,
-  referencesRequired: boolean
+  prefillFounder: boolean,
+  foundingInvite: boolean
 ): WizardFormState {
   const form: WizardFormState = {
     ...INITIAL_WIZARD_STATE,
@@ -45,13 +46,14 @@ function initialForm(
     importedFields: new Set<string>(),
   };
   if (!form.contactEmail && accountEmail) form.contactEmail = accountEmail;
+  if (foundingInvite && !form.couponCode) form.couponCode = FOUNDING_COUPON_CODE;
   // Pre-launch, Reference 1 starts as the founder (optional, editable) until the applicant has
   // been past the references (step 3). Not only for a brand-new application: connecting LinkedIn on
   // step 1 (and the photo import on mount) creates the draft and reloads /apply, so nearly every
   // applicant arrives at step 3 with a draft that has no references yet. Once they've moved on
   // from step 3, whatever they saved there — including clearing it — is kept.
   const beforeReferences = !application || (application.peerReferences.length === 0 && application.currentStep < 4);
-  if (!referencesRequired && beforeReferences) {
+  if (prefillFounder && beforeReferences) {
     form.peerReferences = [{ ...FOUNDING_DEFAULT_REFERENCE }, form.peerReferences[1]];
   }
   return form;
@@ -67,6 +69,8 @@ export function ApplicationWizard({
   categories,
   suggestedCoupon = null,
   referencesRequired = true,
+  launchMode = false,
+  foundingInvite = false,
   previewMode = false,
 }: {
   initialApplication: ApplicationDto | null;
@@ -74,15 +78,17 @@ export function ApplicationWizard({
   categories: CategoryDto[];
   /** A code to offer at review (an invite link's, or the founding one) — offered, never auto-applied. */
   suggestedCoupon?: string | null;
-  /** False during the founding-cohort pre-launch (SITE_LAUNCHED=false): references are optional. */
+  /** Whether both peer references must be supplied. */
   referencesRequired?: boolean;
+  launchMode?: boolean;
+  foundingInvite?: boolean;
   /** Local design preview only; disables all persistence and external imports. */
   previewMode?: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(initialApplication?.currentStep || 1);
   const [form, setForm] = useState<WizardFormState>(() =>
-    initialForm(initialApplication, accountEmail, referencesRequired)
+    initialForm(initialApplication, accountEmail, launchMode ? foundingInvite : !referencesRequired, foundingInvite)
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -325,6 +331,7 @@ export function ApplicationWizard({
                   onBack={() => goBack(4)}
                   onEditStep={goBack}
                   suggestedCoupon={suggestedCoupon}
+                  launchMode={launchMode}
                   onSubmit={handleSubmit}
                 />
               )}

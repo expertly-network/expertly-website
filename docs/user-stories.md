@@ -118,6 +118,10 @@ of fields.
       everyone but admins; invitees are sent the founding-cohort page at `/invitation`, whose share
       preview points there. Consent copy reads "User & Member Policy" (combined document; the
       `user-agreement` slug and current PDF stay until the merged PDF is uploaded)
+- [x] GrowXQ public launch (`GROWXQ_LAUNCH_MODE=true`): open the full site with the usual User and
+      Member sign-in options. The founding invitation's claim link prefills `LAUNCH100` and the founder reference.
+      Direct applications start without a coupon or prefilled reference. Both paths accept optional
+      references, require the launch code for submission, waive the first year and keep admin review.
 - [x] Experience under 5 years shows a non-blocking warning on the Background step — membership
       is 5+ years (5–12 Budding Professional, 12+ Seasoned; computed, adjustable at approval)
 - [x] Overall years of experience is pre-filled from the roles (earliest start → today, whole

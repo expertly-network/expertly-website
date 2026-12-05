@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { safeReturnTo } from '@/lib/auth/return-to';
-import { resolveSiteUrl } from '@/lib/env';
+import { isGrowXqLaunchMode, resolveSiteUrl } from '@/lib/env';
 
 // PKCE code-exchange endpoint for the OAuth flow — exchanges the provider's `?code=` for a
 // session and sets the session cookies.
@@ -10,6 +10,7 @@ export async function GET(request: Request) {
   const code = searchParams.get('code');
   const returnTo = safeReturnTo(searchParams.get('returnTo'));
   const intent = searchParams.get('intent');
+  const launchMode = isGrowXqLaunchMode();
 
   // One of the configured public origins (NEXT_PUBLIC_SITE_URL) — the one this request arrived on,
   // so the session cookies just set on that host stay with the user. The Host / X-Forwarded-Host
@@ -32,7 +33,9 @@ export async function GET(request: Request) {
         const { data: profile } = user
           ? await supabase.from('profiles').select('role').eq('id', user.id).single()
           : { data: null };
-        destination = profile?.role === 'member' ? returnTo : '/apply';
+        const applicationReturn =
+          launchMode && (returnTo === '/apply' || returnTo.startsWith('/apply?') || returnTo === '/apply/submitted');
+        destination = profile?.role === 'member' || applicationReturn ? returnTo : '/apply';
       } else {
         destination = returnTo;
       }
@@ -42,5 +45,6 @@ export async function GET(request: Request) {
   }
 
   const failureMode = intent === 'member' ? '&mode=member' : '';
-  return NextResponse.redirect(`${origin}/login?error=oauth_failed${failureMode}`);
+  const retryReturn = launchMode ? `&returnTo=${encodeURIComponent(returnTo)}` : '';
+  return NextResponse.redirect(`${origin}/login?error=oauth_failed${failureMode}${retryReturn}`);
 }

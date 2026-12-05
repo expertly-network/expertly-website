@@ -4,18 +4,20 @@ import { safeReturnTo } from '@/lib/auth/return-to';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { InviteOnlyAuthCard } from '@/components/auth/InviteOnlyAuthCard';
-import { isSiteLaunched } from '@/lib/env';
+import { isGrowXqLaunchMode, isSiteLaunched } from '@/lib/env';
+import { FOUNDING_APPLICATION_PATH } from '@/lib/launch';
 import type { AuthMode } from '@/components/auth/AuthTabs';
 
 export default async function LoginPage(props: { searchParams: Promise<{ mode?: string; returnTo?: string }> }) {
   const searchParams = await props.searchParams;
   const returnTo = safeReturnTo(searchParams.returnTo);
+  const launchMode = isGrowXqLaunchMode();
   const profile = await getSessionUser();
   if (profile) {
     redirect(returnTo);
   }
 
-  if (!isSiteLaunched()) {
+  if (!launchMode && !isSiteLaunched()) {
     return (
       <AuthLayout>
         <InviteOnlyAuthCard returnTo={returnTo} emailSignIn={searchParams.mode === 'email'} />
@@ -27,7 +29,11 @@ export default async function LoginPage(props: { searchParams: Promise<{ mode?: 
 
   return (
     <AuthLayout>
-      <AuthCard initialMode={initialMode} returnTo={returnTo} />
+      <AuthCard
+        initialMode={initialMode}
+        returnTo={returnTo}
+        memberOnly={launchMode && returnTo === FOUNDING_APPLICATION_PATH}
+      />
     </AuthLayout>
   );
 }

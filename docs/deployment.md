@@ -404,6 +404,27 @@ moved by hand. Until it is, the live facts elsewhere in this file (Coolify app n
    message) — make sure it receives mail.
 
 
+## GrowXQ public launch
+
+Set `GROWXQ_LAUNCH_MODE=true` on the **GrowXQ frontend and API** and restart both after deploying
+the same release. Leave it unset on the dev deployment. The flag opens the full public site and
+keeps `/invitation` available even if `SITE_LAUNCHED=false` is still configured. The invitation
+link uses the Member sign-in flow and carries the prefilled launch code through LinkedIn.
+A new application started at `/apply` asks the applicant to enter the code. Either way, the API requires `LAUNCH100`,
+records a complimentary first year, accepts optional references and keeps the normal admin review.
+
+- Point the frontend, API and email worker at GrowXQ's Supabase project. Configure the frontend
+  with `NEXT_PUBLIC_SITE_URL=https://growxq.com` and the GrowXQ API URL.
+- In GrowXQ's Supabase Authentication settings, enable Email and LinkedIn (OIDC) and allow
+  `https://growxq.com/auth/callback`. Keep email confirmation enabled. The User tab offers
+  email/password and LinkedIn, and the Member tab offers LinkedIn. Keep manual identity linking
+  enabled so an email user can connect LinkedIn before submitting a membership application.
+- Configure the API and email worker with `SITE_URL=https://growxq.com`, a verified GrowXQ sender
+  and `EMAIL_REPLY_TO=ask@growxq.com`. Publish the GrowXQ `founding-seat-held`,
+  `application-approved` and `application-rejected` templates in Resend. Keep the founding receipt
+  enabled and enable both decision automations on GrowXQ. Both application entry points use the
+  founding receipt during this launch since both require the same launch code.
+
 ## Email engine activation
 
 Email content lives in Resend (templates); this backend queues and sends by template alias. The

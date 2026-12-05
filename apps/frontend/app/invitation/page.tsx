@@ -4,12 +4,12 @@ import { notFound } from 'next/navigation';
 import { LogoImage } from '@/components/Logo';
 import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
 import { OG_FOUNDING_IMAGE_SRC } from '@/lib/brand';
-import { isSiteLaunched } from '@/lib/env';
-import { FOUNDING_COUPON_CODE } from '@/lib/launch';
+import { isGrowXqLaunchMode, isSiteLaunched } from '@/lib/env';
+import { FOUNDING_APPLICATION_PATH } from '@/lib/launch';
 
 // The pre-launch founding-cohort invitation, at /invitation — the link invitees are sent (the
 // public `/` shows the Coming soon page while SITE_LAUNCHED=false). It's written to the founding cohort: a held seat, what founding
-// members receive, and one way in, the application. Once launched it doesn't exist.
+// members receive, and one way in, the application. It also stays open during the GrowXQ public launch.
 
 export const metadata = {
   title: 'Hi, Founding Member! Your seat at the table is held, for now!',
@@ -85,7 +85,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 function FoundingSeatCta() {
   return (
     <Link
-      href={`/apply?coupon=${FOUNDING_COUPON_CODE}`}
+      href={FOUNDING_APPLICATION_PATH}
       className="inline-flex min-h-[56px] max-sm:w-full max-sm:justify-center max-sm:px-5 items-center gap-3 rounded px-8 text-[17px] font-semibold text-ink transition-[background-color,transform] duration-150 bg-accent hover:-translate-y-px hover:bg-[var(--wl-mint)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--wl-text)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       Claim your founding seat <span aria-hidden="true">&rarr;</span>
@@ -124,7 +124,7 @@ function XqTagline({ className = '' }: { className?: string }) {
 }
 
 export default function WelcomePage() {
-  if (isSiteLaunched()) notFound();
+  if (isSiteLaunched() && !isGrowXqLaunchMode()) notFound();
 
   return (
     <main
