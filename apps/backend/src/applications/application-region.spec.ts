@@ -87,7 +87,11 @@ describe('region derivation on save/submit', () => {
     // then could not submit ("Location" incomplete) and could not re-pick Mexico in the dropdown.
     const { service, repo } = setup({ country: 'Mexico', state: 'Jalisco', city: 'Guadalajara', region: null });
     const result = await service.saveOrSubmit(user, { status: 'draft', bio: 'Updated bio.' });
-    expect(repo.updateById).toHaveBeenCalledWith('application-1', expect.objectContaining({ region: 'latin_america' }));
+    expect(repo.updateById).toHaveBeenCalledWith(
+      'application-1',
+      expect.objectContaining({ region: 'latin_america' }),
+      undefined
+    );
     expect(result.region).toBe('latin_america');
   });
 
@@ -107,7 +111,11 @@ describe('region derivation on save/submit', () => {
   it('follows a changed country in the same write', async () => {
     const { service, repo } = setup({ country: 'India', state: null, city: null, region: 'south_asia' });
     await service.saveOrSubmit(user, { status: 'draft', country: 'Germany', state: '', city: '' });
-    expect(repo.updateById).toHaveBeenCalledWith('application-1', expect.objectContaining({ region: 'europe' }));
+    expect(repo.updateById).toHaveBeenCalledWith(
+      'application-1',
+      expect.objectContaining({ region: 'europe' }),
+      undefined
+    );
   });
 
   it('keeps Other at null and still allows submission', async () => {

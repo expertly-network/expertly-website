@@ -14,9 +14,10 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   under_review: 'Under review',
   approved: 'Approved',
   rejected: 'Rejected',
+  sent_back: 'Sent Back',
 };
 
-// Not a strict traffic-light (only 5 states, most of them not literally "good"/"bad") — draft and
+// Draft and
 // submitted just need to read as visually distinct from each other and from the two decided
 // outcomes, hence warning/info rather than a second success/danger pair.
 const STATUS_VARIANT: Record<ApplicationStatus, BadgeVariant> = {
@@ -25,6 +26,7 @@ const STATUS_VARIANT: Record<ApplicationStatus, BadgeVariant> = {
   under_review: 'info',
   approved: 'success',
   rejected: 'danger',
+  sent_back: 'warning',
 };
 
 // Shared by the admin queue table and the detail page so both status chips always agree.

@@ -66,8 +66,9 @@ export function toUpdateRequest(
     phone: form.phone.trim() || undefined,
     region: form.region || undefined,
     country: form.country || undefined,
-    state: form.state || undefined,
-    city: form.city || undefined,
+    // Save cleared locations too, for example after switching countries.
+    state: form.state,
+    city: form.city,
     linkedinUrl: form.linkedinUrl.trim() || undefined,
     bio: form.bio || undefined,
     yearsOfExperience: form.yearsOfExperience ? Number(form.yearsOfExperience) : undefined,

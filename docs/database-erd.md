@@ -73,9 +73,9 @@ status page, no additional data).
 the full design):** a signed-in `client`'s application starts as a `draft` row the moment they
 save their first field, mutated in place across `POST /v1/applications/me` calls as they move
 through the wizard (real save-and-resume, not frontend-only state), then transitions to
-`submitted` once the merged row is complete. From `submitted` onward the row is treated as an
-immutable snapshot again, same as the original design. Approving an application
-(`PATCH /v1/admin/applications/:id`, backend-only, no UI) is the only path that creates a
+`submitted` once the merged row is complete. An admin can change it to `sent_back` with a
+required comment, reopening the same application for edits until it is submitted again.
+Approving an application (`PATCH /v1/admin/applications/:id`) is the only path that creates a
 `member_profiles` row and flips `profiles.role` to `member`.
 
 ### `membership_applications`
@@ -84,8 +84,8 @@ immutable snapshot again, same as the original design. Approving an application
 |---|---|---|
 | `id` | uuid PK | |
 | `applicant_id` | uuid FK → `profiles.id` | |
-| `status` | enum `draft`\|`submitted`\|`under_review`\|`approved`\|`rejected` | default `draft` |
-| `current_step` | smallint, default `1` | which wizard step to resume on; only meaningful while `status = 'draft'` |
+| `status` | enum `draft`\|`submitted`\|`under_review`\|`approved`\|`rejected`\|`sent_back` | default `draft` |
+| `current_step` | smallint, default `1` | which wizard step to resume on; used while the application is editable (`draft` or `sent_back`) |
 | `photo_path` | text, nullable | Storage path within the `application-assets` bucket. That bucket is **public**, so this resolves to a plain, permanent URL at read time (`ApplicationsRepository.getPublicUrl()`) — never a signed URL. |
 | `first_name`, `last_name` | text, nullable | nullable so a draft can be incomplete; required by the time `status` becomes `submitted` (enforced in `ApplicationsService`, not the DB) |
 | `contact_email` | citext, nullable | deliberately separate from `profiles.email`; kept on file only — never emailed (2026-11-08) |
@@ -114,6 +114,8 @@ immutable snapshot again, same as the original design. Approving an application
 | `terms_version_agreed`, `privacy_version_agreed`, `background_check_consent` | text, nullable | the active consent_policies version_id when ticked; required at submit — see "Consent Policies" below |
 | `reviewed_by` | uuid FK → `profiles.id`, nullable | written by `PATCH /v1/admin/applications/:id` |
 | `reviewed_at`, `rejection_reason` | nullable | ditto |
+| `send_back_comments` | text, nullable | Required for `sent_back`. Retains the latest request for existing callers. |
+| `review_comments` | jsonb array, default `[]` | History of `{comment, status, requestedAt, resolvedAt}` entries. A status update to `sent_back` appends an `open` entry. Resubmission marks open entries `resolved` and records their resolution time. Backfilled entries use `null` for unknown timestamps. |
 | `created_at`, `updated_at` | timestamptz | |
 
 **`draft` is the one deliberate exception to the immutable-snapshot design below** — everything
@@ -1105,7 +1107,8 @@ Seeds (`0004_tables.sql`): three automations — `founding_application_submitted
 `renewal_due_soon` → `renewal-due-soon` (both disabled). Added in `0010_application_decision_emails.sql`:
 `application_approved` → `application-approved`, `application_rejected` → `application-rejected`
 (both disabled — `PATCH /v1/admin/applications/:id` enqueues one or the other on every
-approve/reject once an admin turns them on). Reruns don't overwrite an admin's choice. The aliases
+approve/reject once an admin turns them on). Added in `0017_application_send_back.sql`:
+`application_sent_back` → `application-sent-back` (initially disabled). Reruns preserve admin settings. The aliases
 must exist as published templates in Resend. Template images are served by the frontend from
 `apps/frontend/public/brand/email/` and referenced as `{{{SITE_URL}}}/brand/email/…`.
 

@@ -189,8 +189,9 @@ the coupon-preview limit; the wizard saves once per step change).
   never reused/mutated — it stays as an untouched historical record, and re-applying starts a
   fresh row, matching `app/apply/page.tsx`'s pre-existing redirect gate (which only blocks
   `submitted`/`under_review`/`approved`, deliberately not `rejected`).
-- An existing `draft` row → merges the sent fields into it (untouched fields keep their previous
-  value; this is a merge, not a replace).
+- An existing `draft` or `sent_back` row → merges the sent fields into the same application.
+  A save keeps the current status. A returned application can also receive uploads and is
+  locked for review again when resubmitted with `status: 'submitted'`.
 - An existing `submitted`/`under_review`/`approved` row → `409` — can't start a new application
   while one is pending or already succeeded. (`approved` is blocked here for defense-in-depth;
   in practice it's already unreachable, since an approved applicant's role has flipped to
@@ -209,7 +210,8 @@ the coupon-preview limit; the wizard saves once per step change).
   terms/privacy versions present) — missing/invalid fields are named in the `400` response body,
   not just a generic rejection. On success: computes `selectedTier`, `listPriceCents`,
   `discountAmountCents`, `amountDueCents`, `paymentStatus` exactly as the old endpoint did (see
-  below), and transitions the row to `submitted`.
+  below), and transitions the row to `submitted`. Resubmission resolves any open review comments
+  and records the resolution time in the same write.
 - With `GROWXQ_LAUNCH_MODE=true`, submission requires `LAUNCH100` (case-insensitive).
   Missing code returns `400 COUPON_REQUIRED`, and an invalid code returns `400 COUPON_INVALID`.
   The API records the annual plan, zero amount due and `paymentStatus: 'waived'`. Admin approval
@@ -444,13 +446,13 @@ application photo.
 
 ### 🛡️ `manageApplications` `PATCH /v1/admin/applications/:id`
 
-Approve or reject a `submitted`/`under_review` application. Consumed by
+Approve, reject, or send back a `submitted`/`under_review` application. Consumed by
 `components/admin/ApplicationReviewDetail.tsx` via the `apps/frontend/app/(shell)/admin/applications/[id]/page.tsx`
 detail page — `AdminApplicationsTable.tsx` only links to that page and no longer calls this
 endpoint directly.
 
-**Request:** `AdminApplicationReviewRequest` — `{ status: 'approved' | 'rejected', rejectionReason?:
-string, approvedServiceId?: string, memberTier?: MembershipTier, membershipStartedAt?: string,
+**Request:** `AdminApplicationReviewRequest` — `{ status: 'approved' | 'rejected' | 'sent_back', rejectionReason?:
+string, sendBackComments?: string, approvedServiceId?: string, memberTier?: MembershipTier, membershipStartedAt?: string,
 profileOverrides?: ApplicationProfileOverrides }`
 (`rejectionReason` required when rejecting; `approvedServiceId` required when approving, as of
 2026-09-26). `memberTier`/`membershipStartedAt` are optional admin overrides used only when
@@ -552,11 +554,17 @@ returns — the queue is small and already fully loaded per request either way. 
 
 **On reject:** stamps `reviewed_by`/`reviewed_at`/`rejection_reason` only.
 
-**Added 2026-11-15:** both outcomes enqueue an email to the applicant's `workEmail` — the
-`application_approved` automation on approve, `application_rejected` (carrying `REASON` =
-`rejectionReason`) on reject — see "Email engine" for the automations themselves. Enqueue is
-best-effort and happens after the decision is already committed: a failure is logged and does not
-fail or roll back the review.
+**On send back:** requires nonblank `sendBackComments` (max 2,000 characters, otherwise
+`400 SEND_BACK_COMMENTS_REQUIRED` for a blank comment). Records the comment and reviewer and
+returns `{ status: 'sent_back' }`. Application details return the latest comment as `sendBackComments`
+and the history as `reviewComments` in recording order. Each entry contains `comment`, `status`
+(`open` or `resolved`), `requestedAt`, and `resolvedAt`. Dates are ISO 8601 timestamps with `null`
+for dates that are unknown or have not occurred.
+
+Review decisions enqueue their corresponding email to the applicant's `workEmail` when the
+automation is enabled. Rejection supplies `REASON`. Send Back queues one `application_sent_back`
+notification per returned submission with the reviewer's comments in `REVIEW_COMMENTS`.
+Enqueue occurs after the decision is saved. Failures are logged without rolling back the decision.
 
 **Errors:** `401`/`403` per the 🛡️ badge · `404` no such application · `409` application isn't
 `submitted`/`under_review` · `400` rejecting without a `rejectionReason`, approving without a
@@ -2079,8 +2087,12 @@ Message list filters: `status`, `automationKey`, `email` (exact, case-insensitiv
 blank — Resend reserves `FIRST_NAME`) and `SITE_URL` (the backend's `SITE_URL`, so image and link
 paths resolve per environment: `{{{SITE_URL}}}/brand/email/logo-dark.png`). `renewal_due_soon`
 also sends `RENEWAL_DATE` (e.g. `7 Dec 2026`); `application_rejected` also sends `REASON` (the
-admin's `rejectionReason`, unescaped — it is internal/admin-authored text, not end-user input). A
-template must declare only these; a declared variable with no fallback that the event doesn't send
+admin's `rejectionReason`, unescaped — it is internal/admin-authored text, not end-user input).
+`application_sent_back` sends `REVIEW_COMMENTS` with HTML-escaped reviewer comments and HTML line
+breaks. If the formatted comment exceeds Resend's 2,000-character limit, the email shows a preview
+and directs the applicant to the full comment in `/apply`. Set a Resend fallback for this variable
+so messages queued before the change can still send. A template must declare only these variables.
+A declared variable with no fallback that the event doesn't send
 makes Resend reject the send (the message fails with `Resend HTTP 422` — fix the template, then
 retry the message).
 
@@ -2092,17 +2104,18 @@ is queued.
 **Automations.** `founding_application_submitted` → `founding-seat-held` (initially enabled),
 `application_submitted` → `application-received` (initially disabled), `renewal_due_soon` →
 `renewal-due-soon` (initially disabled), `application_approved` → `application-approved` (initially
-disabled), `application_rejected` → `application-rejected` (initially disabled). A successful
+disabled), `application_rejected` → `application-rejected`, and `application_sent_back` →
+`application-sent-back` (both initially disabled). A successful
 application submission chooses the founding automation when `SITE_LAUNCHED=false` or
 `GROWXQ_LAUNCH_MODE=true`, otherwise the regular one. Enqueue failures are logged without failing
 the saved submission. `PATCH
 /admin/applications/:id` (see "Membership applications — admin") enqueues `application_approved`
-or `application_rejected` the same way — best-effort, after the decision is committed, never
+`application_rejected`, or `application_sent_back` the same way — best-effort, after the decision is committed, never
 failing the review itself. Renewal reminders go to active members with a null/non-paid payment override,
 within the 30 days before their 12-month anniversary. Each message snapshots the template it was
 queued with. Duplicate protection: one message per application/event (a new application after a
-rejection gets its own confirmation, and approving/rejecting each key off `applicationId`) and per
-member/renewal due date.
+rejection gets its own confirmation, and approving/rejecting each key off `applicationId`), per
+returned submission for Send Back, and per member/renewal due date.
 
 **Delivery.** The worker (`EMAIL_WORKER_ENABLED=true`) sends `template: { id, variables }` with
 `from`/`reply_to` from the environment. A failed attempt is retried with backoff (1 min, 5 min,

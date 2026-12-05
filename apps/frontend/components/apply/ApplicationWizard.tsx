@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { WizardSidebar, WIZARD_STEPS } from '@/components/apply/WizardSidebar';
 import { LogoImage } from '@/components/Logo';
 import { WizardProgress } from '@/components/apply/WizardProgress';
+import { ReviewCommentsDrawer } from '@/components/apply/ReviewCommentsDrawer';
 import { LinkedInImportStep } from '@/components/apply/steps/LinkedInImportStep';
 import { IdentityStep } from '@/components/apply/steps/IdentityStep';
 import { BackgroundStep } from '@/components/apply/steps/BackgroundStep';
@@ -60,8 +61,8 @@ function initialForm(
 }
 
 /**
- * `initialApplication` is the caller's draft, fetched by the server page (which already redirects
- * every non-draft status), or null to start a new one. `categories` feed steps 4 and 5.
+ * `initialApplication` is the caller's editable application, or null to start a new one.
+ * `categories` feed steps 4 and 5.
  */
 export function ApplicationWizard({
   initialApplication,
@@ -86,7 +87,10 @@ export function ApplicationWizard({
   previewMode?: boolean;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(initialApplication?.currentStep || 1);
+  const isResubmission = initialApplication?.status === 'sent_back';
+  const firstEditableStep = isResubmission ? 2 : 1;
+  const allowStepJump = isResubmission || previewMode;
+  const [step, setStep] = useState(Math.max(firstEditableStep, initialApplication?.currentStep ?? 1));
   const [form, setForm] = useState<WizardFormState>(() =>
     initialForm(initialApplication, accountEmail, launchMode ? foundingInvite : !referencesRequired, foundingInvite)
   );
@@ -95,9 +99,8 @@ export function ApplicationWizard({
 
   // Fills in a photo from the applicant's linked LinkedIn identity once one is confirmed — run
   // here, not inside LinkedInImportStep, because connecting LinkedIn does a full page redirect
-  // away and back to /apply. That redirect can land the wizard back on ANY step (goBack()/the
-  // sidebar's "revisit a completed step" navigation is client-side only and never persists
-  // currentStep), so step 1 may not even render on return. Running it on mount makes it run
+  // away and back to /apply. That redirect can land the wizard back on any saved step because
+  // browsing steps doesn't persist currentStep. Running this on mount makes it run
   // regardless of which step shows.
   //
   // Deliberately does NOT touch linkedinImportConsent — connecting LinkedIn verifies identity
@@ -179,7 +182,8 @@ export function ApplicationWizard({
     }
   }
 
-  function goBack(targetStep: number) {
+  function goToStep(targetStep: number) {
+    if (saving || targetStep < firstEditableStep) return;
     setStep(targetStep);
     scrollTop();
   }
@@ -222,10 +226,21 @@ export function ApplicationWizard({
       </header>
       <div className="grid min-h-screen grid-cols-[360px_minmax(0,1fr)] max-[900px]:min-h-0 max-[900px]:grid-cols-1">
         <div className="max-[900px]:hidden">
-          <WizardSidebar currentStep={step} onStepClick={goBack} saving={saving} previewMode={previewMode} />
+          <WizardSidebar
+            currentStep={step}
+            firstEditableStep={firstEditableStep}
+            onStepClick={goToStep}
+            saving={saving}
+            allowStepJump={allowStepJump}
+          />
         </div>
         <div className="mx-auto w-full min-w-0 max-w-[1300px] px-[60px] pb-14 pt-24 max-[900px]:px-5 max-[900px]:pb-[calc(112px+env(safe-area-inset-bottom))] max-[900px]:pt-6">
           <div>
+            {isResubmission && (
+              <div className="mb-5 flex justify-end">
+                <ReviewCommentsDrawer comments={initialApplication.reviewComments} />
+              </div>
+            )}
             <div className="max-[900px]:hidden">
               <WizardProgress currentStep={step} totalSteps={TOTAL_STEPS} saving={saving} />
             </div>
@@ -249,8 +264,8 @@ export function ApplicationWizard({
                       type="button"
                       aria-label={`Step ${num}: ${label}${done ? ', completed' : ''}`}
                       aria-current={active ? 'step' : undefined}
-                      disabled={saving || (!previewMode && num > step)}
-                      onClick={() => goBack(num)}
+                      disabled={num < firstEditableStep || saving || (!allowStepJump && num > step)}
+                      onClick={() => goToStep(num)}
                       className={`relative flex min-h-[104px] min-w-0 flex-col items-center gap-4 rounded-lg px-1 pb-3 pt-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default ${active ? 'text-ink' : done ? 'text-accent-2' : 'text-ink-3'}`}
                     >
                       {num < TOTAL_STEPS && (
@@ -295,7 +310,7 @@ export function ApplicationWizard({
                   update={update}
                   saving={saving}
                   saveError={saveError}
-                  onBack={() => goBack(1)}
+                  onBack={isResubmission ? undefined : () => goToStep(1)}
                   onNext={() => handleAdvance(3)}
                 />
               )}
@@ -305,8 +320,8 @@ export function ApplicationWizard({
                   update={update}
                   saving={saving}
                   saveError={saveError}
-                  onBack={() => goBack(2)}
-                  onNext={() => handleAdvance(4)}
+                  onBack={() => goToStep(2)}
+                  onNext={(overrides) => handleAdvance(4, overrides)}
                   referencesRequired={referencesRequired}
                 />
               )}
@@ -317,7 +332,7 @@ export function ApplicationWizard({
                   categories={categories}
                   saving={saving}
                   saveError={saveError}
-                  onBack={() => goBack(3)}
+                  onBack={() => goToStep(3)}
                   onNext={() => handleAdvance(5)}
                 />
               )}
@@ -328,11 +343,12 @@ export function ApplicationWizard({
                   categories={categories}
                   saving={saving}
                   saveError={saveError}
-                  onBack={() => goBack(4)}
-                  onEditStep={goBack}
+                  onBack={() => goToStep(4)}
+                  onEditStep={goToStep}
                   suggestedCoupon={suggestedCoupon}
                   launchMode={launchMode}
                   onSubmit={handleSubmit}
+                  isResubmission={isResubmission}
                 />
               )}
             </fieldset>

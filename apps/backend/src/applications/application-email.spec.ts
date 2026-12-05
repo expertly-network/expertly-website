@@ -57,6 +57,7 @@ function setup() {
       { name: 'B', relationship: 'Peer', email: 'b@example.com' },
     ],
     documents: [],
+    updated_at: '2026-12-05T00:00:00.000Z',
   } as unknown as ApplicationRow;
   const submitted = { ...draft, status: 'submitted' } as unknown as ApplicationRow;
   const repo = {
@@ -81,7 +82,7 @@ function setup() {
     ),
     createSignedDocumentUrls: vi.fn().mockResolvedValue({}),
     findByIdForReview: vi.fn().mockResolvedValue(submitted),
-    claimForDecision: vi.fn().mockResolvedValue(true),
+    claimForDecision: vi.fn<ApplicationsRepository['claimForDecision']>().mockResolvedValue(true),
     findUniqueMemberSlug: vi.fn().mockResolvedValue('alex-morgan'),
     insertMemberProfile: vi.fn().mockResolvedValue(undefined),
     insertMemberServices: vi.fn().mockResolvedValue(undefined),
@@ -198,6 +199,97 @@ const reviewer = {
 } satisfies AuthenticatedUser;
 
 describe('application review emails', () => {
+  it('requires a nonblank Send Back comment before changing the application', async () => {
+    const { service, repo, email } = setup();
+    const request = { status: 'sent_back', sendBackComments: '   ' } as const;
+    await expect(service.reviewApplication('application-1', reviewer, request)).rejects.toMatchObject({
+      response: { code: 'SEND_BACK_COMMENTS_REQUIRED' },
+    });
+    expect(repo.claimForDecision).not.toHaveBeenCalled();
+    expect(email.enqueueAutomation).not.toHaveBeenCalled();
+  });
+
+  it('sends one notification for each successful Send Back decision', async () => {
+    const { service, repo, email } = setup();
+    const request = {
+      status: 'sent_back',
+      sendBackComments: '  Update your reference.\r\nAdd dates <if known> & a title.  ',
+    } as const;
+    await expect(service.reviewApplication('application-1', reviewer, request)).resolves.toEqual({
+      status: 'sent_back',
+    });
+    expect(repo.claimForDecision.mock.calls[0][1]).toMatchObject({
+      status: 'sent_back',
+      send_back_comments: 'Update your reference.\r\nAdd dates <if known> & a title.',
+      reviewed_by: reviewer.id,
+    });
+    repo.claimForDecision.mockResolvedValueOnce(false);
+    await expect(service.reviewApplication('application-1', reviewer, request)).rejects.toThrow();
+    expect(email.enqueueAutomation).toHaveBeenCalledTimes(1);
+    const submitted = await repo.findByIdForReview();
+    repo.findByIdForReview.mockResolvedValue({ ...submitted, updated_at: '2026-12-05T01:00:00.000Z' });
+    await service.reviewApplication('application-1', reviewer, { ...request, sendBackComments: 'Confirm your phone.' });
+    const [first, second] = email.enqueueAutomation.mock.calls;
+    expect(first.slice(0, 2)).toEqual([
+      'application_sent_back',
+      { profileId: user.id, workEmail: 'jane@work.example' },
+    ]);
+    expect(first[2].variables).toEqual({
+      REVIEW_COMMENTS: 'Update your reference.<br />Add dates &lt;if known&gt; &amp; a title.',
+    });
+    expect(second[2].variables).toEqual({ REVIEW_COMMENTS: 'Confirm your phone.' });
+    expect(first[2].idempotencyKey).not.toEqual(second[2].idempotencyKey);
+  });
+
+  it.each([
+    ['a newline', 'a'.repeat(999) + '\n' + 'b'.repeat(1000), 'a'.repeat(999) + '<br />'],
+    ['HTML entities', '&'.repeat(2000), '&amp;'],
+  ])('keeps the full comment on the application when %s makes the email too long', async (_, comment, prefix) => {
+    const { service, repo, email } = setup();
+    await service.reviewApplication('application-1', reviewer, { status: 'sent_back', sendBackComments: comment });
+
+    expect(repo.claimForDecision.mock.calls[0][1].send_back_comments).toBe(comment);
+    const preview = email.enqueueAutomation.mock.calls[0][2].variables?.REVIEW_COMMENTS ?? '';
+    expect(preview.length).toBeLessThanOrEqual(2000);
+    expect(preview).toContain(prefix);
+    expect(preview).toMatch(/… Sign in to read the full comment\.$/);
+    expect(preview).not.toMatch(/&(?!amp;|lt;|gt;)|<(?!br \/>)/);
+  });
+
+  it('saves and resubmits a returned application in place', async () => {
+    const { service, repo } = setup();
+    const draft = await repo.findLatestByApplicant();
+    const reviewComment = {
+      comment: 'Update your bio.',
+      status: 'open',
+      requestedAt: '2026-12-05T01:00:00.000Z',
+      resolvedAt: null,
+    } as const;
+    const returned = {
+      ...draft,
+      status: 'sent_back',
+      send_back_comments: reviewComment.comment,
+      review_comments: [reviewComment],
+    } as const;
+    repo.findLatestByApplicant.mockResolvedValue(returned);
+    repo.updateById.mockImplementation(async (_id, patch) => ({ ...returned, ...patch }));
+    await expect(service.saveOrSubmit(user, { status: 'draft', bio: 'Revised bio.' })).resolves.toMatchObject({
+      id: draft.id,
+      status: 'sent_back',
+      bio: 'Revised bio.',
+      sendBackComments: 'Update your bio.',
+      reviewComments: [reviewComment],
+    });
+    expect(repo.updateById).toHaveBeenCalledWith(
+      draft.id,
+      expect.objectContaining({ bio: 'Revised bio.' }),
+      returned.updated_at
+    );
+    await expect(
+      service.saveOrSubmit(user, { status: 'submitted', backgroundCheckConsent: true })
+    ).resolves.toMatchObject({ id: draft.id, status: 'submitted' });
+  });
+
   it('enqueues application_approved to the applicant on approval', async () => {
     const { service, email } = setup();
     const result = await service.reviewApplication('application-1', reviewer, {

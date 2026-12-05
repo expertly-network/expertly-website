@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export type ApplicationStatus = 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected';
+export type ApplicationStatus = 'draft' | 'submitted' | 'under_review' | 'approved' | 'rejected' | 'sent_back';
 
 export type ApplicationRegion =
   | 'asia_pacific'
@@ -156,10 +156,18 @@ export class ApplicationDocumentDto {
   @ApiProperty() uploadedAt!: string;
 }
 
+export class ApplicationReviewCommentDto {
+  @ApiProperty() comment!: string;
+  @ApiProperty({ enum: ['open', 'resolved'] }) status!: 'open' | 'resolved';
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' }) requestedAt!: string | null;
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' }) resolvedAt!: string | null;
+}
+
 /** Response shape for POST /v1/applications/me (200) and GET /v1/applications/me (200). */
 export class ApplicationDto {
   @ApiProperty() id!: string;
-  @ApiProperty({ enum: ['draft', 'submitted', 'under_review', 'approved', 'rejected'] }) status!: ApplicationStatus;
+  @ApiProperty({ enum: ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'sent_back'] })
+  status!: ApplicationStatus;
   @ApiProperty() currentStep!: number;
   /** Signed URL, minted fresh on every read — not stable, don't cache long-term. */
   @ApiProperty({ nullable: true, type: String }) photoUrl!: string | null;
@@ -196,6 +204,11 @@ export class ApplicationDto {
   @ApiProperty({ nullable: true, type: Number }) amountDueCents!: number | null;
   @ApiProperty({ nullable: true, enum: ['pending', 'waived', 'paid'] }) paymentStatus!: PaymentStatus | null;
   @ApiProperty() createdAt!: string;
+  /** The most recent request for changes, if any. */
+  @ApiProperty({ nullable: true, type: String }) sendBackComments!: string | null;
+  /** Requests for changes in the order they were recorded. */
+  @ApiProperty({ type: () => ApplicationReviewCommentDto, isArray: true })
+  reviewComments!: ApplicationReviewCommentDto[];
   /** Set only once status is 'rejected'. */
   @ApiProperty({ nullable: true, type: String }) rejectionReason!: string | null;
 }
@@ -259,9 +272,11 @@ export type ApplicationProfileOverrides = Partial<
 
 /** PATCH /v1/admin/applications/:id request body. */
 export class AdminApplicationReviewRequest {
-  @ApiProperty({ enum: ['approved', 'rejected'] }) status!: 'approved' | 'rejected';
+  @ApiProperty({ enum: ['approved', 'rejected', 'sent_back'] }) status!: 'approved' | 'rejected' | 'sent_back';
   /** Required when status is 'rejected'. */
   @ApiPropertyOptional() rejectionReason?: string;
+  /** Required when status is 'sent_back'. */
+  @ApiPropertyOptional({ maxLength: 2000 }) sendBackComments?: string;
   /**
    * Required when status is 'approved'. Any active, non-custom service, or one of the applicant's
    * own submitted preferences (its customLabel carries over). Exactly this one service is
@@ -305,7 +320,7 @@ export class CouponPreviewResponse {
 /** GET /v1/admin/applications response row — lighter than the full ApplicationDto. */
 export class AdminApplicationListItemDto {
   @ApiProperty() id!: string;
-  @ApiProperty({ enum: ['draft', 'submitted', 'under_review', 'approved', 'rejected'] })
+  @ApiProperty({ enum: ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'sent_back'] })
   status!: ApplicationStatus;
   @ApiProperty() firstName!: string;
   @ApiProperty() lastName!: string;

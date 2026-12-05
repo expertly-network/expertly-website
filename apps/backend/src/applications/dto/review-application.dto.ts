@@ -6,14 +6,19 @@ import { ProfileOverridesDto } from './profile-overrides.dto';
 const MEMBER_TIERS: MembershipTier[] = ['budding_entrepreneur', 'seasoned_professional'];
 
 export class ReviewApplicationDto {
-  @IsIn(['approved', 'rejected'])
-  status!: 'approved' | 'rejected';
+  @IsIn(['approved', 'rejected', 'sent_back'])
+  status!: 'approved' | 'rejected' | 'sent_back';
 
   // Required when status is 'rejected'.
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   rejectionReason?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  sendBackComments?: string;
 
   // Required when status is 'approved'. Any active, non-custom service in the taxonomy, or one of
   // the applicant's own submitted preferences (which may be a custom service they created).

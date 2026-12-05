@@ -421,7 +421,7 @@ records a complimentary first year, accepts optional references and keeps the no
   enabled so an email user can connect LinkedIn before submitting a membership application.
 - Configure the API and email worker with `SITE_URL=https://growxq.com`, a verified GrowXQ sender
   and `EMAIL_REPLY_TO=ask@growxq.com`. Publish the GrowXQ `founding-seat-held`,
-  `application-approved` and `application-rejected` templates in Resend. Keep the founding receipt
+  `application-approved`, `application-rejected`, and `application-sent-back` templates in Resend. Keep the founding receipt
   enabled and enable both decision automations on GrowXQ. Both application entry points use the
   founding receipt during this launch since both require the same launch code.
 
@@ -459,7 +459,7 @@ Setup per environment:
    verification.
 2. **Resend templates:** create and *publish* one template per automation with the alias it
    expects — `founding-seat-held`, `application-received`, `renewal-due-soon`,
-   `application-approved`, `application-rejected` — pasting the HTML and subject from
+   `application-approved`, `application-rejected`, `application-sent-back` — pasting the HTML and subject from
    `docs/email-templates/<alias>.html`. Declare the variables listed at the top of each file (give
    `NAME` a fallback such as `there`). A template edited later takes effect on the next send once
    republished.
@@ -475,7 +475,10 @@ Setup per environment:
    the event doesn't send — fix it in Resend, then `POST /admin/email/messages/:id/retry`.
 6. Review regular application, renewal, and application-decision copy in Resend before enabling
    those automations (`PATCH /admin/email/automations/:key`) — `application_submitted`,
-   `renewal_due_soon`, `application_approved`, `application_rejected` all ship disabled.
+   `renewal_due_soon`, `application_approved`, `application_rejected`, and `application_sent_back` ship disabled.
+   Apply migrations 0016 through 0018 in order before deploying Send Back and review history.
+   Enable `application_sent_back`
+   once its Resend template is published, then send back a test application and open the email link.
 
 Reliability limits: automatic queue keys deduplicate for the lifetime of the row. Resend's
 send-idempotency cache lasts 24 hours. Webhooks for ids not yet recorded are acknowledged without a

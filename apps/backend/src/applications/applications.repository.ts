@@ -4,6 +4,7 @@ import { generateUniqueSlug, isSlugUniqueViolation, SlugTakenException } from '.
 import type { Database } from '../supabase/database.types';
 import type {
   AdminApplicationListItemDto,
+  ApplicationReviewCommentDto,
   ApplicationStatus,
   EducationInput,
   PeerReferenceInput,
@@ -12,7 +13,7 @@ import type {
 } from '@shared/membership-application';
 import { MAX_LIST_ROWS } from '../common/list-limits';
 
-// Statuses an admin can still approve or reject.
+// Statuses an admin can still review.
 const REVIEWABLE_STATUSES: ApplicationStatus[] = ['submitted', 'under_review'];
 
 // Public: the applicant photo, reused as the member's directory photo once approved.
@@ -63,6 +64,8 @@ const APPLICATION_ROW_COLUMNS = [
   'reviewed_by',
   'reviewed_at',
   'rejection_reason',
+  'send_back_comments',
+  'review_comments',
   'created_at',
   'updated_at',
 ] as const;
@@ -115,6 +118,7 @@ interface ApplicationJsonColumns {
   peer_references: PeerReferenceInput[];
   documents: ApplicationDocumentRow[];
   service_preferences: ServicePreferenceInput[];
+  review_comments: ApplicationReviewCommentDto[];
 }
 
 /** A membership_applications row as APPLICATION_ROW_COLUMNS selects it. */
@@ -222,19 +226,24 @@ export class ApplicationsRepository {
     return saved as unknown as ApplicationRow;
   }
 
-  // Draft writes only land while the row is still a draft — a save racing a submit (or an admin
-  // decision) can't overwrite fields that were already validated and locked.
-  async updateById(id: string, patch: Record<string, unknown>): Promise<ApplicationRow> {
-    return this.updateDraft(id, patch, 'Failed to save application.');
+  // Returned applications use the version read before validation. This prevents a stale
+  // save or upload from writing over a later edit or a later round of review.
+  async updateById(id: string, patch: Record<string, unknown>, returnedVersion?: string): Promise<ApplicationRow> {
+    return this.updateEditable(id, patch, 'Failed to save application.', returnedVersion);
   }
 
-  private async updateDraft(id: string, patch: Record<string, unknown>, failure: string): Promise<ApplicationRow> {
-    const { data: saved, error } = await this.membershipApplications()
+  private async updateEditable(
+    id: string,
+    patch: Record<string, unknown>,
+    failure: string,
+    returnedVersion?: string
+  ): Promise<ApplicationRow> {
+    const query = this.membershipApplications()
       .update(patch as MembershipApplicationUpdate)
       .eq('id', id)
-      .eq('status', 'draft')
-      .select(APPLICATION_ROW_COLUMNS.join(', '))
-      .maybeSingle();
+      .eq('status', returnedVersion === undefined ? 'draft' : 'sent_back');
+    if (returnedVersion !== undefined) query.eq('updated_at', returnedVersion);
+    const { data: saved, error } = await query.select(APPLICATION_ROW_COLUMNS.join(', ')).maybeSingle();
 
     if (error) throw new InternalServerErrorException(failure);
     if (!saved) {
@@ -263,11 +272,12 @@ export class ApplicationsRepository {
 
   // Records a review decision only if the application is still awaiting one — a conditional
   // update, so two concurrent reviews can't both win. False when another review got there first.
-  async claimForDecision(id: string, patch: MembershipApplicationUpdate): Promise<boolean> {
+  async claimForDecision(id: string, patch: MembershipApplicationUpdate, version: string): Promise<boolean> {
     const { data, error } = await this.membershipApplications()
       .update(patch)
       .eq('id', id)
       .in('status', REVIEWABLE_STATUSES)
+      .eq('updated_at', version)
       .select('id');
     if (error) throw new InternalServerErrorException('Failed to record review decision.');
     return (data ?? []).length > 0;
@@ -447,8 +457,12 @@ export class ApplicationsRepository {
     return urls;
   }
 
-  async saveUploadReference(id: string, patch: Record<string, unknown>): Promise<ApplicationRow> {
-    return this.updateDraft(id, patch, 'Failed to save upload reference.');
+  async saveUploadReference(
+    id: string,
+    patch: Record<string, unknown>,
+    returnedVersion?: string
+  ): Promise<ApplicationRow> {
+    return this.updateEditable(id, patch, 'Failed to save upload reference.', returnedVersion);
   }
 
   // 🛡️ Admin photo replacement during review — the one admin write to a submitted application

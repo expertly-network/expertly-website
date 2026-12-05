@@ -49,6 +49,24 @@ describe('EmailService', () => {
       idempotency_key: 'k',
     });
   });
+  it('stores reviewer comments with the Send Back message', async () => {
+    const { repo, service } = setup();
+    repo.findAutomation.mockResolvedValue(automation({ resend_template: 'application-sent-back' }));
+    await expect(
+      service.enqueueAutomation(
+        'application_sent_back',
+        { profileId: 'profile-1', workEmail: 'Alex@Work.example' },
+        { idempotencyKey: 'send-back-1', variables: { REVIEW_COMMENTS: 'Update your reference.' } }
+      )
+    ).resolves.toBe('queued');
+    expect(repo.insertMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        automation_key: 'application_sent_back',
+        to_email: 'alex@work.example',
+        variables: { NAME: 'Alex', SITE_URL: 'https://example.com', REVIEW_COMMENTS: 'Update your reference.' },
+      })
+    );
+  });
   it('falls back to a greeting name and reports duplicates and disabled automations', async () => {
     const { repo, service } = setup();
     repo.findProfiles.mockResolvedValue([{ id: 'profile-1', email: 'a@example.com', first_name: '  ' }]);

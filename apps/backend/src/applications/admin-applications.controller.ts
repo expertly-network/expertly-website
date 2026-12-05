@@ -27,6 +27,7 @@ const APPLICATION_STATUSES: readonly ApplicationStatus[] = [
   'under_review',
   'approved',
   'rejected',
+  'sent_back',
 ];
 
 // 🛡️ manageApplications — admin review queue.

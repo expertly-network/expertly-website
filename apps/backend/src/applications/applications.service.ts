@@ -48,6 +48,25 @@ import {
 
 type UploadKind = 'photo' | 'document';
 
+function reviewCommentsForEmail(comment: string): string {
+  const limit = 2000; // Resend's limit for each template variable.
+  const continuation = '… Sign in to read the full comment.';
+  const escaped: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\n': '<br />' };
+  const parts: string[] = [];
+  let length = 0;
+  for (const char of comment.replace(/\r\n?/g, '\n')) {
+    const part = escaped[char] ?? char;
+    if (length + part.length > limit) {
+      // Remove whole characters, HTML entities, or line breaks to make room for the notice.
+      while (length + continuation.length > limit) length -= parts.pop()!.length;
+      return parts.join('').trimEnd() + continuation;
+    }
+    parts.push(part);
+    length += part.length;
+  }
+  return parts.join('');
+}
+
 const ALLOWED_MIME: Record<UploadKind, string[]> = {
   photo: ['image/jpeg', 'image/png'],
   document: ['image/jpeg', 'image/png', 'application/pdf'],
@@ -161,7 +180,8 @@ export class ApplicationsService {
     }
 
     // A rejected application isn't reused — a new application starts a fresh row.
-    const existing = latest && latest.status === 'draft' ? latest : null;
+    const existing = latest && (latest.status === 'draft' || latest.status === 'sent_back') ? latest : null;
+    const returnedVersion = existing?.status === 'sent_back' ? existing.updated_at : undefined;
 
     const patch: ApplicationPatch = {};
     // Column names come from WRITABLE_COLUMNS, values from the validated DTO field it maps to.
@@ -291,15 +311,14 @@ export class ApplicationsService {
     }
 
     const saved = existing
-      ? await this.applicationsRepository.updateById(existing.id, patch)
+      ? await this.applicationsRepository.updateById(existing.id, patch, returnedVersion)
       : await this.applicationsRepository.insert({ ...patch, applicant_id: user.id });
 
-    if (patch.status === 'submitted') {
+    if (patch.status === 'submitted' && existing?.status !== 'sent_back') {
       const key =
         launchMode || env().SITE_LAUNCHED === 'false' ? 'founding_application_submitted' : 'application_submitted';
       try {
-        // Keyed per application: re-submitting the same one never queues twice, but a fresh
-        // application after a rejection gets its own confirmation.
+        // Each new application gets one initial confirmation.
         await this.emailService.enqueueAutomation(
           key,
           // The work email (required to submit) is the only address GrowXQ emails.
@@ -430,10 +449,10 @@ export class ApplicationsService {
     const sniffed = await this.assertUploadable(kind, file);
 
     let existing = await this.applicationsRepository.findLatestForUpload(user.id);
-    if (existing && existing.status !== 'draft') {
+    if (existing && existing.status !== 'draft' && existing.status !== 'sent_back') {
       throw new BadRequestException({
         code: 'APPLICATION_NOT_DRAFT',
-        message: 'No draft application to attach this file to.',
+        message: 'No editable application to attach this file to.',
       });
     }
     if (!existing) {
@@ -467,8 +486,12 @@ export class ApplicationsService {
     // Documents are keyed by a random id in a private bucket — never a guessable
     // `document-<n>` path, and never a public URL (they hold CVs, certificates and ID).
     const documentId = randomUUID();
+    const returnedVersion = existing.status === 'sent_back' ? existing.updated_at : undefined;
+    // A returned application gets a new photo object so a stale upload cannot overwrite
+    // the photo of an application that has already been resubmitted.
+    const photoName = returnedVersion === undefined ? 'profile-photo' : `profile-photo-${documentId}`;
     const path =
-      kind === 'photo' ? `members/application/${user.id}/profile-photo` : `${user.id}/${documentId}.${sniffed.ext}`;
+      kind === 'photo' ? `members/application/${user.id}/${photoName}` : `${user.id}/${documentId}.${sniffed.ext}`;
 
     if (kind === 'photo') {
       await this.applicationsRepository.uploadPhoto(path, file.buffer, sniffed.mime);
@@ -493,7 +516,7 @@ export class ApplicationsService {
             ],
           };
 
-    const saved = await this.applicationsRepository.saveUploadReference(existing.id, patch);
+    const saved = await this.applicationsRepository.saveUploadReference(existing.id, patch, returnedVersion);
 
     const serviceDetails = await this.resolveServiceDetails(saved.service_preferences ?? []);
     return this.toDto(saved, serviceDetails);
@@ -592,12 +615,12 @@ export class ApplicationsService {
     return this.toDto(application, serviceDetails);
   }
 
-  // Approves or rejects a submitted application, provisioning a member profile on approval.
+  // Records an admin decision and provisions a member profile on approval.
   async reviewApplication(
     applicationId: string,
     reviewer: AuthenticatedUser,
     dto: ReviewApplicationDto
-  ): Promise<{ status: 'approved' | 'rejected' }> {
+  ): Promise<{ status: ReviewApplicationDto['status'] }> {
     const application = await this.applicationsRepository.findByIdForReview(applicationId);
     if (!['submitted', 'under_review'].includes(application.status)) {
       throw new ConflictException({
@@ -605,6 +628,40 @@ export class ApplicationsService {
         message: 'Only a submitted or under-review application can be reviewed.',
       });
     }
+    if (dto.status === 'sent_back') {
+      const comments = dto.sendBackComments?.trim();
+      if (!comments) {
+        throw new BadRequestException({
+          code: 'SEND_BACK_COMMENTS_REQUIRED',
+          message: 'Enter the changes the applicant needs to make.',
+        });
+      }
+      const claimed = await this.applicationsRepository.claimForDecision(
+        applicationId,
+        {
+          status: 'sent_back',
+          reviewed_by: reviewer.id,
+          reviewed_at: new Date().toISOString(),
+          send_back_comments: comments,
+        },
+        application.updated_at
+      );
+      if (!claimed) throw this.alreadyReviewed();
+      try {
+        await this.emailService.enqueueAutomation(
+          'application_sent_back',
+          { profileId: application.applicant_id, workEmail: application.work_email },
+          {
+            idempotencyKey: `application_sent_back:${applicationId}:${application.updated_at}`,
+            variables: { REVIEW_COMMENTS: reviewCommentsForEmail(comments) },
+          }
+        );
+      } catch {
+        this.logger.error(`Application ${applicationId}: Send Back email enqueue failed`);
+      }
+      return { status: 'sent_back' };
+    }
+
     if (dto.status === 'rejected' && !dto.rejectionReason) {
       throw new BadRequestException({
         code: 'REJECTION_REASON_REQUIRED',
@@ -646,12 +703,16 @@ export class ApplicationsService {
     const reviewedAt = new Date().toISOString();
 
     if (dto.status === 'rejected') {
-      const claimed = await this.applicationsRepository.claimForDecision(applicationId, {
-        status: 'rejected',
-        reviewed_by: reviewer.id,
-        reviewed_at: reviewedAt,
-        rejection_reason: dto.rejectionReason,
-      });
+      const claimed = await this.applicationsRepository.claimForDecision(
+        applicationId,
+        {
+          status: 'rejected',
+          reviewed_by: reviewer.id,
+          reviewed_at: reviewedAt,
+          rejection_reason: dto.rejectionReason,
+        },
+        application.updated_at
+      );
       if (!claimed) throw this.alreadyReviewed();
       try {
         await this.emailService.enqueueAutomation(
@@ -692,11 +753,15 @@ export class ApplicationsService {
     // approval can't also provision a member; then provision. Supabase gives no multi-statement
     // transaction over PostgREST, so a failure part-way is rolled back by hand below and the
     // admin can simply retry.
-    const claimed = await this.applicationsRepository.claimForDecision(applicationId, {
-      status: 'approved',
-      reviewed_by: reviewer.id,
-      reviewed_at: reviewedAt,
-    });
+    const claimed = await this.applicationsRepository.claimForDecision(
+      applicationId,
+      {
+        status: 'approved',
+        reviewed_by: reviewer.id,
+        reviewed_at: reviewedAt,
+      },
+      application.updated_at
+    );
     if (!claimed) throw this.alreadyReviewed();
 
     // Role is promoted last, so a failure before it never leaves a 'member' role behind.
@@ -1059,6 +1124,8 @@ export class ApplicationsService {
       paymentStatus: row.payment_status,
       createdAt: row.created_at,
       rejectionReason: row.rejection_reason,
+      sendBackComments: row.send_back_comments,
+      reviewComments: row.review_comments ?? [],
     };
   }
 }

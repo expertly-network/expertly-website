@@ -136,13 +136,13 @@ export function ApplicationReviewDetail({
   const prev = correctedCount ? original : previous;
   const sortedPreferences = [...application.servicePreferences].sort((a, b) => a.priority - b.priority);
 
-  const [rejecting, setRejecting] = useState(false);
+  const [reviewAction, setReviewAction] = useState<'reject' | 'sendBack' | null>(null);
   const [reason, setReason] = useState('');
   const [approvedServiceId, setApprovedServiceId] = useState(sortedPreferences[0]?.serviceId ?? '');
   const [memberTier, setMemberTier] = useState(application.selectedTier ?? 'budding_entrepreneur');
   const [tierTouched, setTierTouched] = useState(false);
   const [membershipStartedAt, setMembershipStartedAt] = useState(todayIsoDate());
-  const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
+  const [busy, setBusy] = useState<'approve' | 'reject' | 'sendBack' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // A corrected years of experience moves the tier with it (same rule as the backend's
@@ -208,21 +208,35 @@ export function ApplicationReviewDetail({
     }
   }
 
-  async function reject() {
-    if (!reason.trim()) {
-      setError('A rejection reason is required.');
-      return;
-    }
+  async function submitReviewAction() {
+    if (!reviewAction || !reason.trim()) return;
+    const sendingBack = reviewAction === 'sendBack';
     setError(null);
-    setBusy('reject');
+    setBusy(reviewAction);
     try {
-      await reviewApplication(application.id, { status: 'rejected', rejectionReason: reason.trim() });
+      await reviewApplication(
+        application.id,
+        sendingBack
+          ? { status: 'sent_back', sendBackComments: reason.trim() }
+          : { status: 'rejected', rejectionReason: reason.trim() }
+      );
       router.push('/admin/applications');
       router.refresh();
     } catch (err) {
-      setError(apiErrorMessage(err, 'Failed to reject this application.'));
+      setError(
+        apiErrorMessage(
+          err,
+          sendingBack ? 'Failed to send back this application.' : 'Failed to reject this application.'
+        )
+      );
       setBusy(null);
     }
+  }
+
+  function selectReviewAction(action: typeof reviewAction) {
+    setReason('');
+    setError(null);
+    setReviewAction(action);
   }
 
   const isReviewable = application.status === 'submitted' || application.status === 'under_review';
@@ -371,6 +385,12 @@ export function ApplicationReviewDetail({
             {isReviewable ? (
               <>
                 <h2 className="text-title text-ink">Decision</h2>
+                {application.sendBackComments && (
+                  <div className="mt-3 rounded-lg bg-bg-alt p-3 text-sm text-ink-3">
+                    <p className="font-medium text-ink">Previous changes requested</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words">{application.sendBackComments}</p>
+                  </div>
+                )}
                 <p className="mt-1 text-sm text-ink-3">
                   Approving provisions a member profile and promotes this applicant&apos;s account to{' '}
                   <code>member</code> immediately.
@@ -404,18 +424,36 @@ export function ApplicationReviewDetail({
                     onChange={(e) => setMembershipStartedAt(e.target.value)}
                   />
 
-                  {rejecting ? (
+                  {reviewAction ? (
                     <>
                       <Textarea
-                        label="Rejection reason"
+                        label={reviewAction === 'sendBack' ? 'Changes requested' : 'Rejection reason'}
+                        maxLength={2000}
+                        required
                         rows={3}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                       />
-                      <Button variant="secondary" fullWidth onClick={reject} disabled={busy !== null}>
-                        {busy === 'reject' ? 'Rejecting…' : 'Confirm reject'}
+                      <Button
+                        variant="secondary"
+                        fullWidth
+                        onClick={submitReviewAction}
+                        disabled={busy !== null || !reason.trim()}
+                      >
+                        {reviewAction === 'sendBack'
+                          ? busy
+                            ? 'Sending back…'
+                            : 'Send Back'
+                          : busy
+                            ? 'Rejecting…'
+                            : 'Confirm reject'}
                       </Button>
-                      <Button variant="ghost" fullWidth onClick={() => setRejecting(false)} disabled={busy !== null}>
+                      <Button
+                        variant="ghost"
+                        fullWidth
+                        onClick={() => selectReviewAction(null)}
+                        disabled={busy !== null}
+                      >
                         Cancel
                       </Button>
                     </>
@@ -424,8 +462,21 @@ export function ApplicationReviewDetail({
                       <Button fullWidth onClick={approve} disabled={busy !== null}>
                         {busy === 'approve' ? 'Approving…' : 'Approve application'}
                       </Button>
-                      <Button variant="secondary" fullWidth onClick={() => setRejecting(true)} disabled={busy !== null}>
+                      <Button
+                        variant="secondary"
+                        fullWidth
+                        onClick={() => selectReviewAction('reject')}
+                        disabled={busy !== null}
+                      >
                         Reject application
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        fullWidth
+                        onClick={() => selectReviewAction('sendBack')}
+                        disabled={busy !== null}
+                      >
+                        Send Back
                       </Button>
                     </>
                   )}
@@ -443,6 +494,11 @@ export function ApplicationReviewDetail({
                 <div className="mt-3">
                   <ApplicationStatusBadge status={application.status} />
                 </div>
+                {application.status === 'sent_back' && application.sendBackComments && (
+                  <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink-3">
+                    {application.sendBackComments}
+                  </p>
+                )}
                 {application.status === 'rejected' && application.rejectionReason && (
                   <p className="mt-3 text-sm text-ink-3">{application.rejectionReason}</p>
                 )}

@@ -10,13 +10,15 @@ export const WIZARD_STEPS = [
 
 export function WizardSidebar({
   currentStep,
+  firstEditableStep,
   onStepClick,
   saving = false,
-  previewMode = false,
+  allowStepJump = false,
 }: {
   currentStep: number;
+  firstEditableStep: number;
   saving?: boolean;
-  previewMode?: boolean;
+  allowStepJump?: boolean;
   onStepClick: (step: number) => void;
 }) {
   return (
@@ -34,19 +36,16 @@ export function WizardSidebar({
         {WIZARD_STEPS.map((step) => {
           const isActive = step.num === currentStep;
           const isDone = step.num < currentStep;
+          const disabled = step.num < firstEditableStep || saving || (!allowStepJump && !isDone);
           return (
             <button
               key={step.num}
               type="button"
               onClick={() => onStepClick(step.num)}
-              disabled={saving || (!previewMode && !isDone)}
+              disabled={disabled}
               aria-current={isActive ? 'step' : undefined}
-              className={`flex items-center gap-3.5 rounded-input px-3.5 py-3 text-sm transition-colors ${
-                isActive
-                  ? 'bg-bg-alt font-medium text-ink'
-                  : isDone
-                    ? 'cursor-pointer text-ok hover:bg-bg-alt'
-                    : 'cursor-default text-ink-3'
+              className={`flex items-center gap-3.5 rounded-input px-3.5 py-3 text-sm transition-colors enabled:cursor-pointer enabled:hover:bg-bg-alt disabled:cursor-default ${
+                isActive ? 'bg-bg-alt font-medium text-ink' : isDone ? 'text-ok' : 'text-ink-3'
               }`}
             >
               <span
