@@ -24,7 +24,10 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      // Sends an already-activated member back to where they started, everyone else to the application.
+      // Only the pre-launch invite-only card and the launch-mode founding invitation card send
+      // intent=member: an already-activated member goes back to where they started, anyone else to
+      // the application. The regular sign-in page sends no intent, so everyone returns to `returnTo`
+      // ("Apply for membership" carries returnTo=/apply).
       let destination: string;
       if (intent === 'member') {
         const {
@@ -44,7 +47,6 @@ export async function GET(request: Request) {
     }
   }
 
-  const failureMode = intent === 'member' ? '&mode=member' : '';
   const retryReturn = launchMode ? `&returnTo=${encodeURIComponent(returnTo)}` : '';
-  return NextResponse.redirect(`${origin}/login?error=oauth_failed${failureMode}${retryReturn}`);
+  return NextResponse.redirect(`${origin}/login?error=oauth_failed${retryReturn}`);
 }

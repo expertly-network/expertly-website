@@ -189,13 +189,24 @@ asking anyone else.
 
 ### Step by step
 
-1. **`/login`** (`apps/frontend/app/login/page.tsx`, `components/auth/AuthCard.tsx`) — one combined
-   page with User/Member tabs, matching the design mockup.
-   - **User tab**: first/last name + email + password, single "Continue" button that
-     auto-detects login-vs-signup (tries sign-in, falls back to sign-up only on
-     `invalid_credentials` — see `lib/auth/continue-with-email.ts`).
-   - **Member tab**: LinkedIn OAuth only, no password field (members have no password —
-     provisioning happens via the membership-application approval flow, not self-signup).
+1. **`/login`** (`apps/frontend/app/login/page.tsx`, `components/auth/AuthCard.tsx`) — one page
+   for every role, with a Sign in / Sign up pill switch above the card (`components/auth/AuthTabs.tsx`) (2026-12-05: the User/Member tabs from the design
+   mockup were removed — a member is a client account promoted on approval, so nobody needs to pick
+   a role before signing in; `?view=signup` opens sign-up, the old `?mode=member` is ignored).
+   - **Sign in**: "Continue with LinkedIn" and the email + password form, both visible (members who
+     joined through LinkedIn have no password).
+   - **Sign up**: "Continue with LinkedIn" first; email sign-up (name, work email, password) sits
+     behind a "Prefer not to use LinkedIn? Sign up with email" link — a deliberate nudge towards
+     LinkedIn without making it required.
+   - The column is top-aligned on this page (`AuthLayout align="top"`) so the switch doesn't move
+     when the card's height changes; the right panel shows the two ways to use GrowXQ (users /
+     members) once launched, the founding-seat copy before launch.
+   - After either, the role on the session (`app_role`) decides what the user sees, and they go
+     back to `returnTo`. Only the pre-launch `InviteOnlyAuthCard` and the launch-mode founding
+     invitation card still send `intent=member` (callback sends non-members to `/apply`).
+   - **Founding invitation (`GROWXQ_LAUNCH_MODE=true`, `returnTo=/apply?coupon=LAUNCH100`)**:
+     `AuthCard memberOnly` — "Welcome, Member.", LinkedIn only, no switch and no email option; a
+     failed OAuth retry keeps that `returnTo`.
 2. **Supabase issues a session.** Whether via email/password (`supabase.auth.signInWithPassword`/
    `signUp`) or LinkedIn OAuth (PKCE code exchange in `app/auth/callback/route.ts`), Supabase's own
    servers do the actual authentication. This repo's code never sees a password or handles
@@ -234,7 +245,7 @@ sequenceDiagram
 
     alt Email / password
         Browser->>Supabase: signInWithPassword / signUp
-    else LinkedIn (Member tab)
+    else LinkedIn
         Browser->>Supabase: signInWithOAuth(linkedin_oidc)
         Supabase->>Browser: redirect to LinkedIn, then back with a code
         Browser->>NextFrontend: GET /auth/callback?code=...
@@ -253,29 +264,32 @@ sequenceDiagram
 
 ## Part 1b — Linking LinkedIn to an existing email/password account (membership applications)
 
-Added 2026-09-26. **Plain English:** a `client` who signed up with email/password can still apply
-to become a member, but before they can, we now make them actually connect a real LinkedIn account
-to their existing account — not just paste a profile link. That connection is what lets us trust
-the profile is genuinely theirs and pull a real photo, instead of trusting an unverified pasted
-URL.
+Added 2026-09-26; **made optional 2026-12-05.** **Plain English:** a `client` who signed up with
+email/password can apply to become a member. Until 2026-12-05 they had to connect a real LinkedIn
+account first; too many applicants were reluctant, so connecting is now optional. It still proves
+the profile is genuinely theirs: reviewers see a "LinkedIn connected / not connected" badge on the
+admin application page and check the pasted profile link by hand when it's not connected.
 
 **Technical:** `apps/frontend/components/apply/steps/LinkedInImportStep.tsx` (application wizard
-step 1) checks `supabase.auth.getUserIdentities()` on mount. If no `linkedin_oidc` identity is
-present (i.e. the applicant signed up via the User tab's email/password path, not its "Continue
-with LinkedIn" option), it blocks progress behind a "Connect your LinkedIn" button that calls
-`linkLinkedInIdentity()` (`apps/frontend/lib/auth/linkedin.ts`) —
-`supabase.auth.linkIdentity({ provider: 'linkedin_oidc' })`, **not** `signInWithOAuth()`: this
-attaches a second identity to the *currently signed-in* user rather than starting a new sign-in.
-It redirects through the same PKCE flow and the same `/auth/callback` route as ordinary LinkedIn
-sign-in (no callback-route changes were needed — `exchangeCodeForSession()` completes an identity
-link the same way it completes a sign-in when the flow was started by `linkIdentity()`).
+step 1, "Your LinkedIn profile") always shows the profile-URL field and import — the import works
+from the URL, connected or not. It checks `supabase.auth.getUserIdentities()` on mount only to
+decide what to show under the import card: a "Connect LinkedIn" button when no `linkedin_oidc`
+identity is present, or a "LinkedIn connected" badge. The button calls `linkLinkedInIdentity()`
+(`apps/frontend/lib/auth/linkedin.ts`) — `supabase.auth.linkIdentity({ provider: 'linkedin_oidc' })`,
+**not** `signInWithOAuth()`: this attaches a second identity to the *currently signed-in* user
+rather than starting a new sign-in. It redirects through the same PKCE flow and the same
+`/auth/callback` route as ordinary LinkedIn sign-in.
+
+The backend no longer blocks submission (`400 LINKEDIN_NOT_CONNECTED`, 2026-10-29 → removed
+2026-12-05). Instead `GET /v1/admin/applications/:id` adds `linkedinConnected` from
+`ApplicationsRepository.hasLinkedInIdentity()` (Auth Admin API), omitted if that lookup fails.
 
 **This is deliberately a separate consent from `linkedinImportConsent`.** Connecting (this section)
 verifies identity and, via LinkedIn's own OAuth consent screen, already covers sharing
 name/email/photo with us — it does **not** imply consent to the *scrape*: an applicant can connect
-to satisfy this identity check and still click "Skip — I'll fill this in manually" instead of
+and still click "Skip — I'll fill this in manually" instead of
 running the actual import. `linkedinImportConsent` is a separate, real checkbox (still present,
-unchanged) shown only after connecting, right next to the profile-URL field — "I consent to
+unchanged; since 2026-12-05 shown whether or not LinkedIn is connected), right next to the profile-URL field — "I consent to
 GrowXQ extracting my bio, work history, and education from this LinkedIn profile and displaying
 it on my member listing." It's set `true` only when the applicant actually checks it and runs the
 import via `POST /v1/applications/me/linkedin-import`, never implicitly. (An earlier version of
@@ -284,8 +298,7 @@ conflated the two consents and was reverted.)
 
 **Important limitation:** LinkedIn's OIDC product only exposes `name`/`email`/`picture` — it does
 **not** return the public profile URL/vanity name. So `linkIdentity()` cannot replace the
-URL-based scraper: the applicant still separately provides/confirms their profile URL right after
-connecting, which still feeds `POST /v1/applications/me/linkedin-import` for bio/work-history/
+URL-based scraper: the applicant always provides their profile URL themselves, which feeds `POST /v1/applications/me/linkedin-import` for bio/work-history/
 education. What OAuth linking *does* replace is the unreliable scraped photo — see
 `ApplicationsService.importPhotoFromLinkedIn()`, which reads the linked identity's `picture` claim
 via the Supabase Admin API (`auth.admin.getUserById`) rather than trying to scrape one.
@@ -588,7 +601,8 @@ enabled by default on every table in this repo means the grant alone is not suff
 - **Sensitive authorization is checked fresh by the backend's guards.** Frontend rendering uses
   JWT session claims; the unused DB-fresh frontend helper was removed during cleanup.
 - **Whether LinkedIn-connect (Part 1b) should eventually replace email/password login, not just add
-  to it, is an open product decision — deliberately not implemented.** See Part 1b's own "Open
+  to it, is an open product decision — deliberately not implemented.** (2026-12-05: the product
+  went the other way — connecting is now optional for applicants.) See Part 1b's own "Open
   decision" note for the mechanics (`unlinkIdentity()`) and why it was held back (permanent,
   unrecoverable lockout risk with no account-recovery tooling to fall back on).
 

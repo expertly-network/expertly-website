@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { AuthRightPanel } from '@/components/auth/AuthRightPanel';
 import { Logo } from '@/components/Logo';
+import { isSiteLaunched } from '@/lib/env';
 
 // Shared frame for every auth page (login/signup, forgot-password,
 // reset-password) — logo + the branded two-column grid — so branding never
 // drifts between pages in the same flow. `children` is the left column's
 // content (typically a `Card`).
-export function AuthLayout({ children }: { children: ReactNode }) {
+// `align="top"` (the sign-in / sign-up page) starts the column at the top, so the Sign in / Sign up
+// switch stays put when the card's height changes; AuthCard centres the card itself below it.
+export function AuthLayout({ children, align = 'center' }: { children: ReactNode; align?: 'center' | 'top' }) {
   return (
     <main className="relative min-h-screen">
       {/* Pinned to the page's actual top-left corner (theme.css's standard
@@ -40,10 +43,14 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             though both claim to be "centered". Equal top/bottom padding is
             what makes the two centered blocks land on the same horizontal
             line. */}
-        <div className="mx-auto flex w-full max-w-[640px] flex-col [justify-content:safe_center] px-12 py-24 max-[1000px]:px-8 max-[640px]:px-5">
+        <div
+          className={`mx-auto flex w-full max-w-[640px] flex-col px-12 py-24 max-[1000px]:px-8 max-[640px]:px-5 ${
+            align === 'top' ? 'justify-start min-[1000px]:pt-32' : '[justify-content:safe_center]'
+          }`}
+        >
           {children}
         </div>
-        <AuthRightPanel />
+        <AuthRightPanel launched={isSiteLaunched()} />
       </div>
     </main>
   );

@@ -29,14 +29,24 @@ describe('GrowXQ launch login methods', () => {
     const html = renderToStaticMarkup(result);
     expect(html).toContain('Welcome, Member.');
     expect(html).toContain('Continue with LinkedIn');
-    expect(html).not.toContain('>User</button>');
+    expect(html).not.toContain('>Sign up</button>');
     expect(html).not.toContain('type="password"');
   });
 
-  it('shows LinkedIn alone on the Member tab', async () => {
+  it('treats the retired ?mode=member like any other sign-in: one page, LinkedIn and email', async () => {
     const result = await LoginPage({ searchParams: Promise.resolve({ mode: 'member' }) });
     const html = renderToStaticMarkup(result);
     expect(html).toContain('Continue with LinkedIn');
+    expect(html).toContain('type="password"');
+    expect(html).toContain('>Sign up</button>');
+  });
+
+  it('opens the sign-up side with email tucked behind a link', async () => {
+    const result = await LoginPage({ searchParams: Promise.resolve({ view: 'signup' }) });
+    const html = renderToStaticMarkup(result);
+    expect(html).toContain('Create your account.');
+    expect(html).toContain('Continue with LinkedIn');
+    expect(html).toContain('Sign up with email');
     expect(html).not.toContain('type="password"');
   });
 });

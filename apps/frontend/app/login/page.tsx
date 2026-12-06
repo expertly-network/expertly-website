@@ -6,9 +6,10 @@ import { AuthLayout } from '@/components/auth/AuthLayout';
 import { InviteOnlyAuthCard } from '@/components/auth/InviteOnlyAuthCard';
 import { isGrowXqLaunchMode, isSiteLaunched } from '@/lib/env';
 import { FOUNDING_APPLICATION_PATH } from '@/lib/launch';
-import type { AuthMode } from '@/components/auth/AuthTabs';
 
-export default async function LoginPage(props: { searchParams: Promise<{ mode?: string; returnTo?: string }> }) {
+export default async function LoginPage(props: {
+  searchParams: Promise<{ mode?: string; view?: string; returnTo?: string }>;
+}) {
   const searchParams = await props.searchParams;
   const returnTo = safeReturnTo(searchParams.returnTo);
   const launchMode = isGrowXqLaunchMode();
@@ -25,12 +26,14 @@ export default async function LoginPage(props: { searchParams: Promise<{ mode?: 
     );
   }
 
-  const initialMode: AuthMode = searchParams.mode === 'member' ? 'member' : 'user';
+  // `?view=signup` opens the sign-up side; everything else (including the retired `?mode=member`)
+  // opens sign-in.
+  const initialView = searchParams.view === 'signup' ? 'signup' : 'signin';
 
   return (
-    <AuthLayout>
+    <AuthLayout align="top">
       <AuthCard
-        initialMode={initialMode}
+        initialView={initialView}
         returnTo={returnTo}
         memberOnly={launchMode && returnTo === FOUNDING_APPLICATION_PATH}
       />

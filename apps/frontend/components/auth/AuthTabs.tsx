@@ -1,33 +1,30 @@
 'use client';
 
-export type AuthMode = 'user' | 'member';
+export type AuthView = 'signin' | 'signup';
 
-interface AuthTabsProps {
-  mode: AuthMode;
-  onChange: (mode: AuthMode) => void;
-}
+const TABS: { view: AuthView; label: string }[] = [
+  { view: 'signin', label: 'Sign in' },
+  { view: 'signup', label: 'Sign up' },
+];
 
-export function AuthTabs({ mode, onChange }: AuthTabsProps) {
+// The pill switch above the auth card (same spot and look as the old User / Member switch).
+export function AuthTabs({ view, onChange }: { view: AuthView; onChange: (view: AuthView) => void }) {
   return (
-    <div className="mb-6 inline-flex w-fit self-start rounded-full border border-line bg-bg-alt p-1">
-      <button
-        type="button"
-        onClick={() => onChange('user')}
-        className={`min-h-11 rounded-full px-[18px] sm:min-h-[36px] py-2 text-[13px] font-medium transition-colors ${
-          mode === 'user' ? 'bg-ink text-bg' : 'text-ink-3 hover:text-ink'
-        }`}
-      >
-        User
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange('member')}
-        className={`min-h-11 rounded-full px-[18px] sm:min-h-[36px] py-2 text-[13px] font-medium transition-colors ${
-          mode === 'member' ? 'bg-ink text-bg' : 'text-ink-3 hover:text-ink'
-        }`}
-      >
-        Member
-      </button>
+    <div role="tablist" className="mb-6 inline-flex w-fit self-start rounded-full border border-line bg-bg-alt p-1">
+      {TABS.map((tab) => (
+        <button
+          key={tab.view}
+          type="button"
+          role="tab"
+          aria-selected={view === tab.view}
+          onClick={() => onChange(tab.view)}
+          className={`min-h-11 rounded-full px-[18px] py-2 text-[13px] font-medium transition-colors sm:min-h-[36px] ${
+            view === tab.view ? 'bg-ink text-bg' : 'text-ink-3 hover:text-ink'
+          }`}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 }

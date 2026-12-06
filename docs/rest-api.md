@@ -174,8 +174,9 @@ satisfies a `member` check) is wrong here; enforced as an explicit check in
 the auth guard, passes body validation) and then gets a `403`, not a `401`/`400` — a deliberate
 ordering: NestJS validates the request body before the controller method (and this role check)
 ever runs, so a malformed body from a non-client caller surfaces as `400` first, not `403`.
-Submitting (`status: 'submitted'`) also requires a LinkedIn identity linked to the account
-(`docs/auth.md` Part 1b) — checked server-side since 2026-10-29: `400 LINKEDIN_NOT_CONNECTED`.
+Submitting does **not** require a linked LinkedIn identity: the 2026-10-29 `400
+LINKEDIN_NOT_CONNECTED` check was removed 2026-12-05, so applicants who signed up with email can
+submit (`docs/auth.md` Part 1b). Reviewers see `linkedinConnected` on the admin detail instead.
 Draft writes are conditional on the row still being a draft: a save that races a submit or a
 decision gets `409 APPLICATION_LOCKED` instead of overwriting validated fields.
 Rate-limited on its own `application-save` bucket (20/min, 60/hour, 200/day — a submit with a wrong
@@ -423,6 +424,10 @@ Optional `?status=` (one of the application statuses, else `400`) narrows it ser
 Full detail for the admin review page (`apps/frontend/app/(shell)/admin/applications/[id]/`) — the
 exact same `ApplicationDto` shape the applicant sees on their own `GET /v1/applications/me`,
 including `servicePreferences[]` so the admin can pick which one to approve.
+Plus one admin-only field (2026-12-05): `linkedinConnected?: boolean` — whether the applicant has
+a LinkedIn identity on their account (signed up with LinkedIn, or linked it on wizard step 1).
+Connecting is optional, so `false` means only the pasted `linkedinUrl` vouches for the profile.
+Omitted if the Auth Admin lookup fails (the page still loads) and never set on `/applications/me`.
 
 **Response `200`:** `ApplicationDto`. **Errors:** `401`/`403` per the 🛡️ badge · `404` no such
 application. Codes: `404 APPLICATION_NOT_FOUND`.

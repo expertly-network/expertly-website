@@ -13,7 +13,8 @@ export function SignUpForm({
   onCheckEmailChange,
 }: {
   returnTo: string;
-  onSwitchToSignIn: () => void;
+  /** Omitted when a Sign in / Sign up switch already sits above the card. */
+  onSwitchToSignIn?: () => void;
   onCheckEmailChange: (checking: boolean) => void;
 }) {
   const router = useRouter();
@@ -142,12 +143,14 @@ export function SignUpForm({
         {!submitting && <span aria-hidden="true">→</span>}
       </Button>
 
-      <p className="text-center text-[13px] text-ink-3">
-        Already have an account?{' '}
-        <button type="button" onClick={onSwitchToSignIn} className="font-medium text-accent hover:underline">
-          Sign in
-        </button>
-      </p>
+      {onSwitchToSignIn && (
+        <p className="text-center text-[13px] text-ink-3">
+          Already have an account?{' '}
+          <button type="button" onClick={onSwitchToSignIn} className="font-medium text-accent hover:underline">
+            Sign in
+          </button>
+        </p>
+      )}
     </form>
   );
 }

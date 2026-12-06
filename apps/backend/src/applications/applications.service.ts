@@ -256,14 +256,8 @@ export class ApplicationsService {
       // resolved consent_policies version, never the client's raw boolean) — the "did they tick
       // it" signal for validation comes directly from the DTO, not from the row.
       this.assertComplete(merged, dto.backgroundCheckConsent === true);
-      // docs/auth.md Part 1b: a connected LinkedIn account is what verifies the applicant is the
-      // person in the profile — enforced here, not only by the wizard.
-      if (!(await this.applicationsRepository.hasLinkedInIdentity(user.id))) {
-        throw new BadRequestException({
-          code: 'LINKEDIN_NOT_CONNECTED',
-          message: 'Connect your LinkedIn account before submitting your application.',
-        });
-      }
+      // Connecting LinkedIn is optional (2026-12-05, docs/auth.md Part 1b): applicants who signed
+      // up with email can submit. Reviewers see whether it's connected via getForReview().
 
       // assertComplete() above guarantees both are set (REQUIRED_TO_SUBMIT).
       const selectedTier = computeTier(merged.years_of_experience as number);
@@ -609,10 +603,29 @@ export class ApplicationsService {
 
   // 🛡️ manageApplications — the exact same ApplicationDto shape the applicant sees on their own
   // review step, for the admin detail page.
+  // Adds `linkedinConnected` (admin view only), so reviewers can tell an applicant who proved the
+  // profile is theirs by connecting LinkedIn from one who only pasted a profile link.
   async getForReview(id: string): Promise<ApplicationDto> {
     const application = await this.applicationsRepository.findByIdForReview(id);
-    const serviceDetails = await this.resolveServiceDetails(application.service_preferences ?? []);
-    return this.toDto(application, serviceDetails);
+    const [serviceDetails, linkedinConnected] = await Promise.all([
+      this.resolveServiceDetails(application.service_preferences ?? []),
+      this.linkedInConnectedOrUnknown(application.applicant_id),
+    ]);
+    const dto = await this.toDto(application, serviceDetails);
+    return linkedinConnected === undefined ? dto : { ...dto, linkedinConnected };
+  }
+
+  // Best-effort: an Auth Admin API hiccup leaves the badge out rather than failing the whole
+  // review page.
+  private async linkedInConnectedOrUnknown(applicantId: string): Promise<boolean | undefined> {
+    try {
+      return await this.applicationsRepository.hasLinkedInIdentity(applicantId);
+    } catch (error) {
+      this.logger.warn(
+        `LinkedIn identity lookup failed for ${applicantId}: ${error instanceof Error ? error.message : String(error)}`
+      );
+      return undefined;
+    }
   }
 
   // Records an admin decision and provisions a member profile on approval.

@@ -68,9 +68,9 @@ export function SignInForm({ returnTo, onSwitchToSignUp }: { returnTo: string; o
 
       {onSwitchToSignUp && (
         <p className="text-center text-[13px] text-ink-3">
-          Not a user?{' '}
+          New to GrowXQ?{' '}
           <button type="button" onClick={onSwitchToSignUp} className="font-medium text-accent hover:underline">
-            Become one
+            Create an account
           </button>
         </p>
       )}

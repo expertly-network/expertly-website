@@ -1,18 +1,15 @@
 import { createClient } from '@/lib/supabase/client';
 import { mapAuthError } from '@/lib/auth/errors';
 
-// Starts the LinkedIn OAuth flow; `intent` is read back by the callback route to decide the
-// post-login destination.
-export async function signInWithLinkedIn(
-  returnTo: string,
-  intent: 'user' | 'member'
-): Promise<{ error: string | null }> {
+// Starts the LinkedIn OAuth flow. `intent: 'member'` (pre-launch invite-only card only) is read
+// back by the callback route, which then sends anyone who isn't a member yet to /apply.
+export async function signInWithLinkedIn(returnTo: string, intent?: 'member'): Promise<{ error: string | null }> {
   const supabase = createClient();
 
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'linkedin_oidc',
     options: {
-      redirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}&intent=${intent}`,
+      redirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}${intent ? `&intent=${intent}` : ''}`,
     },
   });
 
@@ -20,8 +17,8 @@ export async function signInWithLinkedIn(
 }
 
 // Links a LinkedIn identity to the currently signed-in (already-authenticated) account, rather
-// than starting a new sign-in — used by the application flow to require a real LinkedIn OAuth
-// connection from applicants who originally signed up with email/password. Requires "Manual
+// than starting a new sign-in — offered (optionally) in the application flow to applicants who
+// signed up with email/password; a connected account shows admins a "LinkedIn connected" badge. Requires "Manual
 // linking" to be enabled under Supabase Dashboard → Authentication → Settings.
 export async function linkLinkedInIdentity(returnTo: string): Promise<{ error: string | null }> {
   const supabase = createClient();

@@ -382,6 +382,7 @@ export function ApplicationReviewDetail({
 
         <aside className="sticky top-24 w-[320px] flex-none max-[1023px]:static max-[1023px]:w-full">
           <Card padding="md">
+            <LinkedInConnectedNote connected={application.linkedinConnected} />
             {isReviewable ? (
               <>
                 <h2 className="text-title text-ink">Decision</h2>
@@ -513,6 +514,25 @@ export function ApplicationReviewDetail({
           </Card>
         </aside>
       </div>
+    </div>
+  );
+}
+
+// Whether the applicant connected a LinkedIn account (signed up with it or linked it on step 1),
+// which proves the profile link is theirs. Connecting is optional, so "not connected" means the
+// pasted profile link needs checking by hand. Hidden when the API couldn't tell (field omitted).
+function LinkedInConnectedNote({ connected }: { connected: boolean | undefined }) {
+  if (connected === undefined) return null;
+  return (
+    <div className="mb-5 border-b border-line pb-5">
+      <Badge variant={connected ? 'success' : 'neutral'}>
+        {connected ? 'LinkedIn connected' : 'LinkedIn not connected'}
+      </Badge>
+      <p className="mt-2 text-xs text-ink-3">
+        {connected
+          ? 'The applicant signed in with this LinkedIn account, so the profile is theirs.'
+          : 'Signed up with email. Check the LinkedIn profile link by hand.'}
+      </p>
     </div>
   );
 }

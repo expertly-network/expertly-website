@@ -116,7 +116,7 @@ values-only addition to the same CSS-variable pattern.
 - **Links / small CTAs inside content** (e.g. "Forgot password?"): `text-accent`.
 - **Neutral badge/chip**: `bg-bg-alt` + `text-ink-2`.
 - **High-emphasis chip**: `bg-ink` + `text-bg`.
-- **Brand-tinted chip/badge**: accent-tinted background (`color-mix(in oklab, var(--accent) 10%, transparent)`, already used in `MemberBenefitsPanel`'s badge) + `text-accent`.
+- **Brand-tinted chip/badge**: accent-tinted background (`color-mix(in oklab, var(--accent) 10%, transparent)`) + `text-accent`.
 - **Dark surfaces** (`AuthRightPanel`, nav/footer `nav-green` chrome): white / `white/NN` opacity
   variants only — never the `ink` family, it has no contrast there.
 - **Success/verified indicator**: `text-ok`.

@@ -9,8 +9,8 @@ import { signInWithLinkedIn } from '@/lib/auth/linkedin';
 import { USER_AGREEMENT_URL, PRIVACY_POLICY_URL } from '@/lib/legal';
 
 // Pre-launch (SITE_LAUNCHED=false) replacement for AuthCard: the site is invite-only, so there's
-// no User/Member toggle and no email sign-up — the application requires LinkedIn anyway, so it's
-// the one way in. Signs in with the 'member' intent, which sends anyone who isn't a member yet on
+// no sign-up toggle and no email sign-up — LinkedIn is the one way in while invites are by hand.
+// Signs in with the 'member' intent, which sends anyone who isn't a member yet on
 // to /apply (app/auth/callback/route.ts).
 // `emailSignIn` (/login?mode=email, linked from nowhere) is the admins' door: their accounts are
 // email/password, and they still need to reach /admin before launch. Sign-in only, no sign-up.

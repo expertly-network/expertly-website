@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { StepActions } from '@/components/apply/StepActions';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { ImportingLoader } from '@/components/apply/ImportingLoader';
@@ -35,22 +36,22 @@ export function LinkedInImportStep({
   const [importDone, setImportDone] = useState(false);
   const pendingAdvanceRef = useRef<Partial<WizardFormState> | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
-  // null = still checking; applicants must connect a real LinkedIn account before they can
-  // continue — this is what lets us trust the profile being imported/displayed is genuinely
-  // theirs, and replaces the old "just paste any URL" flow.
+  // null = still checking. Connecting is optional (2026-12-05): applicants who signed up with
+  // email can apply without it. A connected account confirms the profile is genuinely theirs and
+  // shows reviewers a "LinkedIn connected" badge (docs/auth.md Part 1b).
   const [linkedinLinked, setLinkedinLinked] = useState<boolean | null>(null);
   const [linkPending, setLinkPending] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   // Two separate consents: connecting LinkedIn (linkedinLinked, above) verifies identity; this
   // checkbox is the applicant's consent to GrowXQ actually extracting bio/work-history/
-  // education text from their public profile and displaying it on their member listing. Being
-  // connected doesn't imply the second — an applicant can connect to satisfy the identity check
-  // and still choose "Skip" to enter everything manually instead.
+  // education text from their public profile and displaying it on their member listing. Neither
+  // implies the other: the import works from the pasted URL whether or not LinkedIn is connected,
+  // and a connected applicant can still choose "Skip" to enter everything manually instead.
   const canImport = form.linkedinUrl.trim().length > 0 && form.linkedinImportConsent && !importing;
   // Stays busy through both the import and the parent's save-and-advance call.
   const busy = importing || Boolean(saving);
 
-  // Just UI-gating here — actually reconciling linkedinImportConsent/photoUrl once a LinkedIn
+  // Only drives the optional connect row — actually reconciling linkedinImportConsent/photoUrl once a LinkedIn
   // identity is confirmed happens centrally in ApplicationWizard (see its comment), since
   // connecting LinkedIn's full-page redirect can land back on any step, not necessarily this one.
   useEffect(() => {
@@ -169,43 +170,12 @@ export function LinkedInImportStep({
     }
   }
 
-  if (linkedinLinked === null) {
-    return (
-      <div>
-        <h2 className="text-heading text-ink">Connect your LinkedIn.</h2>
-        <div className="mt-7 rounded-2xl border border-line bg-bg-alt">
-          <ImportingLoader />
-        </div>
-      </div>
-    );
-  }
-
-  if (!linkedinLinked) {
-    return (
-      <div>
-        <h2 className="text-heading text-ink">Connect your LinkedIn.</h2>
-        <p className="mt-2 text-lede text-ink-3">
-          Membership applicants must connect a real LinkedIn account — this confirms the profile you&apos;re applying
-          with is genuinely yours and lets us pull your photo automatically.
-        </p>
-
-        <div className="mt-7 flex flex-col gap-4 rounded-2xl border border-line bg-bg-alt p-6">
-          <ErrorBanner message={linkError} />
-          <Button type="button" onClick={handleConnect} disabled={linkPending} fullWidth>
-            {linkPending ? 'Redirecting to LinkedIn…' : 'Connect your LinkedIn'}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
-      <h2 className="text-heading text-ink">Connect your LinkedIn.</h2>
+      <h2 className="text-heading text-ink">Your LinkedIn profile.</h2>
       <p className="mt-2 text-lede text-ink-3">
-        Your LinkedIn account is connected. We&apos;ll pre-fill what we can from your public profile — you&apos;ll
-        review and can edit everything before submitting. Skip this if you&apos;d rather add it manually in the next
-        step.
+        Paste your LinkedIn profile link and we&apos;ll pre-fill what we can — you&apos;ll review and can edit
+        everything before submitting. Skip this if you&apos;d rather add it manually in the next step.
       </p>
 
       {busy ? (
@@ -250,6 +220,13 @@ export function LinkedInImportStep({
             </label>
           </div>
 
+          <LinkedInConnectRow
+            linked={linkedinLinked}
+            pending={linkPending}
+            error={linkError}
+            onConnect={handleConnect}
+          />
+
           {(importError || saveError) && (
             <div className="mt-6">
               <ErrorBanner message={importError ?? saveError ?? null} />
@@ -269,6 +246,46 @@ export function LinkedInImportStep({
           />
         </>
       )}
+    </div>
+  );
+}
+
+// Optional identity check under the import card: a connect button for applicants who signed up
+// with email, a quiet confirmation for those already connected, nothing while still checking.
+function LinkedInConnectRow({
+  linked,
+  pending,
+  error,
+  onConnect,
+}: {
+  linked: boolean | null;
+  pending: boolean;
+  error: string | null;
+  onConnect: () => void;
+}) {
+  if (linked === null) return null;
+  if (linked) {
+    return (
+      <p className="mt-4 flex items-center gap-2 text-sm text-ink-3">
+        <Badge variant="success">LinkedIn connected</Badge>
+        Your profile is verified as yours.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-line p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-sm font-medium text-ink">Connect your LinkedIn account (optional)</p>
+        <p className="mt-1 text-sm text-ink-3">Confirms this profile is yours, which helps your application review.</p>
+        {error && (
+          <div className="mt-3">
+            <ErrorBanner message={error} />
+          </div>
+        )}
+      </div>
+      <Button type="button" variant="secondary" size="sm" onClick={onConnect} disabled={pending} className="flex-none">
+        {pending ? 'Redirecting…' : 'Connect LinkedIn'}
+      </Button>
     </div>
   );
 }

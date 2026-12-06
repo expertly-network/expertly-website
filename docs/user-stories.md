@@ -47,18 +47,27 @@ before signing up.
 
 ## US-02 — Signup and Authentication ✅
 
-### US-02-01: Signing up as a client
-As a prospective client, I want to sign up with email/password so I can book consultations and
-apply for membership later.
-- [ ] `client` tab on the combined login/signup page auto-detects login-vs-signup (tries sign-in,
-      falls back to sign-up only on `invalid_credentials`)
+### US-02-01: Signing up (one page for every role)
+As anyone joining GrowXQ — a client, or an expert who'll apply for membership — I want one
+sign-up page, so I don't have to pick a role before I have an account. (2026-12-05: replaced the
+User/Member tabs; a member is a client account promoted on approval, so sign-up never needed one.)
+- [ ] `/login` has a Sign in / Sign up switch above the card (where User/Member used to be);
+      `?view=signup` opens sign-up
+- [ ] Sign up leads with "Continue with LinkedIn"; email sign-up sits behind a "Prefer not to use
+      LinkedIn? Sign up with email" link that opens the form in place and stays open after an error
+      or the "check your email" state
+- [ ] The Sign in / Sign up switch stays in place when switching (column is top-aligned)
+- [ ] The side panel describes both users and members (founding-seat copy only pre-launch)
 - [ ] Doesn't leak whether an email is already registered via error text (uses Supabase's
       `identities: []` signal instead)
 
-### US-02-02: Logging in as a member via LinkedIn
-As a vetted expert, I want to log in via LinkedIn OAuth (no password) so my identity is verified
-through a professional network.
-- [ ] `member` tab is LinkedIn-only, no password field
+### US-02-02: Signing in, by LinkedIn or email
+As a returning user or member, I want to sign in with whichever method my account has.
+- [ ] Sign in shows "Continue with LinkedIn" and the email + password form together (members who
+      joined through LinkedIn have no password)
+- [ ] What the user sees afterwards comes from the role on their session (`app_role`), not from
+      anything picked on the sign-in page; they return to `returnTo` ("Apply for membership" →
+      `/apply`)
 - [ ] PKCE code-exchange completes via `/auth/callback` and redirects to the public domain, not
       `0.0.0.0` or a build-time host (see commit history — this regressed once already)
 - [ ] Session is cookie-based (`@supabase/ssr`), readable by Server Components and middleware
@@ -94,9 +103,11 @@ of fields.
       `N8nLinkedInImportProvider` — the mock fallback was removed 2026-09-26; a missing
       `LINKEDIN_IMPORT_WEBHOOK_URL` now throws instead of returning fake data — see the spec doc
       §5) — imported fields are visually tagged and the tag clears the moment the applicant edits
-      that field. Applicants who signed up via email/password must first connect a real LinkedIn
-      account (OAuth identity link, not just a pasted URL) before this step proceeds — see
-      `docs/auth.md` Part 1b.
+      that field. The import works from the pasted profile URL, so it needs no connected account.
+      Connecting LinkedIn is optional (2026-12-05; it used to block this step and submit — see
+      `docs/auth.md` Part 1b): step 1 offers "Connect LinkedIn" to email sign-ups, and the admin
+      review page shows a "LinkedIn connected / not connected" badge. The LinkedIn profile URL
+      itself stays required (step 2).
 - [x] Review step shows every collected field before final submit
 - [x] Progress is saved to the backend as the applicant advances (not frontend-only) — leaving and
       returning resumes at the last-saved step with prior data intact

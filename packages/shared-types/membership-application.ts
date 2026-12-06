@@ -184,6 +184,12 @@ export class ApplicationDto {
   @ApiProperty({ nullable: true, type: String }) city!: string | null;
   @ApiProperty({ nullable: true, type: String }) linkedinUrl!: string | null;
   @ApiProperty({ nullable: true, type: Boolean }) linkedinImportConsent!: boolean | null;
+  /**
+   * Admin detail view only (GET /v1/admin/applications/:id): whether the applicant has connected a
+   * LinkedIn account (signed up with LinkedIn or linked it later). Omitted on the applicant's own
+   * endpoints, and when the lookup fails.
+   */
+  @ApiPropertyOptional({ type: Boolean }) linkedinConnected?: boolean;
   @ApiProperty({ nullable: true, type: Boolean }) backgroundCheckConsent!: boolean | null;
   @ApiProperty({ nullable: true, type: String }) termsVersionAgreed!: string | null;
   @ApiProperty({ nullable: true, type: String }) privacyVersionAgreed!: string | null;
