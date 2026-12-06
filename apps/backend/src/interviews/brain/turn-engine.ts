@@ -70,14 +70,22 @@ export class TurnEngine {
   }): AsyncGenerator<TurnChunk> {
     const found = await this.repo.findByTokenHash(hashSessionToken(input.sessionToken));
     const now = Date.now();
-    if (
-      !found ||
-      found.interview.status !== 'in_progress' ||
-      found.connection.endedAt !== null ||
-      Date.parse(found.connection.sessionTokenExpiresAt) < now ||
-      !found.interview.plan ||
-      !found.interview.ledger
-    ) {
+    const refusal = !found
+      ? 'unknown session token'
+      : found.interview.status !== 'in_progress'
+        ? `interview is ${found.interview.status}`
+        : found.connection.endedAt !== null
+          ? 'connection already ended'
+          : Date.parse(found.connection.sessionTokenExpiresAt) < now
+            ? 'session token expired'
+            : !found.interview.plan || !found.interview.ledger
+              ? 'interview has no plan'
+              : null;
+    if (refusal || !found) {
+      // Says why the interviewer closed the call at once; never logs the token itself.
+      this.logger.warn(
+        `Turn refused (${refusal})${found ? ` for connection ${found.connection.id}` : ''}; closing the call.`
+      );
       yield { type: 'text', text: CLOSING_LINE };
       if (input.canEndCall) yield { type: 'end_call' };
       return;

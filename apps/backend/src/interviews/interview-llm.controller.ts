@@ -1,6 +1,6 @@
 // interview-llm.controller.ts
-import { Body, Controller, HttpCode, Logger, Post, Res, UseGuards } from '@nestjs/common';
-import type { FastifyReply } from 'fastify';
+import { Body, Controller, HttpCode, Logger, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Public } from '../auth/decorators/public.decorator';
@@ -34,6 +34,8 @@ function toChat(messages: z.infer<typeof requestSchema>['messages']): ChatMessag
   });
 }
 
+const accessLogger = new Logger('HTTP');
+
 @Public()
 @UseGuards(InterviewLlmGuard)
 @Controller('interviews/llm')
@@ -43,8 +45,11 @@ export class InterviewLlmController {
 
   @Post('chat/completions')
   @HttpCode(200)
-  async complete(@Body() body: unknown, @Res() reply: FastifyReply): Promise<void> {
+  async complete(@Body() body: unknown, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    const startedMs = Date.now();
+    let outcome = 'ok';
     const parsed = requestSchema.safeParse(body);
+    // A hijacked reply skips the HTTP access log (main.ts onResponse), so this route logs its own line.
     reply.hijack();
     const raw = reply.raw;
     raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
@@ -54,6 +59,7 @@ export class InterviewLlmController {
     raw.on('close', () => abort.abort());
     try {
       if (!parsed.success) {
+        outcome = 'invalid request';
         raw.write(sseChunk(id, created, { content: "Sorry, let's try that again." }, null));
       } else {
         const canEndCall = (parsed.data.tools ?? []).some((t) => t.function?.name === 'end_call');
@@ -65,6 +71,7 @@ export class InterviewLlmController {
         })) {
           if (chunk.type === 'text') raw.write(sseChunk(id, created, { content: chunk.text }, null));
           else {
+            outcome = 'ended call';
             raw.write(
               sseChunk(id, created, { toolCall: { id: `call_${randomUUID()}`, name: 'end_call' } }, 'tool_calls')
             );
@@ -73,11 +80,15 @@ export class InterviewLlmController {
       }
       raw.write(sseChunk(id, created, {}, 'stop'));
     } catch (error: unknown) {
+      outcome = 'failed';
       this.logger.error(`Interview turn failed: ${error instanceof Error ? error.message : String(error)}`);
       raw.write(sseChunk(id, created, { content: 'Sorry, could you say that again?' }, 'stop'));
     } finally {
       raw.write(SSE_DONE);
       raw.end();
+      const line = `POST /v1/interviews/llm/chat/completions 200 ${Date.now() - startedMs}ms turn=${outcome} reqId=${request.id}`;
+      if (outcome === 'ok' || outcome === 'ended call') accessLogger.log(line);
+      else accessLogger.warn(line);
     }
   }
 }

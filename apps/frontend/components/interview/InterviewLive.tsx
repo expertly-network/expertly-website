@@ -33,8 +33,11 @@ function mmss(total: number): string {
 interface LiveProps {
   session: StartInterviewResponse;
   firstName: string;
-  /** The voice session ended (by the member, the interviewer, or a dropped connection). */
-  onEnded: (error?: string) => void;
+  /**
+   * The voice session ended (by the member, the interviewer, or a dropped connection). `heard` is
+   * false when nothing was said at all: the voice provider refused or never set up the call.
+   */
+  onEnded: (end: { error?: string; heard: boolean }) => void;
 }
 
 // useConversation must sit inside a ConversationProvider (SDK requirement).
@@ -56,11 +59,13 @@ function LiveCall({ session, firstName, onEnded }: LiveProps) {
   const started = useRef(false);
   const nextId = useRef(0);
   const connectionError = useRef<string | null>(null);
+  const heard = useRef(false);
 
   const conversation = useConversation({
     micMuted: muted,
     // The interviewer's reply streams in parts while it's spoken: show it live, final on "stop".
     onAgentChatResponsePart: (part) => {
+      heard.current = true;
       setTurns((prev) => {
         const last = prev.at(-1);
         if (part.type === 'start' || !last || last.role !== 'agent' || last.final)
@@ -73,6 +78,7 @@ function LiveCall({ session, firstName, onEnded }: LiveProps) {
     // Final transcripts: the member's speech, and the agent's full text (replaces the streamed one).
     onMessage: ({ message, role }) => {
       if (!message.trim()) return;
+      heard.current = true;
       setTurns((prev) => {
         const last = prev.at(-1);
         if (role === 'agent' && last?.role === 'agent')
@@ -86,7 +92,10 @@ function LiveCall({ session, firstName, onEnded }: LiveProps) {
       setFailed('The connection had a problem.');
     },
     onDisconnect: (details) =>
-      onEnded(details.reason === 'error' ? details.message : (connectionError.current ?? undefined)),
+      onEnded({
+        error: details.reason === 'error' ? details.message : (connectionError.current ?? undefined),
+        heard: heard.current,
+      }),
   });
 
   // React replays effects in development. Defer the SDK start until after that replay;

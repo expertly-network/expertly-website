@@ -1129,7 +1129,7 @@ written, so new AI fields need no migration. The admin-only `assessment` column 
 dropped — verification detail now lives in `interview_scorings.result` (below), which is scoped
 and typed (`InterviewScoringResultDto`) rather than a loose admin-only blob.
 
-Enum `interview_status`: `ready` (created/planned, never connected) → `in_progress` →
+Enum `interview_status`: `ready` (created/planned, never connected — also restored when a call ends with no time used and no turn, e.g. the voice provider refused it) → `in_progress` →
 `interrupted` (dropped before wrap-up; reconnect allowed until `reconnect_until`) → `processing` →
 `completed` | `failed`; plus `voided` (admin granted a redo; kept for history).
 

@@ -37,7 +37,7 @@ export class InterviewCallEnd {
     });
     // A connection the sweep already closed was charged then; count only the difference now.
     const charged = connection.endedAt ? (connection.durationSeconds ?? 0) : 0;
-    await this.advance(interview, result.durationSeconds - charged, now);
+    await this.advance(interview, result.durationSeconds - charged, now, connection);
   }
 
   /**
@@ -52,11 +52,28 @@ export class InterviewCallEnd {
       endedAt: now.toISOString(),
       durationSeconds: Math.max(0, Math.round(chargeSeconds)),
     });
-    await this.advance(interview, chargeSeconds, now);
+    await this.advance(interview, chargeSeconds, now, connection);
   }
 
-  private async advance(interview: InterviewRow, addSeconds: number, now: Date): Promise<void> {
+  private async advance(
+    interview: InterviewRow,
+    addSeconds: number,
+    now: Date,
+    connection: ConnectionRow
+  ): Promise<void> {
     if (!['ready', 'in_progress', 'interrupted', 'processing'].includes(interview.status)) return;
+    // Nothing happened yet: no time used, no turn ever reached us (the voice provider refused the
+    // call, or it never connected). The member simply hasn't started: back to ready, no reconnect
+    // window, and the page offers a fresh start instead of "your call was interrupted".
+    if (
+      interview.status !== 'processing' &&
+      interview.elapsedSeconds === 0 &&
+      addSeconds <= 0 &&
+      !connection.firstTurnAt
+    ) {
+      await this.repo.updateInterview(interview.id, { status: 'ready', reconnectUntil: null });
+      return;
+    }
     const elapsedSeconds = Math.min(this.config.maxSeconds, interview.elapsedSeconds + Math.max(0, addSeconds));
     const finished =
       interview.status === 'processing' ||

@@ -89,13 +89,33 @@ describe('InterviewReconcile.reconcile', () => {
     expect(out).toBe('open');
     expect(repo.updateConnection).not.toHaveBeenCalled();
   });
-  it('closes a connection that never reached ElevenLabs, without charging time', async () => {
+  it('closes a connection that never reached ElevenLabs, and the member can simply start again', async () => {
     const { service, repo, el } = setup();
     const out = await service.reconcile({ connection: connection(), interview: interview() }, NOW);
     expect(out).toBe('closed');
     expect(el.conversation).not.toHaveBeenCalled();
     expect(repo.updateConnection.mock.calls[0][1]).toMatchObject({ durationSeconds: 0 });
-    expect(repo.updateInterview.mock.calls[0][1]).toMatchObject({ status: 'interrupted', elapsedSeconds: 0 });
+    expect(repo.updateInterview.mock.calls[0][1]).toEqual({ status: 'ready', reconnectUntil: null });
+  });
+  it('treats a call ElevenLabs refused (failed, 0 seconds, no turn) as never started', async () => {
+    const { service, repo } = setup({ ...finished(0), status: 'failed', transcript: [] });
+    const out = await service.reconcile(
+      { connection: connection({ elevenlabsConversationId: 'conv_1' }), interview: interview() },
+      NOW
+    );
+    expect(out).toBe('closed');
+    expect(repo.updateInterview.mock.calls[0][1]).toEqual({ status: 'ready', reconnectUntil: null });
+  });
+  it('keeps a reconnect window when a zero-second call follows real interview time', async () => {
+    const { service, repo } = setup({ ...finished(0), status: 'failed', transcript: [] });
+    await service.reconcile(
+      {
+        connection: connection({ elevenlabsConversationId: 'conv_1' }),
+        interview: interview({ status: 'in_progress', elapsedSeconds: 240 }),
+      },
+      NOW
+    );
+    expect(repo.updateInterview.mock.calls[0][1]).toMatchObject({ status: 'interrupted', elapsedSeconds: 240 });
   });
   it('leaves a just-started connection alone while it connects', async () => {
     const { service, repo } = setup();

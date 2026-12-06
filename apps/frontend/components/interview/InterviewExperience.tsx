@@ -12,6 +12,8 @@ import { InterviewResults } from './InterviewResults';
 import { interviewErrorMessage, MicBlockedError } from './interview-errors';
 
 const POLL_MS = 10_000;
+const UNAVAILABLE =
+  'The interviewer wasn’t available just now, so the call didn’t start. No interview time was used. Please try again in a few minutes.';
 
 export function InterviewExperience({
   initial,
@@ -27,6 +29,8 @@ export function InterviewExperience({
   const [session, setSession] = useState<StartInterviewResponse | null>(null);
   const [starting, setStarting] = useState(false);
   const [checking, setChecking] = useState(false);
+  // The last call never started (the voice provider refused it): no time was used.
+  const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -56,6 +60,7 @@ export function InterviewExperience({
 
   async function onStart(audioOptIn: boolean) {
     setError(null);
+    setUnavailable(false);
     setStarting(true);
     try {
       try {
@@ -80,9 +85,11 @@ export function InterviewExperience({
       <InterviewLive
         session={session}
         firstName={firstName}
-        onEnded={(reason) => {
+        onEnded={({ error: reason, heard }) => {
           setSession(null);
-          if (reason)
+          setUnavailable(!heard);
+          if (!heard) setError(UNAVAILABLE);
+          else if (reason)
             setError(
               process.env.NODE_ENV === 'production'
                 ? 'The voice connection ended unexpectedly.'
@@ -96,7 +103,15 @@ export function InterviewExperience({
     );
   }
 
-  if (checking) return <StatusCard title="Wrapping up your call…" body="One moment while we save your interview." />;
+  if (checking)
+    return unavailable ? (
+      <StatusCard
+        title="The interviewer isn’t available right now"
+        body="Your call didn’t start, so no interview time was used. One moment while we get things ready for you to try again…"
+      />
+    ) : (
+      <StatusCard title="Wrapping up your call…" body="One moment while we save your interview." />
+    );
 
   switch (status.eligibility) {
     case 'available':
