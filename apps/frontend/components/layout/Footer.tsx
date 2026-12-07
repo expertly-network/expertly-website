@@ -8,7 +8,7 @@ const CONTACT_EMAIL = 'ask@growxq.com';
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
-// Three labelled columns of site links, then a bottom bar with the legal pages and copyright.
+// Three labelled columns of site links, then a bottom bar with contact and the legal pages.
 const LINK_GROUPS: { label: string; links: FooterLink[] }[] = [
   {
     label: 'Explore',
@@ -31,10 +31,15 @@ const LINK_GROUPS: { label: string; links: FooterLink[] }[] = [
       { label: 'Membership', href: '/membership' },
       { label: 'FAQ', href: '/faq' },
       { label: 'Brand assets', href: BRAND_PATH },
-      { label: 'Contact us', href: `mailto:${CONTACT_EMAIL}`, external: true },
-      { label: 'LinkedIn', href: 'https://www.linkedin.com/company/expertly-network', external: true },
     ],
   },
+];
+
+// The contact row, on every width: email, then the social profiles.
+const CONTACT_LINKS: FooterLink[] = [
+  { label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}`, external: true },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/expertly-network', external: true },
+  { label: 'Instagram', href: 'https://www.instagram.com/grow.xq', external: true },
 ];
 
 // Desktop's single row of pages: the Explore and Resources links.
@@ -68,11 +73,17 @@ function FooterAnchor({ link, className }: { link: FooterLink; className: string
   );
 }
 
-function Copyright() {
+function ContactLinks({ className, linkClassName }: { className: string; linkClassName: string }) {
   return (
-    <p className="font-mono text-xs tracking-[0.06em] text-white/35">
-      © {new Date().getFullYear()} GrowXQ · All rights reserved
-    </p>
+    <nav aria-label="Contact">
+      <ul className={className}>
+        {CONTACT_LINKS.map((link) => (
+          <li key={link.href}>
+            <FooterAnchor link={link} className={linkClassName} />
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -100,8 +111,8 @@ function LegalLinks({
 }
 
 // The dark band with the brand-green glow. Phones and tablets: everything centred (the logo, three
-// link columns, then a hairline-separated bar with the legal pages and the copyright line).
-// Desktop: two centred lines (the site pages, then FAQ and the legal pages), and a giant
+// link columns, then a hairline-separated bar with contact and the legal pages).
+// Desktop: three centred lines, shortest first (contact, the site pages, then FAQ and the legal pages), a giant
 // GrowXQ wordmark in the logo's colours, shown in full, on plain ink (no glow). The two
 // layouts are separate blocks (lg:hidden / hidden lg:block) rather than one grid with overrides.
 export function Footer() {
@@ -139,15 +150,25 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-center gap-3 border-t border-white/10 pt-6 text-center">
+          <ContactLinks
+            className="flex flex-wrap justify-center gap-x-5 gap-y-2"
+            linkClassName="text-sm text-white/80 transition-colors hover:text-accent-2"
+          />
           <LegalLinks className="flex flex-wrap justify-center gap-x-5 gap-y-2" />
-          <Copyright />
         </div>
       </div>
 
       {/* Desktop. */}
-      <div className="relative mx-auto hidden w-[min(94%,1760px)] pt-24 [container-type:inline-size] lg:block">
-        {/* Two centred lines: the site pages, then the legal pages. (Desktop has no copyright line.) */}
-        <nav aria-label="Site pages">
+      <div className="relative mx-auto hidden w-[min(94%,1760px)] pt-16 [container-type:inline-size] lg:block">
+        {/* Three centred lines, shortest to longest: contact, the site pages, then the legal pages. */}
+        <div className="flex justify-center">
+          <ContactLinks
+            className="flex gap-x-10"
+            linkClassName="text-lg text-white/55 transition-colors hover:text-accent"
+          />
+        </div>
+
+        <nav aria-label="Site pages" className="mt-6">
           <ul className="flex flex-wrap justify-center gap-x-10 gap-y-3">
             {DESKTOP_PAGE_LINKS.map((link) => (
               <li key={link.href}>
@@ -158,7 +179,7 @@ export function Footer() {
         </nav>
 
         <div className="mt-6 flex justify-center">
-          {/* Same size and colour as line 1. */}
+          {/* Same size and colour as the lines above. */}
           <LegalLinks
             className="flex gap-x-10"
             linkClassName="text-lg text-white/55 transition-colors hover:text-accent"

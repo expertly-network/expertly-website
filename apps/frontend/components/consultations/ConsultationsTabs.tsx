@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useUrlTab } from '@/lib/hooks/useUrlTab';
 import { ConsultationInbox } from '@/components/consultations/ConsultationInbox';
 import type { ConsultationRequestDto } from '@shared/consultation-request';
@@ -18,16 +19,18 @@ export function ConsultationsTabs({
   received,
   mine,
   viewerId,
+  banner,
 }: {
   isMember: boolean;
   received: ConsultationRequestDto[];
   mine: ConsultationRequestDto[];
   viewerId: string;
+  banner?: ReactNode;
 }) {
   const [active, setActive] = useUrlTab<Tab>(TAB_KEYS, 'received');
 
   if (!isMember) {
-    return <ConsultationInbox side="mine" initialRequests={mine} viewerId={viewerId} />;
+    return <ConsultationInbox side="mine" initialRequests={mine} viewerId={viewerId} banner={banner} />;
   }
 
   const counts: Record<Tab, number> = { received: received.length, mine: mine.length };
@@ -64,9 +67,15 @@ export function ConsultationsTabs({
       {/* Keyed so each tab keeps its own filter/search state fresh when switching. */}
       <div role="tabpanel">
         {active === 'received' ? (
-          <ConsultationInbox key="received" side="received" initialRequests={received} viewerId={viewerId} />
+          <ConsultationInbox
+            key="received"
+            side="received"
+            initialRequests={received}
+            viewerId={viewerId}
+            banner={banner}
+          />
         ) : (
-          <ConsultationInbox key="mine" side="mine" initialRequests={mine} viewerId={viewerId} />
+          <ConsultationInbox key="mine" side="mine" initialRequests={mine} viewerId={viewerId} banner={banner} />
         )}
       </div>
     </div>

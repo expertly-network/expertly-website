@@ -391,10 +391,8 @@ export class SearchRepository {
           location: [r.city, r.country].filter(Boolean).join(', '),
           services: services.get(h.source_id) ?? [],
           available: r.is_available,
-          rate:
-            r.rate_min_cents != null || r.rate_max_cents != null
-              ? { minCents: r.rate_min_cents, maxCents: r.rate_max_cents, currency: r.rate_currency }
-              : null,
+          // Rates are private (legal advice, 2026-12-07): never returned in search results.
+          rate: null,
         };
         out.push(member);
       } else if (h.doc_type === 'article') {
@@ -517,8 +515,7 @@ export class SearchRepository {
   }
 }
 
-const HYDRATE_MEMBER_COLUMNS =
-  'profile_id,status,slug,headline,firm_name,city,country,is_available,rate_min_cents,rate_max_cents,rate_currency';
+const HYDRATE_MEMBER_COLUMNS = 'profile_id,status,slug,headline,firm_name,city,country,is_available';
 const HYDRATE_ARTICLE_COLUMNS = 'id,status,slug,title,excerpt,countries,created_at,read_time_minutes';
 const HYDRATE_EVENT_COLUMNS =
   'id,status,slug,title,short_description,start_date,end_date,city,country,event_format,is_free,registration_url';
@@ -532,9 +529,6 @@ interface MemberRow {
   city: string | null;
   country: string;
   is_available: boolean;
-  rate_min_cents: number | null;
-  rate_max_cents: number | null;
-  rate_currency: string;
 }
 interface MemberServiceNameRow {
   member_id: string;

@@ -168,7 +168,12 @@ export class MemberListItemDto {
   @ApiProperty() isVerified!: boolean;
   @ApiProperty({ enum: ['budding_entrepreneur', 'seasoned_professional'] }) memberTier!: MembershipTier;
   @ApiProperty() yearsOfExperience!: number;
+  /**
+   * Consultation rate: private since 2026-12-07 (legal advice). Only the member themselves and
+   * member-managing admins get the values; everyone else gets null. Never display it publicly.
+   */
   @ApiProperty({ nullable: true, type: Number }) rateMinCents!: number | null;
+  /** Private, as rateMinCents. */
   @ApiProperty({ nullable: true, type: Number }) rateMaxCents!: number | null;
   @ApiProperty() rateCurrency!: string;
   @ApiProperty({ nullable: true, type: String }) photoUrl!: string | null;

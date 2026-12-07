@@ -96,9 +96,9 @@ export class MembersService {
         serviceIds: query.serviceId,
         categoryId: query.categoryId,
         countries: query.country,
-        rateMinCents: query.rateMinCents,
-        rateMaxCents: query.rateMaxCents,
-        sort: query.sort,
+        // Rates are private (legal advice, 2026-12-07): the deprecated rateMinCents/rateMaxCents
+        // params are accepted but ignored, and a rate sort falls back to the default order.
+        sort: query.sort === 'rate_asc' || query.sort === 'rate_desc' ? undefined : query.sort,
       },
       { limit: pageSize, offset: (page - 1) * pageSize }
     );
@@ -110,7 +110,7 @@ export class MembersService {
       this.membersRepository.findMemberServicesByMemberIds(rows.map((r) => r.profile_id)),
     ]);
 
-    return { items: rows.map((row) => this.toListDto(row, profilesById, servicesByMember)), total };
+    return { items: rows.map((row) => this.toListDto(row, profilesById, servicesByMember, false)), total };
   }
 
   async findPreviewBySlug(slug: string): Promise<MemberListItemDto> {
@@ -124,7 +124,7 @@ export class MembersService {
     if (row.status !== 'active' || account?.status !== 'active' || account.deleted_at) {
       throw new NotFoundException({ code: 'MEMBER_NOT_FOUND', message: 'Member profile not found.' });
     }
-    return this.toListDto(row, profiles, services);
+    return this.toListDto(row, profiles, services, false);
   }
 
   // One profile view; see record_member_profile_view() (0003_functions.sql) for what counts.
@@ -183,7 +183,7 @@ export class MembersService {
     const contactVisible = includeProof || (!contactHidden && (await this.canSeeContact(row.profile_id, user)));
 
     const dto: MemberDto = {
-      ...this.toListDto(row, profilesById, servicesByMember),
+      ...this.toListDto(row, profilesById, servicesByMember, includeProof),
       availabilityNotes: row.availability_notes,
       isAvailable: row.is_available,
       // The personal email is no longer collected or shown (2026-11-15); only the work email is.
@@ -397,7 +397,7 @@ export class MembersService {
     ]);
 
     return memberRows.map((row) => ({
-      ...this.toListDto(row, profilesById, servicesByMember),
+      ...this.toListDto(row, profilesById, servicesByMember, true),
       status: row.status,
       applicationId: row.application_id,
       membershipStartedAt: row.membership_started_at,
@@ -422,7 +422,7 @@ export class MembersService {
     ]);
 
     return {
-      ...this.toListDto(updated, profilesById, servicesByMember),
+      ...this.toListDto(updated, profilesById, servicesByMember, true),
       status: updated.status,
       applicationId: updated.application_id,
       membershipStartedAt: updated.membership_started_at,
@@ -653,7 +653,10 @@ export class MembersService {
   private toListDto(
     row: MemberProfileRow,
     profilesById: Map<string, ProfileIdentityRow>,
-    servicesByMember: Map<string, { id: string; name: string; categoryId: string; categoryName: string }[]>
+    servicesByMember: Map<string, { id: string; name: string; categoryId: string; categoryName: string }[]>,
+    // Consultation rates are stored but never shown publicly (legal advice, 2026-12-07): only the
+    // member themselves and member-managing admins get them; everyone else gets null.
+    showRate: boolean
   ): MemberListItemDto {
     const profile = profilesById.get(row.profile_id);
     const initials =
@@ -674,8 +677,8 @@ export class MembersService {
       isVerified: row.is_verified,
       memberTier: row.member_tier,
       yearsOfExperience: row.years_of_experience,
-      rateMinCents: row.rate_min_cents,
-      rateMaxCents: row.rate_max_cents,
+      rateMinCents: showRate ? row.rate_min_cents : null,
+      rateMaxCents: showRate ? row.rate_max_cents : null,
       rateCurrency: row.rate_currency,
       joinedAt: row.membership_started_at,
       photoUrl: row.photo_path ? this.membersRepository.buildPhotoUrl(row.photo_path) : (profile?.avatar_url ?? null),

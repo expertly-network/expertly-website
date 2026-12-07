@@ -3,7 +3,9 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConsultationRequestDto } from '@shared/consultation-request';
+import type { MemberListItemDto } from '@shared/member';
 vi.mock('@/components/search/SearchBox', () => ({ SearchBox: () => <input aria-label="Search members" /> }));
+vi.mock('@/lib/hooks/usePhoneText', () => ({ usePhoneText: (full: string) => full }));
 import { DashboardConsultations } from '../../../components/dashboard/DashboardConsultations';
 
 const request = {
@@ -54,5 +56,15 @@ describe('dashboard consultation views', () => {
     await act(async () => root.render(<DashboardConsultations received={null} sent={[{ ...request, id: '2' }]} />));
     expect(host.textContent).toContain('Expert Two');
     expect(host.textContent).toContain("couldn't be loaded");
+  });
+  it('shows up to four member faces in the outbox, skipping members without a photo', async () => {
+    const members = ['a', 'b', 'c', 'd', 'e', 'f'].map(
+      (id, i) => ({ id, photoUrl: i === 1 ? null : `https://img.test/${id}.jpg` }) as MemberListItemDto
+    );
+    await act(async () => root.render(<DashboardConsultations received={[]} sent={[]} members={members} />));
+    const faces = [...host.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(faces).toHaveLength(4);
+    expect(faces.some((src) => src?.includes('/b.jpg'))).toBe(false);
+    expect(host.textContent).toContain('browse all members');
   });
 });

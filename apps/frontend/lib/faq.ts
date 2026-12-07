@@ -47,7 +47,7 @@ export const FAQ_CLIENTS: readonly FaqEntry[] = [
   },
   {
     q: 'Can I request a consultation with a member?',
-    a: 'Yes. Registered users and members can send consultation requests directly to any member. Members set their own availability and fee range - so you will always know exactly what to expect upfront before committing.',
+    a: 'Yes. Registered users and members can send consultation requests directly to any member. Members set their own availability, and the scope and fees of any engagement are agreed directly between you and the member.',
   },
   {
     q: 'What does the Verified badge actually mean?',

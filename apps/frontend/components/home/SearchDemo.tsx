@@ -33,7 +33,7 @@ function applied(partial: Partial<SearchAppliedDto>): SearchAppliedDto {
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {
-    query: 'M&A tax advisor in Singapore under $500/hr',
+    query: 'M&A tax advisor in Singapore',
     response: {
       logId: null,
       answer:
@@ -80,7 +80,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
           reason: 'background reading on deal structures rather than an advisor',
         },
       ],
-      applied: applied({ topic: 'M&A tax advice', countries: ['Singapore'], maxHourlyRateUsd: 500 }),
+      applied: applied({ topic: 'M&A tax advice', countries: ['Singapore'] }),
       degraded: [],
       ms: 2400,
     },

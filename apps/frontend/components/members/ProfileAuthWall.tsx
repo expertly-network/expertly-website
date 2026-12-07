@@ -3,7 +3,7 @@ import { Card } from '@/components/ui';
 import { SignInButton, SignInLink } from '@/components/auth/SignInLink';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { LockIcon, SignInGate, TeaserFade } from '@/components/shared/LockedContent';
-import { formatRateParts } from '@/lib/members/format';
+import { engagementTermsNote } from '@/lib/members/engagement-terms';
 import { ProfileHeader } from './ProfileHeader';
 
 // Same labels as ProfileTabs, so the signed-out page reads as the real profile with the detail locked.
@@ -13,11 +13,10 @@ const LOCKED_TABS = ['Credentials', 'Articles', 'Reviews & Recognition', 'Contac
 const LABEL = 'font-mono text-[10px] max-sm:text-[11px] font-semibold text-ink-3';
 
 // Signed-out view of a member profile, built only from the public directory preview
-// (GET /members/:slug/preview): header, a bio teaser, and the consultation fee. Everything else
-// sits behind sign-in.
+// (GET /members/:slug/preview): header, a bio teaser, and a sign-in card. Everything else sits
+// behind sign-in. No fee: member rates are private (2026-12-07).
 export function ProfileAuthWall({ member }: { member: MemberListItemDto }) {
   const firstName = member.name.split(' ')[0];
-  const rate = formatRateParts(member.rateMinCents, member.rateMaxCents, member.rateCurrency);
   const preview: MemberDto = {
     ...member,
     availabilityNotes: null,
@@ -97,23 +96,16 @@ export function ProfileAuthWall({ member }: { member: MemberListItemDto }) {
 
         <aside className="sticky top-24 flex w-[320px] flex-none flex-col gap-4 max-[1023px]:static max-[1023px]:w-full">
           <Card padding="sm" className="shadow-panel">
-            <div className={`${LABEL} mb-1`}>Consultation Fee</div>
-            <div className="mb-4 text-title font-semibold text-ink">
-              {rate ? (
-                <>
-                  {rate.min}
-                  {rate.max && <> – {rate.max}</>}
-                  <span className="text-caption font-normal text-ink-3"> / hr</span>
-                </>
-              ) : (
-                'Rate on request'
-              )}
-            </div>
+            <div className={`${LABEL} mb-1`}>Consultations</div>
+            <div className="mb-4 text-title font-semibold text-ink">Work with {firstName}</div>
             <SignInButton fullWidth className="font-mono font-semibold">
               <LockIcon size={14} />
               Sign in to request
             </SignInButton>
             <p className="mt-3 text-center text-caption text-ink-4">You’ll come straight back to this profile.</p>
+            <p className="mt-3 border-t border-line pt-3 text-caption leading-relaxed text-ink-3">
+              {engagementTermsNote(firstName)}
+            </p>
           </Card>
         </aside>
       </div>

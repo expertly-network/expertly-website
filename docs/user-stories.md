@@ -25,8 +25,15 @@ articles, practice areas) so I can decide whether to sign up or apply.
 As a visitor, I want to search and filter vetted experts so I can find someone relevant before
 committing to sign up.
 - [ ] `GET /v1/members` supports search (name/practice/location/firm/title), filter (practice area,
-      country, price-range bucket), sort, and pagination per `docs/rest-api.md`
+      country), sort, and pagination per `docs/rest-api.md` (the price-range filter and rate sorts were
+      removed 2026-12-07 — member rates are private)
 - [ ] Guest can view a member's full public profile (`GET /v1/members/:slug`)
+- [x] Consultation rates are never shown publicly (legal advice, 2026-12-07): no rate on directory
+      cards, the profile (sidebar, phone bar, signed-out preview), the article author box or AI search,
+      and the API returns `null` rates to everyone except the member themselves and admins with
+      `manageMembers`. The rate is still collected on the application (marked private there) and
+      stored; the profile sidebar shows availability, "Scope and fees are agreed directly with
+      {first name}", and a "Verified on this profile" summary instead
 - [x] A member's contact details (`contactEmail`, `workEmail`, `contactPhone`, `linkedinUrl`) are
       returned only to the profile owner, admins with `manageMembers`, active members, and clients
       who have sent that member a consultation request (any status); everyone else gets `null` plus
@@ -572,7 +579,8 @@ embeddings" premise was superseded; see `docs/rest-api.md` "AI search".)
 - [x] Matches on meaning (embeddings), words (full-text `tsvector`) and names (trigram) over one
       `search_documents` index, kept current by the background worker from DB-trigger events
 - [x] An AI planner turns the question into typed filters (types, countries, city, practice area,
-      dates, max hourly rate, count); the AI never writes SQL
+      dates, count); the AI never writes SQL. A stated max hourly rate is ignored since 2026-12-07
+      (member rates are private)
 - [x] An AI judge re-scores candidates, drops weak ones, and gives each a one-line reason shown
       under the result; the short answer above the results is composed from the shown results
       only (never names a result that isn't listed, never shows internal numbers); if no filter

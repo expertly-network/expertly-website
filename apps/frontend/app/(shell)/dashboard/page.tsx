@@ -185,8 +185,14 @@ async function ArticlesSection() {
 }
 
 async function RequestsPanel() {
-  const [received, sent] = await Promise.all([loadRequests(), loadSentRequests()]);
-  return <DashboardConsultations received={received.ok ? received.value : null} sent={sent.ok ? sent.value : null} />;
+  const [received, sent, members] = await Promise.all([loadRequests(), loadSentRequests(), loadNewestMembers()]);
+  return (
+    <DashboardConsultations
+      received={received.ok ? received.value : null}
+      sent={sent.ok ? sent.value : null}
+      members={members.ok ? members.value : []}
+    />
+  );
 }
 
 const TIER_LABEL = { seasoned_professional: 'Seasoned', budding_entrepreneur: 'Budding' } as const;
@@ -269,6 +275,7 @@ async function ProfileCard({ user }: { user: Profile }) {
 }
 
 // The current membership year: the last anniversary of the start date up to the next one.
+// The membership ends the day before that next anniversary: Dec 6, 2026 runs to Dec 5, 2027.
 function membershipCycle(startIso: string, now = new Date()) {
   const start = new Date(startIso);
   let cycleStart = new Date(start);
@@ -279,10 +286,12 @@ function membershipCycle(startIso: string, now = new Date()) {
     if (next > now) {
       const total = next.getTime() - cycleStart.getTime();
       const elapsed = Math.max(0, now.getTime() - cycleStart.getTime());
+      const end = new Date(next);
+      end.setDate(end.getDate() - 1);
       return {
-        renewal: next,
+        end,
         progress: Math.min(1, elapsed / total),
-        daysLeft: Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 86_400_000)),
+        daysLeft: Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 86_400_000)),
       };
     }
     years += 1;
@@ -296,11 +305,11 @@ async function MembershipCard() {
   const startIso = member?.joinedAt;
   const cycle = startIso ? membershipCycle(startIso) : null;
   return (
-    <section className="rounded-card bg-bg-alt p-5 sm:p-6" aria-label="Membership">
+    <section className="rounded-card border border-accent/20 bg-accent/[0.05] p-5 sm:p-6" aria-label="Membership">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-title text-ink">Membership</h2>
         {member && (
-          <span className="rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-bg">
+          <span className="rounded-full border border-accent/25 bg-accent/10 px-3 py-1 text-[11px] font-semibold text-accent-2">
             {MEMBER_TIER_LABEL[member.memberTier]}
           </span>
         )}
@@ -309,23 +318,26 @@ async function MembershipCard() {
         <>
           <div className="mt-5 grid grid-cols-2 gap-4">
             <div>
-              <div className="text-caption text-ink-3">Start date</div>
-              <div className="mt-1 text-[17px] font-semibold text-ink">{formatDate(startIso)}</div>
+              <div className="text-caption text-ink-4">Start date</div>
+              <div className="mt-1 text-[15px] font-semibold text-ink">{formatDate(startIso)}</div>
             </div>
             <div>
-              <div className="text-caption text-ink-3">Renewal date</div>
-              <div className="mt-1 text-[17px] font-semibold text-ink">{formatDate(cycle.renewal)}</div>
+              <div className="text-caption text-ink-4">End date</div>
+              <div className="mt-1 text-[15px] font-semibold text-ink">{formatDate(cycle.end)}</div>
             </div>
           </div>
           <div
-            className="mt-5 h-1.5 overflow-hidden rounded-full bg-bg-card"
+            className="mt-5 h-1.5 overflow-hidden rounded-full bg-ink/[0.06]"
             role="progressbar"
             aria-label="Current membership cycle"
             aria-valuenow={Math.round(cycle.progress * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className="h-full rounded-full bg-accent" style={{ width: `${cycle.progress * 100}%` }} />
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-accent-2 to-accent"
+              style={{ width: `${cycle.progress * 100}%` }}
+            />
           </div>
           <div className="mt-3 flex items-center justify-between text-sm">
             <span className="text-ink-3">Current cycle</span>
@@ -375,8 +387,8 @@ async function RemindersCard() {
     reminders.push({
       value: cycle.daysLeft,
       unit: cycle.daysLeft === 1 ? 'Day' : 'Days',
-      title: 'Until your membership renews',
-      detail: formatDate(cycle.renewal),
+      title: 'Until your membership ends',
+      detail: formatDate(cycle.end),
       href: '/membership',
     });
   }

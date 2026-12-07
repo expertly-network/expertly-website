@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useUrlTab } from '@/lib/hooks/useUrlTab';
 import { STICKY_UNDER_MOBILE_BAR } from '@/lib/ui/mobile';
 import { AboutTab } from '@/components/members/tabs/AboutTab';
 import { CredentialsTab } from '@/components/members/tabs/CredentialsTab';
@@ -20,21 +19,28 @@ const TABS = [
   { key: 'reviews', label: 'Reviews & Recognition', short: 'Reviews' },
   { key: 'contact', label: 'Contact Information', short: 'Contact' },
 ] as const;
-type Tab = (typeof TABS)[number]['key'];
-const TAB_KEYS = TABS.map((t) => t.key);
+export type ProfileTab = (typeof TABS)[number]['key'];
+type Tab = ProfileTab;
+/** The ?tab= values; ProfileClient owns the state (useUrlTab) so the sidebar can switch tabs too. */
+export const PROFILE_TAB_KEYS = TABS.map((t) => t.key);
+/** Anchor the sidebar scrolls to after switching tabs. */
+export const PROFILE_TABS_ID = 'profile-tabs';
 
 export function ProfileTabs({
   member,
   isOwnProfile,
   onEdit,
   onRequestConsultation,
+  active,
+  onTabChange: setActive,
 }: {
   member: MemberDto;
   isOwnProfile: boolean;
   onEdit: (target: EditTarget) => void;
   onRequestConsultation?: () => void;
+  active: Tab;
+  onTabChange: (next: Tab) => void;
 }) {
-  const [active, setActive] = useUrlTab<Tab>(TAB_KEYS, 'about');
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   // Keep the active tab in view when the row scrolls (phones), e.g. arriving on ?tab=contact.
   useEffect(() => {
@@ -42,7 +48,7 @@ export function ProfileTabs({
   }, [active]);
 
   return (
-    <div>
+    <div id={PROFILE_TABS_ID} className="scroll-mt-24">
       {/* `.mp-tabs-nav` / `.mp-tab` — underline tabs, not pills. Phones: a full-width bar that sticks
           under the 62px mobile top bar while the long tab content scrolls. */}
       <div

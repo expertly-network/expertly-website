@@ -137,7 +137,8 @@ export const VERTICALS: readonly Vertical[] = [
 
 // What a free user account gets (the stack in UserBenefits). Facts are from the FAQ: browsing is
 // free, contact details and full articles and events need a free account, members set their own
-// availability and fee range, and engagements are agreed directly with the member.
+// availability, and engagements (scope and fees) are agreed directly with the member. Member rates
+// are private since 2026-12-07, so nothing here promises a visible fee.
 export const USER_BENEFITS: readonly Vertical[] = [
   {
     title: 'Verified experts',
@@ -155,7 +156,7 @@ export const USER_BENEFITS: readonly Vertical[] = [
     promise: 'Take the next step with the expert you found.',
     outcomes: [
       'Request a consultation from their profile',
-      'Members show their availability and fee range upfront',
+      'Members show their availability upfront',
       'GrowXQ takes zero cut: you agree terms directly with the expert',
     ],
   },

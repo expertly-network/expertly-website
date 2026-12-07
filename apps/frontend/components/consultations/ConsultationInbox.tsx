@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Button, Input } from '@/components/ui';
 import { ConsultationRow } from '@/components/consultations/ConsultationRow';
 import { ConsultationStats } from '@/components/consultations/ConsultationStats';
@@ -15,10 +15,13 @@ export function ConsultationInbox({
   side,
   initialRequests,
   viewerId,
+  banner,
 }: {
   side: 'received' | 'mine';
   initialRequests: ConsultationRequestDto[];
   viewerId: string;
+  // Optional prompt (the find-a-member banner): inside the empty-state box, else under the list.
+  banner?: ReactNode;
 }) {
   const [requests, setRequests] = useState(initialRequests);
   const [filter, setFilter] = useState<ConsultationFilter>('all');
@@ -49,15 +52,18 @@ export function ConsultationInbox({
       <ConsultationStats summary={summary} side={side} active={filter} onSelect={setFilter} />
 
       {requests.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-panel border border-dashed border-line-2 px-6 py-16 text-center">
-          {side === 'received' ? (
-            <p className="text-sm text-ink-3">No consultation requests yet.</p>
-          ) : (
-            <>
-              <p className="text-sm text-ink-3">You haven&apos;t requested a consultation yet.</p>
-              <Button href="/members">Browse Members</Button>
-            </>
-          )}
+        <div
+          className={`flex flex-col rounded-panel border border-dashed border-line-2 ${banner ? 'gap-6 p-3 pt-10 sm:p-4 sm:pt-12' : 'items-center gap-4 px-6 py-16'}`}
+        >
+          <p className="text-center text-sm text-ink-3">
+            {side === 'received' ? 'No consultation requests yet.' : 'You haven’t requested a consultation yet.'}
+          </p>
+          {banner ??
+            (side === 'mine' && (
+              <Button href="/members" className="self-center">
+                Browse Members
+              </Button>
+            ))}
         </div>
       ) : (
         <>
@@ -112,6 +118,7 @@ export function ConsultationInbox({
               )}
             </ul>
           )}
+          {banner}
         </>
       )}
     </div>

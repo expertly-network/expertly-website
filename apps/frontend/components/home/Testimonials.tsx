@@ -46,13 +46,6 @@ const TESTIMONIALS = {
     },
     {
       quote:
-        'The rate transparency alone makes it worth using. No surprises, no hourly creep, no mystery partners billing us.',
-      name: 'Elena Volkova',
-      role: 'IP & Technology Counsel · London',
-      photo: 'https://randomuser.me/api/portraits/women/12.jpg',
-    },
-    {
-      quote:
         "Finally, a network where 'verified' actually means something. Every expert we've engaged delivered on the first conversation.",
       name: 'Claire Dubois',
       role: 'Antitrust Counsel · Paris',

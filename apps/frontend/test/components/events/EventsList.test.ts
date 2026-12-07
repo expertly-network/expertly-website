@@ -122,8 +122,8 @@ describe('events grouped by month with per-month growing "Load more" batches', (
     await act(async () => root.render(React.createElement(EventsList, { remote: { total: 41 } })));
     await bringIntoView();
 
-    expect(container.textContent).toContain('December 2026');
-    expect(container.textContent).toContain('January 2027');
+    expect(container.textContent).toContain('Dec 2026');
+    expect(container.textContent).toContain('Jan 2027');
     // A month opens with its first 10 events.
     expect(container.textContent).toContain('Event d9');
     expect(container.textContent).not.toContain('Event d10');
@@ -176,8 +176,8 @@ describe('events grouped by month with per-month growing "Load more" batches', (
     await act(async () => root.render(React.createElement(EventsList, { remote: { total: 2 } })));
     await bringIntoView();
 
-    expect(container.textContent).toContain('December 2026');
-    expect(container.textContent).not.toContain('January 2027');
+    expect(container.textContent).toContain('Dec 2026');
+    expect(container.textContent).not.toContain('Jan 2027');
     expect(container.textContent).toContain('Try again');
 
     await clickButton('Try again');

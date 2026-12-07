@@ -5,14 +5,13 @@ import { mustHotlink } from '@/lib/images';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Badge, Button } from '@/components/ui';
-import { formatRate } from '@/lib/members/format';
 import { RequestConsultationModal } from '@/components/consultations/RequestConsultationModal';
 import { TierBadge } from '@/components/members/TierBadge';
 import type { MemberListItemDto } from '@shared/member';
 
 // One directory entry, as a single link to the member's profile.
 // Phones: a compact, scannable row — photo, name, primary service (the deciding fact, in accent),
-// firm · location, then rate · experience · tier — so several members fit on a screen. No bio and
+// firm · location, then experience · tier (no rate: member rates are private, 2026-12-07) — so several members fit on a screen. No bio and
 // no Request button here: the profile carries both, with a sticky Request Consultation bar.
 // Larger screens: the full card, where the consultation button stops propagation so it doesn't
 // also trigger navigation.
@@ -56,9 +55,6 @@ export function MemberCard({
   const roleText = member.headline ?? (member.firmName ? `Member at ${member.firmName}` : 'Independent practitioner');
   const visibleServices = member.services.slice(0, 2);
   const [primaryService, ...otherServices] = member.services;
-  const rate = formatRate(member.rateMinCents, member.rateMaxCents, member.rateCurrency);
-  // Tighter on phones so the rate never truncates: "$100–$475/hr".
-  const compactRate = rate.replace(/ – /g, '–').replace(' / hr', '/hr');
   const years = `${member.yearsOfExperience} yr${member.yearsOfExperience === 1 ? '' : 's'} exp`;
   const practice = [member.firmName ?? 'Independent practitioner', location].filter(Boolean).join(' · ');
 
@@ -71,7 +67,7 @@ export function MemberCard({
         {/* Phones */}
         <div className="flex items-center gap-3.5 p-3.5 sm:hidden">
           {/* The tier rides on the photo's bottom edge (like a marketplace "Superhost" badge), keeping the
-              facts line free for rate and experience. */}
+              facts line free for experience. */}
           <div className="relative flex-none">
             {member.photoUrl ? (
               <Image
@@ -106,9 +102,7 @@ export function MemberCard({
               </div>
             )}
             <div className="mt-0.5 truncate text-xs text-ink-3">{practice}</div>
-            {/* The rate never truncates; on the narrowest phones experience wraps under it instead. */}
             <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
-              <span className="whitespace-nowrap font-semibold text-ink">{compactRate}</span>
               <span className="inline-flex items-center gap-1 whitespace-nowrap text-ink-3">
                 <svg
                   width="11"
@@ -189,7 +183,7 @@ export function MemberCard({
                   {location}
                 </span>
               )}
-              <span className="mr-3.5 flex items-center gap-1.5 border-r border-line-2 pr-3.5">
+              <span className="flex items-center gap-1.5">
                 <svg
                   width="13"
                   height="13"
@@ -204,7 +198,6 @@ export function MemberCard({
                 </svg>
                 {member.yearsOfExperience}y exp.
               </span>
-              <span className="font-semibold text-ink">{rate}</span>
             </div>
 
             {member.bio && <p className="mb-[18px] line-clamp-2 text-sm leading-relaxed text-ink-3">{member.bio}</p>}

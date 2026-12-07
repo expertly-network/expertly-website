@@ -9,35 +9,10 @@ export const MEMBER_TIER_LABEL = {
   seasoned_professional: 'Seasoned Professional',
 } as const;
 
-// Client-side display formatting for numeric rate/tenure fields.
+// Client-side display formatting for numeric tenure fields. (No rate formatting: member rates are
+// private since 2026-12-07 and never displayed.)
 export function formatTenure(years: number): string {
   return `${years}y`;
-}
-
-function currencySymbol(currency: string): string {
-  return currency === 'USD' ? '$' : `${currency} `;
-}
-
-export function formatRate(minCents: number | null, maxCents: number | null, currency: string): string {
-  if (minCents === null || maxCents === null) return 'Rate on request';
-  const symbol = currencySymbol(currency);
-  const min = Math.round(minCents / 100);
-  const max = Math.round(maxCents / 100);
-  return min === max ? `${symbol}${min} / hr` : `${symbol}${min} – ${symbol}${max} / hr`;
-}
-
-// Split form of formatRate for the profile sidebar's `.mp-fee-main`, which styles the min,
-// the "– max" part, and "/ hr" at three different sizes. Null when there's no rate set.
-export function formatRateParts(
-  minCents: number | null,
-  maxCents: number | null,
-  currency: string
-): { min: string; max: string | null } | null {
-  if (minCents === null || maxCents === null) return null;
-  const symbol = currencySymbol(currency);
-  const min = Math.round(minCents / 100);
-  const max = Math.round(maxCents / 100);
-  return { min: `${symbol}${min}`, max: min === max ? null : `${symbol}${max}` };
 }
 
 // "2019 – Present" and a LinkedIn-style duration ("7 yrs"). Year-only precision, since the

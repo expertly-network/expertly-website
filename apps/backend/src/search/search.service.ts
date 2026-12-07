@@ -113,6 +113,9 @@ export class SearchService {
     const isDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}/.test(v) ? v : null);
     plan.date_from = isDate(plan.date_from);
     plan.date_to = isDate(plan.date_to);
+    // Member rates are private (legal advice, 2026-12-07), so a stated budget ("under $500/hr") is
+    // ignored: filtering on a hidden rate would still reveal it. Dropped in code, not in the tuned prompt.
+    plan.max_hourly_rate_usd = null;
 
     // The planner returns date-only strings. As an upper bound a bare date means midnight at the START of
     // that day, which would exclude everything later on the last day ("events on 29 February 2028" has

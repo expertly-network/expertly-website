@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { FilterPopover, MobileFilterBar, type FilterChip } from '@/components/ui';
 import { ALL_COUNTRIES } from '@/lib/members/countries';
-import { RATE_BUCKETS, rateBucketFor } from '@/lib/members/rate-buckets';
 import {
   DEFAULT_SORT,
   MEMBER_SORT_OPTIONS,
@@ -14,11 +13,6 @@ import {
 } from '@/lib/members/search-params';
 import { MemberFiltersSheet } from '@/components/members/MemberFiltersSheet';
 import type { CategoryDto } from '@shared/category';
-
-function rateBucketValue(filters: MemberFilters): string[] {
-  const match = rateBucketFor(filters);
-  return match ? [match.label] : [];
-}
 
 // Larger screens: one dropdown per filter. Phones: a sticky "Filters" bar (with the match count)
 // opening MemberFiltersSheet, then removable chips for what's active. Both write the URL.
@@ -47,7 +41,6 @@ export function DirectoryFilterBar({
     ? (categories.find((c) => c.id === filters.categoryId)?.services ?? [])
     : categories.flatMap((c) => c.services);
 
-  const bucket = rateBucketFor(filters);
   const categoryName = filters.categoryId ? categories.find((c) => c.id === filters.categoryId)?.name : undefined;
   const serviceName = (id: string) => categories.flatMap((c) => c.services).find((sv) => sv.id === id)?.name ?? id;
   const chips: FilterChip[] = [
@@ -79,15 +72,6 @@ export function DirectoryFilterBar({
       label: c,
       onRemove: () => apply({ ...filters, country: filters.country.filter((v) => v !== c) }),
     })),
-    ...(bucket
-      ? [
-          {
-            key: 'price',
-            label: bucket.label,
-            onRemove: () => apply({ ...filters, rateMinCents: undefined, rateMaxCents: undefined }),
-          },
-        ]
-      : []),
   ];
   const activeCount = chips.length;
 
@@ -132,21 +116,6 @@ export function DirectoryFilterBar({
           options={ALL_COUNTRIES.map((c) => ({ value: c, label: c }))}
           selected={filters.country}
           onChange={(country) => apply({ ...filters, country })}
-        />
-        <FilterPopover
-          label="All prices"
-          multi={false}
-          searchable={false}
-          options={RATE_BUCKETS.map((b) => ({ value: b.label, label: b.label }))}
-          selected={rateBucketValue(filters)}
-          onChange={(values) => {
-            const bucket = RATE_BUCKETS.find((b) => b.label === values[0]);
-            apply({
-              ...filters,
-              rateMinCents: bucket?.rateMinCents,
-              rateMaxCents: bucket?.rateMaxCents,
-            });
-          }}
         />
         <FilterPopover
           label="Featured"

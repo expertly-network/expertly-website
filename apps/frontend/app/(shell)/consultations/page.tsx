@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session-claims';
-import { getMyConsultationsServer, getReceivedConsultationsServer } from '@/lib/api/server';
+import { getMembersServer, getMyConsultationsServer, getReceivedConsultationsServer } from '@/lib/api/server';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { PageHero } from '@/components/layout/PageHero';
 import { ConsultationsTabs } from '@/components/consultations/ConsultationsTabs';
+import { FindMemberBanner } from '@/components/consultations/FindMemberBanner';
 
 export const metadata = {
   title: 'Consultations — GrowXQ',
@@ -16,10 +17,13 @@ export default async function ConsultationsPage() {
   }
 
   const isMember = profile.role === 'member';
-  const [mine, received] = await Promise.all([
+  const [mine, received, newestMembers] = await Promise.all([
     getMyConsultationsServer(),
     isMember ? getReceivedConsultationsServer() : Promise.resolve([]),
+    // Only the banner's member faces; it renders fine without them.
+    getMembersServer('?sort=newest&pageSize=5').catch(() => []),
   ]);
+  const faces = newestMembers.filter((m) => m.id !== profile.id);
 
   return (
     <div>
@@ -38,7 +42,13 @@ export default async function ConsultationsPage() {
       />
       <section className="py-12">
         <PageContainer>
-          <ConsultationsTabs isMember={isMember} received={received} mine={mine} viewerId={profile.id} />
+          <ConsultationsTabs
+            isMember={isMember}
+            received={received}
+            mine={mine}
+            viewerId={profile.id}
+            banner={<FindMemberBanner members={faces} />}
+          />
         </PageContainer>
       </section>
     </div>

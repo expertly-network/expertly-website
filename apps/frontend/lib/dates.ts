@@ -1,5 +1,6 @@
 // Every user-facing date in the app goes through here, so they all read the same way:
-// "27 October 2026" — day, full month name (capitalised, never uppercased or abbreviated), year.
+// "Dec 6, 2026" — three-letter month (first letter capitalised), day, comma, year. The month is
+// cut to three letters by hand: en-GB's own short month is "Sept" for September.
 // `utc: true` is for date-only values stored as midnight UTC (testimonial dates, join dates), so
 // they don't shift a day in time zones behind UTC.
 
@@ -20,29 +21,39 @@ function formatter(parts: Intl.DateTimeFormatOptions, { utc, timeZone }: Options
   return new Intl.DateTimeFormat('en-GB', { ...parts, ...(zone ? { timeZone: zone } : {}) });
 }
 
-/** "27" */
+// The day, three-letter month and year of a date, in the given zone.
+function dateParts(value: DateInput, options?: Options): { day: string; month: string; year: string } {
+  const parts = formatter({ day: 'numeric', month: 'long', year: 'numeric' }, options).formatToParts(toDate(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return { day: part('day'), month: part('month').slice(0, 3), year: part('year') };
+}
+
+/** "6" */
 export function formatDayOfMonth(value: DateInput, options?: Options): string {
-  return formatter({ day: 'numeric' }, options).format(toDate(value));
+  return dateParts(value, options).day;
 }
 
-/** "27 October 2026" */
+/** "Dec 6, 2026" */
 export function formatDate(value: DateInput, options?: Options): string {
-  return formatter({ day: 'numeric', month: 'long', year: 'numeric' }, options).format(toDate(value));
+  const { day, month, year } = dateParts(value, options);
+  return `${month} ${day}, ${year}`;
 }
 
-/** "27 October" */
+/** "Dec 6" */
 export function formatDayMonth(value: DateInput, options?: Options): string {
-  return formatter({ day: 'numeric', month: 'long' }, options).format(toDate(value));
+  const { day, month } = dateParts(value, options);
+  return `${month} ${day}`;
 }
 
-/** "October 2026" */
+/** "Dec 2026" */
 export function formatMonthYear(value: DateInput, options?: Options): string {
-  return formatter({ month: 'long', year: 'numeric' }, options).format(toDate(value));
+  const { month, year } = dateParts(value, options);
+  return `${month} ${year}`;
 }
 
-/** "October" */
+/** "Dec" */
 export function formatMonth(value: DateInput, options?: Options): string {
-  return formatter({ month: 'long' }, options).format(toDate(value));
+  return dateParts(value, options).month;
 }
 
 /** "3:45 pm" */
@@ -50,25 +61,22 @@ export function formatTime(value: DateInput, options?: Options): string {
   return formatter({ hour: 'numeric', minute: '2-digit', hour12: true }, options).format(toDate(value));
 }
 
-/** "27 October 2026, 3:45 pm" */
+/** "Oct 27, 2026, 3:45 pm" */
 export function formatDateTime(value: DateInput, options?: Options): string {
   return `${formatDate(value, options)}, ${formatTime(value, options)}`;
 }
 
 /**
- * An event's date span: "27 October", "27–29 October", "30 October – 2 November" (no year — the
- * events list groups rows under a month-and-year heading).
+ * An event's date span: "Oct 27", "Oct 27–29", "Oct 30 – Nov 2" (no year — the events list groups
+ * rows under a month-and-year heading).
  */
 export function formatDayRange(start: DateInput, end: DateInput | null, options?: Options): string {
-  const s = toDate(start);
-  if (!end) return formatDayMonth(s, options);
-  const e = toDate(end);
-  const day = formatter({ day: 'numeric' }, options);
-  if (formatDate(s, options) === formatDate(e, options)) return formatDayMonth(s, options);
-  if (formatMonthYear(s, options) === formatMonthYear(e, options)) {
-    return `${day.format(s)}–${day.format(e)} ${formatMonth(s, options)}`;
+  if (!end) return formatDayMonth(start, options);
+  if (formatDate(start, options) === formatDate(end, options)) return formatDayMonth(start, options);
+  if (formatMonthYear(start, options) === formatMonthYear(end, options)) {
+    return `${formatDayMonth(start, options)}–${formatDayOfMonth(end, options)}`;
   }
-  return `${formatDayMonth(s, options)} – ${formatDayMonth(e, options)}`;
+  return `${formatDayMonth(start, options)} – ${formatDayMonth(end, options)}`;
 }
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { mustHotlink } from '@/lib/images';
 import Link from 'next/link';
 import { Card } from '@/components/ui';
-import { formatRate, formatTenure } from '@/lib/members/format';
+import { formatTenure } from '@/lib/members/format';
 import type { MemberListItemDto } from '@shared/member';
 
 export function ArticleAuthorSidebar({ author }: { author: MemberListItemDto }) {
@@ -74,12 +74,6 @@ export function ArticleAuthorSidebar({ author }: { author: MemberListItemDto }) 
           <div className="flex items-center justify-between">
             <dt className="text-ink-3">Experience</dt>
             <dd className="font-semibold text-ink">{formatTenure(author.yearsOfExperience)}</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-ink-3">Consultation rate</dt>
-            <dd className="font-semibold text-ink">
-              {formatRate(author.rateMinCents, author.rateMaxCents, author.rateCurrency)}
-            </dd>
           </div>
         </dl>
 

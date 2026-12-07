@@ -18,6 +18,8 @@ export function SearchBox({
   inputRef,
   demo = false,
   onTextChange,
+  suggestions,
+  suggestionClassName = '',
   className = '',
 }: {
   scope?: SearchScope;
@@ -31,6 +33,10 @@ export function SearchBox({
   demo?: boolean;
   /** Notified of every edit, e.g. so a parent can tell whether the visitor has typed anything. */
   onTextChange?: (text: string) => void;
+  /** One-tap example searches under the box; each runs straight away, like typing it and pressing Enter. */
+  suggestions?: string[];
+  /** Styles each suggestion chip (the caller knows whether it sits on a light or dark surface). */
+  suggestionClassName?: string;
   className?: string;
 }) {
   const [text, setText] = useState('');
@@ -41,7 +47,11 @@ export function SearchBox({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setSubmitted(text.trim());
+    run(text.trim());
+  }
+
+  function run(query: string) {
+    setSubmitted(query);
     setOpen(true);
   }
 
@@ -73,6 +83,15 @@ export function SearchBox({
           {buttonLabel}
         </button>
       </form>
+      {suggestions?.length ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {suggestions.map((query) => (
+            <button key={query} type="button" onClick={() => run(query)} className={suggestionClassName}>
+              {query}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <SearchModal open={open} onClose={() => setOpen(false)} initialQuery={submitted} scope={scope} />
     </>

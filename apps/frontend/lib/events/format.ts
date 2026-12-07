@@ -1,31 +1,18 @@
 // Shared event display formatting — used by the homepage's Upcoming Events section and,
 // once built, the standalone Events page.
 
-import { formatDayOfMonth, formatMonth, formatMonthYear } from '@/lib/dates';
+import { formatDayOfMonth, formatDayRange, formatMonth } from '@/lib/dates';
 
 export function formatEventMonth(iso: string): string {
   return formatMonth(iso);
 }
 
-/** "Dec": a three-letter month (en-GB's short form says "Sept", so it's sliced). */
-function shortMonth(iso: string, timeZone?: string): string {
-  return formatMonth(iso, { timeZone }).slice(0, 3);
-}
-
 /**
- * The events list's compact date span: "4 Dec", "1–4 Dec", "30 Oct – 2 Nov". The full form
- * (formatDayRange) still goes in the cell's tooltip / accessible label.
+ * The events list's compact date span: "Dec 4", "Dec 1–4", "Oct 30 – Nov 2". The same as
+ * formatDayRange, but in the event's own time zone.
  */
 export function formatEventDateShort(start: string, end: string | null, timeZone?: string): string {
-  const day = (iso: string) => formatDayOfMonth(iso, { timeZone });
-  const single = `${day(start)} ${shortMonth(start, timeZone)}`;
-  if (!end || day(start) + formatMonthYear(start, { timeZone }) === day(end) + formatMonthYear(end, { timeZone })) {
-    return single;
-  }
-  if (formatMonthYear(start, { timeZone }) === formatMonthYear(end, { timeZone })) {
-    return `${day(start)}–${day(end)} ${shortMonth(start, timeZone)}`;
-  }
-  return `${single} – ${day(end)} ${shortMonth(end, timeZone)}`;
+  return formatDayRange(start, end, { timeZone });
 }
 
 export function formatEventDay(iso: string): string {

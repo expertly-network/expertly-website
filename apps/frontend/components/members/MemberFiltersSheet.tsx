@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { useLiveCount } from '@/lib/hooks/useLiveCount';
 import { FilterSheet, FilterSheetOptions, FilterSheetSearch, FilterSheetSection } from '@/components/ui';
 import { ALL_COUNTRIES } from '@/lib/members/countries';
-import { RATE_BUCKETS, rateBucketFor } from '@/lib/members/rate-buckets';
 import { DEFAULT_SORT, MEMBER_SORT_OPTIONS, type MemberFilters, type MemberSort } from '@/lib/members/search-params';
 import { getMembersPage } from '@/lib/api/members';
 import type { CategoryDto } from '@shared/category';
@@ -14,7 +13,7 @@ function toggle(list: string[], value: string): string[] {
 }
 
 // Phone filter sheet for the member directory (built on ui/FilterSheet): sort, category, service,
-// country and price in collapsible sections with a live "Show N members" count. Applying hands the
+// and country in collapsible sections with a live "Show N members" count. Applying hands the
 // draft back to DirectoryFilterBar, which writes it to the URL like the desktop dropdowns do. The
 // hero's keyword search (`q`) is carried through untouched.
 export function MemberFiltersSheet({
@@ -49,14 +48,8 @@ export function MemberFiltersSheet({
   // Live result count for the draft (a one-item page carries the total).
   const count = useLiveCount(draft, async (d) => (await getMembersPage({ ...d, page: 1, pageSize: 1 })).total);
 
-  const bucket = rateBucketFor(draft);
   const canClear =
-    draft.sort !== DEFAULT_SORT ||
-    !!draft.categoryId ||
-    draft.serviceId.length > 0 ||
-    draft.country.length > 0 ||
-    draft.rateMinCents !== undefined ||
-    draft.rateMaxCents !== undefined;
+    draft.sort !== DEFAULT_SORT || !!draft.categoryId || draft.serviceId.length > 0 || draft.country.length > 0;
 
   return (
     <FilterSheet
@@ -104,21 +97,6 @@ export function MemberFiltersSheet({
           onToggle={(v) => setDraft((d) => ({ ...d, country: toggle(d.country, v) }))}
           scroll
           emptyText="No matching countries."
-        />
-      </FilterSheetSection>
-      <FilterSheetSection title="Price" selected={bucket ? 1 : 0}>
-        <FilterSheetOptions
-          single
-          name="member-price"
-          options={[
-            { value: '', label: 'Any price' },
-            ...RATE_BUCKETS.map((b) => ({ value: b.label, label: b.label })),
-          ]}
-          selected={[bucket?.label ?? '']}
-          onToggle={(v) => {
-            const next = RATE_BUCKETS.find((b) => b.label === v);
-            setDraft((d) => ({ ...d, rateMinCents: next?.rateMinCents, rateMaxCents: next?.rateMaxCents }));
-          }}
         />
       </FilterSheetSection>
     </FilterSheet>

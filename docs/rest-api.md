@@ -1233,8 +1233,10 @@ The directory list — published/active members only.
 **Query params:** `q` (case-insensitive substring match across name, headline, bio, firm,
 city/state/country, and the names of the member's services or their categories), `serviceId` (repeatable),
 `categoryId` (single — broadens to "any service in this category"; combined with `serviceId`, both
-must match), `country` (repeatable), `rateMinCents`/`rateMaxCents`, `sort`
-(`featured`\|`newest`\|`tenure`\|`rate_asc`\|`rate_desc`, default `featured`), `page`/`pageSize` (default
+must match), `country` (repeatable), `rateMinCents`/`rateMaxCents` (**deprecated 2026-12-07 — accepted
+but ignored**, see "Consultation rates are private" below), `sort`
+(`featured`\|`newest`\|`tenure`, default `featured`; `rate_asc`/`rate_desc` are deprecated — still
+accepted, sorted as `featured`), `page`/`pageSize` (default
 `pageSize=8`; **max 50** — the `/members` page asks for 50 per numbered page). Validated
 (2026-10-29): `q` ≤ 100 chars, `serviceId`/`categoryId` UUIDs, at most 20 `serviceId`/`country`
 values, integer rates, a known `sort` — anything else is `400 VALIDATION_FAILED`. Filtering,
@@ -1245,9 +1247,19 @@ and the request size never grows with the data.
 permanent — the key for `GET /v1/members/:slug` and the frontend's `/members/[slug]` route), name, initials, headline, bio, firmName,
 region, country, city, services (`{id, name, categoryId, categoryName}[]`, from `member_services`),
 isVerified, memberTier, yearsOfExperience, rateMinCents, rateMaxCents, rateCurrency, photoUrl, joinedAt (membership start timestamp).
+
+**Consultation rates are private (2026-12-07, legal advice).** A member's rate is still collected on
+the application and stored (`member_profiles.rate_min_cents`/`rate_max_cents`), but it is never
+shown publicly. `rateMinCents`/`rateMaxCents` are `null` on this list, on
+`GET /v1/members/:slug/preview` and on `GET /v1/members/:slug` — except on the detail endpoint
+for the member themselves and admins with fresh `manageMembers`, who get the real values (the admin
+member list and application review keep them too). The fields stay in the shape (they were already
+nullable), so this is not a `/v2` change. The rate filter params and rate sorts are ignored rather
+than removed so older clients don't get `400`. AI search ignores a stated budget and returns
+`rate: null` (see "AI search").
 `sort=newest` orders by membership start descending, with profile ID as a stable tie-breaker.
-Tenure/rate display strings
-(`"18y"`, `"$420/hr"`) are **not** returned — format them client-side from the numeric fields.
+Tenure display strings
+(`"18y"`) are **not** returned — format them client-side from the numeric fields.
 `bio` is the full field (not pre-truncated) — the directory card excerpt is a client-side
 `line-clamp-2`, matching the design's own approach, so no separate excerpt field was added.
 
@@ -1772,7 +1784,8 @@ Signed in, any role. Responses are plain camelCase DTOs (no envelope), like ever
 **Response `200`** (`SearchResponse`): `{ logId, answer, results, applied, degraded, ms }`.
 
 - `results[]` is a union discriminated by `type`: `MemberSearchResult` (`name`, `slug`, `headline`,
-  `firm`, `location`, `services`, `available`, `rate: { minCents, maxCents, currency } | null`),
+  `firm`, `location`, `services`, `available`, `rate` — always `null` since 2026-12-07, member rates
+  are private),
   `ArticleSearchResult` (`title`, `slug`, `excerpt`, `countries`, `publishedAt`, `readTimeMinutes`),
   `EventSearchResult` (`title`, `slug`, `summary`, `startsAt`, `endsAt`, `location`, `format`,
   `isFree`, `registrationUrl`). When a topic was searched each also carries `relevance` (0–10),
@@ -1780,7 +1793,9 @@ Signed in, any role. Responses are plain camelCase DTOs (no envelope), like ever
   (the judge's one-line explanation of why it fits — additive 2026-10-20, optional). Public display
   fields only.
 - `applied` — the filters actually used (`types`, `topic`, `countries`, `city`, `serviceIds`,
-  `dateFrom`, `dateTo`, `maxHourlyRateUsd`, `relaxed`). `relaxed` lists soft filters dropped
+  `dateFrom`, `dateTo`, `maxHourlyRateUsd`, `relaxed`). `maxHourlyRateUsd` is always `null` since
+  2026-12-07: the planner may still read a budget ("under $500/hr"), but the service drops it before
+  searching, because filtering on a private rate would reveal it. `relaxed` lists soft filters dropped
   because nothing matched, in order: practice area → city → country.
 - `degraded` — stages that fell back, in `'planner'`\|`'embedding'`\|`'judge'`. Results are still
   returned (planner down → plain keyword search; embedding down → keyword only; judge down →

@@ -1,6 +1,9 @@
 import { Card, Button } from '@/components/ui';
 import { isFullyVerified } from '@/lib/members/fully-verified';
-import { displayHost, formatRateParts } from '@/lib/members/format';
+import { displayHost } from '@/lib/members/format';
+import { engagementTermsNote } from '@/lib/members/engagement-terms';
+import { profileSummaryRows, type ProfileSummaryTab } from '@/lib/members/profile-summary';
+import { PROFILE_TABS_ID } from '@/components/members/ProfileTabs';
 import { ExternalLink } from '@/components/shared/ExternalLink';
 import { computeCompletionPct } from '@/lib/members/completion';
 import { AvailabilityControl } from '@/components/members/AvailabilityControl';
@@ -13,13 +16,21 @@ export function ProfileSidebar({
   member,
   isOwnProfile,
   onRequestConsultation,
+  onOpenTab,
 }: {
   member: MemberDto;
   isOwnProfile: boolean;
   onRequestConsultation: () => void;
+  onOpenTab: (tab: ProfileSummaryTab) => void;
 }) {
   const pct = isOwnProfile ? computeCompletionPct(member) : null;
-  const rate = formatRateParts(member.rateMinCents, member.rateMaxCents, member.rateCurrency);
+  const firstName = member.name.split(' ')[0];
+  const summary = profileSummaryRows(member);
+
+  function openTab(tab: ProfileSummaryTab) {
+    onOpenTab(tab);
+    document.getElementById(PROFILE_TABS_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   return (
     // `.mp-sidebar` (288px in the prototype, 320px here to match the other sidebars), sticky; stacks full-width under the tabs below 1024px.
@@ -39,7 +50,8 @@ export function ProfileSidebar({
         </Card>
       )}
 
-      {/* Visitors below 1024px get the fee + Request Consultation from the sticky MobileCtaBar, the
+      {/* No consultation fee anywhere: member rates are private (legal advice, 2026-12-07).
+          Visitors below 1024px get Request Consultation from the sticky MobileCtaBar, the
           availability note in the header and the firm website in the Contact tab, so this card
           isn't repeated under every tab. Members viewing their own profile keep it: it holds their
           availability controls. */}
@@ -47,19 +59,9 @@ export function ProfileSidebar({
         padding="sm"
         className={`shadow-[0_2px_10px_rgba(0,0,0,0.06)] ${isOwnProfile ? '' : 'max-[1023px]:hidden'}`}
       >
-        <div className={`${LABEL} mb-1`}>Consultation Fee</div>
-        {/* `.mp-fee-main` / `.mp-fee-max` / `.mp-fee-hr` */}
-        {/* One size and weight for the whole range — min and max read as a single quote. */}
-        <div className="mb-4 text-title font-semibold text-ink">
-          {rate ? (
-            <>
-              {rate.min}
-              {rate.max && <> – {rate.max}</>}
-              <span className="text-caption font-normal text-ink-3"> / hr</span>
-            </>
-          ) : (
-            'Rate on request'
-          )}
+        <div className={`${LABEL} mb-1`}>Consultations</div>
+        <div className="mb-3 text-title font-semibold text-ink">
+          {isOwnProfile ? 'Your availability' : `Work with ${firstName}`}
         </div>
         {/* Set by the member themselves (PATCH /members/:id) — not online presence. */}
         {isOwnProfile ? (
@@ -84,6 +86,11 @@ export function ProfileSidebar({
             Request Consultation
           </Button>
         )}
+        <p className="mt-3 text-caption leading-relaxed text-ink-3">
+          {isOwnProfile
+            ? 'Your consultation rate stays private: clients agree scope and fees with you directly.'
+            : engagementTermsNote(firstName)}
+        </p>
         {member.website && (
           // `.mp-firm-link`
           <ExternalLink
@@ -111,6 +118,42 @@ export function ProfileSidebar({
         )}
       </Card>
 
+      {/* What the profile holds, with the verified share of each, so a visitor can judge the depth of
+          the record at a glance; each row opens its tab. Desktop only: on phones the sidebar stacks
+          under the tabs, where these would repeat what's right above. */}
+      {(summary.length > 0 || member.interviewVerified) && (
+        <Card padding="sm" className="shadow-[0_2px_10px_rgba(0,0,0,0.06)] max-[1023px]:hidden">
+          <div className={`${LABEL} mb-2`}>On this profile</div>
+          <ul className="-mx-2 flex flex-col">
+            {summary.map((row) => (
+              <li key={row.key}>
+                <button
+                  type="button"
+                  onClick={() => openTab(row.tab)}
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm text-ink-2 transition-colors hover:bg-bg-alt hover:text-ink"
+                >
+                  <span className="min-w-0">{row.label}</span>
+                  {row.verified > 0 && (
+                    <span className="flex flex-none items-center gap-1 text-caption font-medium text-accent">
+                      <CheckIcon />
+                      {row.verified} verified
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+            {member.interviewVerified && (
+              <li className="flex items-center gap-1.5 px-2 py-2 text-sm text-ink-2">
+                <span className="text-accent">
+                  <CheckIcon />
+                </span>
+                Expertise checked in an AI interview
+              </li>
+            )}
+          </ul>
+        </Card>
+      )}
+
       {isFullyVerified(member) && (
         // `.mp-verified-card`
         <Card padding="sm" className="relative overflow-hidden bg-ink">
@@ -137,5 +180,13 @@ export function ProfileSidebar({
         </Card>
       )}
     </aside>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="flex-none">
+      <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProfileHeader } from '@/components/members/ProfileHeader';
 import { ProfileSidebar } from '@/components/members/ProfileSidebar';
-import { ProfileTabs } from '@/components/members/ProfileTabs';
+import { PROFILE_TAB_KEYS, ProfileTabs, type ProfileTab } from '@/components/members/ProfileTabs';
+import { useUrlTab } from '@/lib/hooks/useUrlTab';
 import { MobileCtaBar } from '@/components/members/MobileCtaBar';
 import { SectionEditModal, type EditTarget } from '@/components/members/edit/SectionEditModal';
 import { RequestConsultationModal } from '@/components/consultations/RequestConsultationModal';
@@ -25,6 +26,8 @@ export function ProfileClient({
   const router = useRouter();
   const [editingSection, setEditingSection] = useState<EditTarget | null>(null);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
+  // Owned here, not in ProfileTabs, so the sidebar's "On this profile" rows can open a tab.
+  const [tab, setTab] = useUrlTab<ProfileTab>(PROFILE_TAB_KEYS, 'about');
 
   function handleSaved() {
     // Re-fetch the Server Component: an edit is live at once, so the new entry (and its Pending
@@ -45,12 +48,15 @@ export function ProfileClient({
             isOwnProfile={isOwnProfile}
             onEdit={setEditingSection}
             onRequestConsultation={isOwnProfile ? undefined : () => setRequestModalOpen(true)}
+            active={tab}
+            onTabChange={setTab}
           />
         </div>
         <ProfileSidebar
           member={member}
           isOwnProfile={isOwnProfile}
           onRequestConsultation={() => setRequestModalOpen(true)}
+          onOpenTab={setTab}
         />
       </div>
       <MobileCtaBar

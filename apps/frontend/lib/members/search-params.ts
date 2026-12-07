@@ -1,5 +1,6 @@
 // Single source of truth for the directory's filter shape — parse and serialize live together here.
-export type MemberSort = 'featured' | 'tenure' | 'rate_asc' | 'rate_desc';
+// No rate sorts: member rates are private (2026-12-07). An old ?sort=rate_* link falls back to featured.
+export type MemberSort = 'featured' | 'tenure';
 
 export const DEFAULT_SORT: MemberSort = 'featured';
 
@@ -7,8 +8,6 @@ export const DEFAULT_SORT: MemberSort = 'featured';
 export const MEMBER_SORT_OPTIONS: { value: MemberSort; label: string }[] = [
   { value: 'featured', label: 'Featured' },
   { value: 'tenure', label: 'Most experienced' },
-  { value: 'rate_asc', label: 'Rate: low → high' },
-  { value: 'rate_desc', label: 'Rate: high → low' },
 ];
 
 // One directory page (the API's maximum page size).
@@ -28,8 +27,6 @@ export interface MemberFilters {
   categoryId?: string;
   serviceId: string[];
   country: string[];
-  rateMinCents?: number;
-  rateMaxCents?: number;
   sort: MemberSort;
 }
 
@@ -52,8 +49,6 @@ export function parseMemberFilters(searchParams: RawSearchParams): MemberFilters
     country: toArray(searchParams.country)
       .filter((c) => c.length <= 100)
       .slice(0, MAX_FILTER_VALUES),
-    rateMinCents: toNumber(searchParams.rateMinCents),
-    rateMaxCents: toNumber(searchParams.rateMaxCents),
     sort: toSort(searchParams.sort),
   };
 }
@@ -64,8 +59,6 @@ export function filtersToSearchParams(filters: MemberFilters): URLSearchParams {
   if (filters.categoryId) params.set('categoryId', filters.categoryId);
   for (const id of filters.serviceId) params.append('serviceId', id);
   for (const country of filters.country) params.append('country', country);
-  if (filters.rateMinCents !== undefined) params.set('rateMinCents', String(filters.rateMinCents));
-  if (filters.rateMaxCents !== undefined) params.set('rateMaxCents', String(filters.rateMaxCents));
   if (filters.sort !== DEFAULT_SORT) params.set('sort', filters.sort);
   return params;
 }
@@ -81,18 +74,8 @@ function toSingleTrimmed(value: string | string[] | undefined): string | undefin
   return trimmed ? trimmed : undefined;
 }
 
-function toNumber(value: string | string[] | undefined): number | undefined {
-  const raw = Array.isArray(value) ? value[0] : value;
-  if (!raw) return undefined;
-  const n = Number(raw);
-  // The API takes whole, non-negative cents.
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
-}
-
 function toSort(value: string | string[] | undefined): MemberSort {
   const raw = Array.isArray(value) ? value[0] : value;
-  if (raw === 'featured' || raw === 'tenure' || raw === 'rate_asc' || raw === 'rate_desc') {
-    return raw;
-  }
+  if (raw === 'featured' || raw === 'tenure') return raw;
   return DEFAULT_SORT;
 }

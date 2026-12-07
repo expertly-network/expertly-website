@@ -4,8 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ConsultationRequestDto } from '@shared/consultation-request';
+import type { MemberListItemDto } from '@shared/member';
 import { Badge, Button } from '@/components/ui';
-import { SearchBox } from '@/components/search/SearchBox';
+import { FindMemberBanner } from '@/components/consultations/FindMemberBanner';
 
 type Row = { request: ConsultationRequestDto; kind: 'received' | 'requested' };
 
@@ -39,13 +40,15 @@ function StatusBadge({ request }: { request: ConsultationRequestDto }) {
 // one-line preview and how long each pending one has waited. Hovering a row swaps the badge for
 // the next step on the consultations page (on touch widths the whole row is the link) — a
 // decision needs a written response, so it can't be a one-click action here. Outbox is the
-// "find a member" prompt.
+// "find a member" prompt, with a few member faces (the newest members the dashboard already loads).
 export function DashboardConsultations({
   received,
   sent,
+  members = [],
 }: {
   received: ConsultationRequestDto[] | null;
   sent: ConsultationRequestDto[] | null;
+  members?: MemberListItemDto[];
 }) {
   const rows: Row[] = [
     ...(received ?? []).map((request) => ({ request, kind: 'received' as const })),
@@ -154,34 +157,7 @@ export function DashboardConsultations({
           )}
         </div>
       ) : (
-        <div className="relative overflow-hidden rounded-card bg-ink p-6 text-bg sm:p-8">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full"
-            style={{
-              background:
-                'radial-gradient(closest-side, color-mix(in oklab, var(--accent) 30%, transparent), transparent)',
-            }}
-          />
-          <h3 className="relative font-brand text-heading">Looking for consultation?</h3>
-          <p className="relative mb-5 mt-3 max-w-xl text-sm text-white/65">
-            {sent?.length
-              ? `You’ve sent ${sent.length} ${sent.length === 1 ? 'request' : 'requests'}. Ask another verified GrowXQ member a question, or help a peer with theirs.`
-              : 'Connect with the right GrowXQ member. Ask a verified expert a question, or help a peer with theirs.'}
-          </p>
-          <SearchBox
-            scope="members"
-            placeholder="Search by name, practice or location"
-            buttonLabel="Find a member →"
-            className="relative rounded-input border border-white/20 bg-white/10 p-2 focus-within:border-accent"
-          />
-          <Link
-            href={sent?.length ? '/consultations?tab=mine' : '/members'}
-            className="relative mt-4 inline-block text-sm font-medium text-accent hover:underline"
-          >
-            {sent?.length ? 'See your sent requests →' : 'Browse all members →'}
-          </Link>
-        </div>
+        <FindMemberBanner members={members} />
       )}
     </section>
   );

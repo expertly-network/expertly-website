@@ -161,6 +161,8 @@ export function ServicesRatesStep({
       <div className="mt-8 border-t border-line pt-6">
         <span className="text-mono-label text-ink-3">CONSULTATION RATES</span>
         <p className="mt-1.5 text-sm text-ink-3">Your typical hourly fee in USD. You can adjust this anytime.</p>
+        {/* Rates are collected and stored, never displayed (legal advice, 2026-12-07). */}
+        <p className="mt-1 text-sm text-ink-3">Kept private: it is never shown on your profile or to clients.</p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
         {(['min', 'max'] as const).map((bound) => {

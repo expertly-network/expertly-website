@@ -3,6 +3,7 @@ import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, 
 
 export const MEMBER_LIST_DEFAULT_PAGE_SIZE = 8;
 export const MEMBER_LIST_MAX_PAGE_SIZE = 50;
+// rate_asc / rate_desc are deprecated (2026-12-07): accepted, but sorted as the default order.
 const SORTS = ['featured', 'newest', 'tenure', 'rate_asc', 'rate_desc'] as const;
 
 // A repeated query param (?serviceId=a&serviceId=b) arrives as an array, a single one as a string.
@@ -36,12 +37,14 @@ export class ListMembersQueryDto {
   @MaxLength(100, { each: true })
   country?: string[];
 
+  /** Deprecated (2026-12-07): rates are private, so this is accepted but ignored. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   rateMinCents?: number;
 
+  /** Deprecated (2026-12-07): accepted but ignored, like rateMinCents. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()

@@ -1,7 +1,11 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import type { AdminAccessService } from '../../src/auth/admin-access.service';
 import type { AuthenticatedUser } from '../../src/auth/types/auth.types';
-import type { MemberProfileDetailRow, MembersRepository, ProfileIdentityRow } from '../../src/members/members.repository';
+import type {
+  MemberProfileDetailRow,
+  MembersRepository,
+  ProfileIdentityRow,
+} from '../../src/members/members.repository';
 import { MembersService } from '../../src/members/members.service';
 
 const MEMBER_ID = '22222222-2222-4222-8222-222222222222';
@@ -481,5 +485,49 @@ describe('MembersService — contact hide switches', () => {
     const dto = await service.adminUpdateMember(MEMBER_ID, { contactHidden: true });
     expect(repo.adminUpdateProfile).toHaveBeenCalledWith(MEMBER_ID, { contact_hidden_by_admin: true });
     expect(dto.contactHiddenByAdmin).toBe(true);
+  });
+});
+
+// Consultation rates are stored but never shown publicly (legal advice, 2026-12-07).
+describe('MembersService — consultation rates are private', () => {
+  const RATED = detailRow({ rate_min_cents: 20000, rate_max_cents: 45000 });
+  const HIDDEN = { rateMinCents: null, rateMaxCents: null };
+  const SHOWN = { rateMinCents: 20000, rateMaxCents: 45000 };
+
+  it('withholds them from other members, clients and admins without manageMembers', async () => {
+    for (const [who, managesMembers] of [
+      [viewer({ role: 'member', memberStatus: 'active' }), false],
+      [viewer({ role: 'client' }), false],
+      [viewer({ role: 'admin' }), false],
+    ] as const) {
+      const { service } = setup({ row: RATED, managesMembers });
+      expect(await service.findOneBySlug('jane-doe', who)).toMatchObject(HIDDEN);
+    }
+  });
+
+  it('returns them to the member themselves and to a member-managing admin', async () => {
+    const owner = viewer({ id: MEMBER_ID, role: 'member', memberStatus: 'active' });
+    expect(await setup({ row: RATED }).service.findOneBySlug('jane-doe', owner)).toMatchObject(SHOWN);
+    const admin = viewer({ role: 'admin' });
+    expect(await setup({ row: RATED, managesMembers: true }).service.findOneBySlug('jane-doe', admin)).toMatchObject(
+      SHOWN
+    );
+  });
+
+  it('withholds them from the signed-out preview', async () => {
+    expect(await setup({ row: RATED }).service.findPreviewBySlug('jane-doe')).toMatchObject(HIDDEN);
+  });
+
+  it('withholds them from the directory and ignores the deprecated rate filter and sorts', async () => {
+    const { service, repo } = setup({ row: RATED });
+    repo.findDirectoryPageIds = vi.fn().mockResolvedValue({ ids: [MEMBER_ID], total: 1 });
+    repo.findActiveByIdsInOrder = vi.fn().mockResolvedValue([RATED]);
+
+    const page = await service.list({ rateMinCents: 10000, rateMaxCents: 30000, sort: 'rate_desc' });
+    expect(page.items[0]).toMatchObject(HIDDEN);
+    const [filters] = repo.findDirectoryPageIds.mock.calls[0] as [Record<string, unknown>];
+    expect(filters).not.toHaveProperty('rateMinCents');
+    expect(filters).not.toHaveProperty('rateMaxCents');
+    expect(filters.sort).toBeUndefined();
   });
 });

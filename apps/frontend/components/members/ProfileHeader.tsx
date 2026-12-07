@@ -265,7 +265,7 @@ export function ProfileHeader({
             )}
           </div>
 
-          {/* Below 1024px the sidebar's fee card is hidden for visitors, so its availability note
+          {/* Below 1024px the sidebar's consultation card is hidden for visitors, so its availability note
               (e.g. "Away 13–20 Nov") moves up here. */}
           {!isOwnProfile && member.availabilityNotes && (
             <p className="mt-3 flex items-start gap-1.5 text-caption leading-relaxed text-ink-3 sm:pr-44 min-[1024px]:hidden">

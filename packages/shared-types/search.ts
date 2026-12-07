@@ -35,6 +35,7 @@ export class MemberSearchResult {
   @ApiProperty() location!: string;
   @ApiProperty({ type: [String] }) services!: string[];
   @ApiProperty() available!: boolean;
+  /** Always null since 2026-12-07: member rates are private and never returned. */
   @ApiProperty({ nullable: true, type: SearchRateDto }) rate!: SearchRateDto | null;
   /** AI relevance 0-10; present when a topic was searched. */
   @ApiPropertyOptional() relevance?: number;
@@ -87,6 +88,7 @@ export class SearchAppliedDto {
   @ApiProperty({ nullable: true, type: [String] }) serviceIds!: string[] | null;
   @ApiProperty({ nullable: true, type: String }) dateFrom!: string | null;
   @ApiProperty({ nullable: true, type: String }) dateTo!: string | null;
+  /** Always null since 2026-12-07: a stated budget is ignored because member rates are private. */
   @ApiProperty({ nullable: true, type: Number }) maxHourlyRateUsd!: number | null;
   /** Soft filters dropped because nothing matched, in the order they were dropped. */
   @ApiProperty({ type: [String] }) relaxed!: string[];

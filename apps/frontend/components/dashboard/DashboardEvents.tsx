@@ -35,7 +35,7 @@ export function DashboardEvents({
   const [open, setOpen] = useState(false);
   const [preferences, setPreferences] = useState(defaults);
   const storageKey = `growxq:dashboard-events:${userId}`;
-  // Only what's coming up soon: the rest of this month, or the next 3 days near a month's end.
+  // Only what's coming up soon: the next 2 weeks.
   const [span] = useState(() => dashboardEventWindow());
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export function DashboardEvents({
     ...new Set([...defaults.location, ...preferences.location, ...events.flatMap((e) => (e.city ? [e.city] : []))]),
   ].sort();
   const selected = selectDashboardEvents(withinDashboardWindow(events, span), preferences);
-  const scopeLabel = span.scope === 'month' ? 'this month' : 'in the next 3 days';
+  const scopeLabel = 'in the next 2 weeks';
   const summary = [
     ...preferences.country,
     ...preferences.sector.map((id) => categories.find((c) => c.id === id)?.name || id),

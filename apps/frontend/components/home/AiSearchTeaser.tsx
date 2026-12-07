@@ -61,8 +61,7 @@ export function AiSearchTeaser() {
                 ✓
               </span>
               <span>
-                <span className="font-medium text-ink">Verified experts</span>, matched by practice, jurisdiction &amp;
-                rate
+                <span className="font-medium text-ink">Verified experts</span>, matched by practice &amp; jurisdiction
               </span>
             </li>
             <li className="flex items-start gap-3">

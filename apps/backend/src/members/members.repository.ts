@@ -146,8 +146,6 @@ export interface MemberDirectoryFilters {
   serviceIds?: string[];
   categoryId?: string;
   countries?: string[];
-  rateMinCents?: number;
-  rateMaxCents?: number;
   sort?: string;
 }
 
@@ -252,8 +250,6 @@ export class MembersRepository {
       p_service_ids: filters.serviceIds?.length ? filters.serviceIds : undefined,
       p_category_id: filters.categoryId ?? undefined,
       p_countries: filters.countries?.length ? filters.countries : undefined,
-      p_rate_min_cents: filters.rateMinCents ?? undefined,
-      p_rate_max_cents: filters.rateMaxCents ?? undefined,
       p_sort: filters.sort ?? undefined,
       p_limit: page.limit,
       p_offset: page.offset,

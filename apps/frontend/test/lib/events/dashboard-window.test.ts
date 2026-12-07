@@ -3,24 +3,11 @@ import type { EventDto } from '@shared/event';
 import { dashboardEventWindow, withinDashboardWindow } from '../../../lib/events/dashboard-preferences';
 
 describe('dashboardEventWindow', () => {
-  it('covers the rest of the month when 3+ days remain', () => {
-    expect(dashboardEventWindow(new Date(2026, 10, 27))).toEqual({
-      from: '2026-11-27',
-      to: '2026-11-30',
-      scope: 'month',
-    });
+  it('covers today through the next 2 weeks', () => {
+    expect(dashboardEventWindow(new Date(2026, 11, 7))).toEqual({ from: '2026-12-07', to: '2026-12-21' });
   });
-  it('switches to the next 3 days near the end of a month', () => {
-    expect(dashboardEventWindow(new Date(2026, 10, 29))).toEqual({
-      from: '2026-11-29',
-      to: '2026-12-02',
-      scope: 'days',
-    });
-    expect(dashboardEventWindow(new Date(2026, 11, 31))).toEqual({
-      from: '2026-12-31',
-      to: '2027-01-03',
-      scope: 'days',
-    });
+  it('runs across a month and year end', () => {
+    expect(dashboardEventWindow(new Date(2026, 11, 25))).toEqual({ from: '2026-12-25', to: '2027-01-08' });
   });
 });
 

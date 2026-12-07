@@ -45,9 +45,9 @@ describe('cleanPlace', () => {
 describe('formatEventDateShort', () => {
   const tz = 'UTC';
   it('uses a three-letter month', () => {
-    expect(formatEventDateShort('2026-12-04T09:00:00Z', null, tz)).toBe('4 Dec');
-    expect(formatEventDateShort('2026-12-04T09:00:00Z', '2026-12-04T17:00:00Z', tz)).toBe('4 Dec');
-    expect(formatEventDateShort('2026-12-01T09:00:00Z', '2026-12-04T17:00:00Z', tz)).toBe('1–4 Dec');
-    expect(formatEventDateShort('2026-09-30T09:00:00Z', '2026-10-02T17:00:00Z', tz)).toBe('30 Sep – 2 Oct');
+    expect(formatEventDateShort('2026-12-04T09:00:00Z', null, tz)).toBe('Dec 4');
+    expect(formatEventDateShort('2026-12-04T09:00:00Z', '2026-12-04T17:00:00Z', tz)).toBe('Dec 4');
+    expect(formatEventDateShort('2026-12-01T09:00:00Z', '2026-12-04T17:00:00Z', tz)).toBe('Dec 1–4');
+    expect(formatEventDateShort('2026-09-30T09:00:00Z', '2026-10-02T17:00:00Z', tz)).toBe('Sep 30 – Oct 2');
   });
 });
