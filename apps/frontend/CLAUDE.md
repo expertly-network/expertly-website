@@ -114,6 +114,14 @@ locally, no network round-trip for the common case) — see `docs/auth.md` for t
 touching anything auth-related. `supabase-js` is called directly from the frontend for
 auth/session operations only; all other data goes through the NestJS API.
 
+## Tests live in `test/`, mirroring the app
+
+Every test goes under `test/` at the same path as the code it covers:
+`lib/dates.ts` → `test/lib/dates.test.ts`, `app/login/page.tsx` → `test/app/login/page.test.tsx`,
+`middleware.ts` → `test/middleware.test.ts`. Never put a `*.test.ts(x)` next to the code. vitest
+only runs `test/**`, and `test/test-layout.test.ts` fails if a test turns up anywhere else. Import
+the code under test with `@/…` rather than long `../../` paths.
+
 ## Verifying a page
 
 Type-check (`pnpm typecheck` or, if the workspace package manager is unavailable in your

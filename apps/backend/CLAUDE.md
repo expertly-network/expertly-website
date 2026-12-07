@@ -92,6 +92,14 @@ per-column in `docs/database-erd.md` — `service_ids`, `service_preferences`, e
 **validate every id against a live query before insert/update.** There is no CASCADE/RESTRICT
 safety net on these; skipping the check is a data-integrity bug, not a shortcut.
 
+## Tests live in `test/`, mirroring `src/`
+
+Every spec goes under `test/` at the same path as the code it covers:
+`src/applications/applications.service.ts` → `test/applications/applications.service.spec.ts`.
+Never put a `*.spec.ts` next to the code (`nest g` does this by default, so move it). vitest only
+runs `test/**`, and `test/test-layout.spec.ts` fails if a spec turns up under `src/`. Shared
+fakes and helpers live in `test/helpers/`. If you move or rename a module, move its test folder too.
+
 ## Verifying an endpoint
 
 Per root CLAUDE.md, a backend session is verified standalone — curl or a REST client, no frontend

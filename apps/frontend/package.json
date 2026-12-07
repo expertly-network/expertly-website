@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "eslint app components lib middleware.ts --ext .js,.jsx,.ts,.tsx --max-warnings=0"
+    "lint": "eslint app components lib test middleware.ts --ext .js,.jsx,.ts,.tsx --max-warnings=0"
   },
   "dependencies": {
     "@elevenlabs/react": "^1.21.1",

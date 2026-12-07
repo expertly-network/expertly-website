@@ -8,7 +8,8 @@ export default defineConfig({
   // `@shared/*` comes from tsconfig.json's paths, same as the build.
   resolve: { tsconfigPaths: true },
   test: {
-    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    // Specs live under test/, mirroring src/ — never next to the code (test/test-layout.spec.ts).
+    include: ['test/**/*.spec.ts'],
     environment: 'node',
     setupFiles: ['test/setup.ts'],
     // Every spec runs offline: no Supabase, OpenAI or other network calls.

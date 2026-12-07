@@ -6,7 +6,9 @@ export default defineConfig({
   // `@/*` and `@shared/*` come from tsconfig.json's paths, same as Next.
   resolve: { tsconfigPaths: true },
   test: {
-    include: ['**/*.test.{ts,tsx}'],
+    // Tests live under test/, mirroring the app's folders — never next to the code
+    // (test/test-layout.test.ts).
+    include: ['test/**/*.test.{ts,tsx}'],
     exclude: ['node_modules/**', '.next/**'],
     // Node by default; specs that need a DOM opt in with `// @vitest-environment jsdom`.
     environment: 'node',
