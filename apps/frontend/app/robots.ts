@@ -27,6 +27,11 @@ const AI_CRAWLERS = [
   'meta-externalagent',
 ] as const;
 
+// Rendered per request, never at build time: isProductionSite() reads the runtime site URL, and CI
+// builds without one, so a build-time render bakes the non-production answer into growxq.com
+// (2026-12-08: robots.txt blocked AI crawlers, /llms.txt 404'd, the sitemap was empty).
+export const dynamic = 'force-dynamic';
+
 // Only the canonical domain is indexed, and only once launched; any other configured host (e.g. the
 // dev domain), or any host before launch, asks crawlers to stay out.
 export default async function robots(): Promise<MetadataRoute.Robots> {

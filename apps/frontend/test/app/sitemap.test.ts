@@ -9,7 +9,7 @@ vi.mock('@/lib/api/server', () => ({
 const env = vi.hoisted(() => ({ site: 'https://growxq.com' }));
 vi.mock('@/lib/env', () => ({ getSiteUrlOrDefault: () => env.site }));
 
-import sitemap from '../../app/sitemap';
+import sitemap, { dynamic } from '../../app/sitemap';
 
 function memberPage(slugs: string[], total: number) {
   return { items: slugs.map((slug) => ({ slug })), total };
@@ -21,6 +21,12 @@ beforeEach(() => {
 });
 
 describe('sitemap', () => {
+  // CI builds without the runtime site URL; a build-time render would bake the non-production
+  // answer into growxq.com (2026-12-08).
+  it('renders per request, never at build time', () => {
+    expect(dynamic).toBe('force-dynamic');
+  });
+
   it('lists the public pages, every article and every member profile', async () => {
     mocks.articles.mockResolvedValue({
       items: [{ slug: 'vat-guide', updatedAt: '2026-12-01T00:00:00.000Z' }],

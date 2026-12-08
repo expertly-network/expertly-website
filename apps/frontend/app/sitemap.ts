@@ -5,8 +5,10 @@ import { getSiteUrlOrDefault } from '@/lib/env';
 import { isProductionSite } from '@/lib/seo/indexing';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH, articlePath, memberPath } from '@/lib/routes';
 
-// Regenerated at most hourly; articles and member profiles are the content search engines should find.
-export const revalidate = 3600;
+// Rendered per request, never at build time: isProductionSite() reads the runtime site URL, and CI
+// builds without one, so a build-time render bakes the non-production answer into growxq.com
+// (2026-12-08: robots.txt blocked AI crawlers, /llms.txt 404'd, the sitemap was empty).
+export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 50; // the articles and members APIs' maximum
 const MAX_PAGES = 200; // safety bound: 10,000 of each

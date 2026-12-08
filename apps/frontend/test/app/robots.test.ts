@@ -11,7 +11,7 @@ vi.mock('@/lib/env', () => ({
   resolveSiteUrl: (host: string | null) => (host === 'growxq.com' ? 'https://growxq.com' : 'https://dev.growxq.com'),
 }));
 
-import robots from '../../app/robots';
+import robots, { dynamic } from '../../app/robots';
 
 type Rule = { userAgent: string | string[]; allow?: string; disallow?: string | string[] };
 
@@ -22,6 +22,12 @@ beforeEach(() => {
 });
 
 describe('robots', () => {
+  // CI builds without the runtime site URL; a build-time render would bake the non-production
+  // answer into growxq.com (2026-12-08).
+  it('renders per request, never at build time', () => {
+    expect(dynamic).toBe('force-dynamic');
+  });
+
   it('names the AI crawlers in their own group, allowed, with the same private paths as everyone else', async () => {
     const result = await robots();
     const rules = result.rules as Rule[];
