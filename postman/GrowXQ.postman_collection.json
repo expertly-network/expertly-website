@@ -3903,7 +3903,7 @@
                     "{{memberId}}"
                   ]
                 },
-                "description": "🛡️ manageMembers. Lifecycle facts (status/membershipStartedAt/renewalPaymentStatus) and, since 2026-12-02, `contactHidden` — the admin's hide of the member's work email, phone and LinkedIn (`member_profiles.contact_hidden_by_admin`; the member can't clear it). NOT content, which only the self-edit flow governs. Response includes `contactHiddenByAdmin`.\n\n**To hide this member's contact details instead, replace the whole body with:**\n```json\n{\n  \"contactHidden\": true\n}\n```",
+                "description": "🛡️ manageMembers. Lifecycle facts (status/membershipStartedAt/renewalPaymentStatus) and, since 2026-12-02, `contactHidden` — the admin's hide of the member's work email, phone and LinkedIn (`member_profiles.contact_hidden_by_admin`; the member can't clear it). NOT content, which only the self-edit flow governs. Since 2026-12-07 also `badges` — **replaces** the member's badges (allowed: `founding_member`, `top_contributor`, `speaker`, `mentor`, `top_rated`; `[]` removes all; `growxq_verified` or an unknown key → `400 BADGE_INVALID`). Response includes `contactHiddenByAdmin` and `badges`.\n\n**To hide this member's contact details instead, replace the whole body with:**\n```json\n{\n  \"contactHidden\": true\n}\n```\n\n**To set this member's badges instead (here: Founding Member only), replace the whole body with:**\n```json\n{\n  \"badges\": [\"founding_member\"]\n}\n```",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"status\": \"active\",\n  \"membershipStartedAt\": \"2026-01-15\",\n  \"renewalPaymentStatus\": \"paid\"\n}",
@@ -3968,7 +3968,7 @@
                     "verification"
                   ]
                 },
-                "description": "🛡️ manageMembers. The member's identity, the live value of every section with its proof, `contactVerified`, the open requests, and `fileUrls` (storage path → signed URL, 1 hour) for the private proof files."
+                "description": "🛡️ manageMembers. The member's identity, the live value of every section with its proof, `contactVerified`, the open requests, and `fileUrls` (storage path → signed URL, 1 hour) for the private proof files. Since 2026-12-07 also `badgeKeys`: the member's stored badges (e.g. `[\"founding_member\"]`), set via `PATCH /admin/members/{{memberId}}` `badges`."
               },
               "response": []
             },

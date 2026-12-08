@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Badge, Button } from '@/components/ui';
 import { RequestConsultationModal } from '@/components/consultations/RequestConsultationModal';
 import { TierBadge } from '@/components/members/TierBadge';
+import { MemberBadges } from '@/components/members/MemberBadges';
 import type { MemberListItemDto } from '@shared/member';
 
 // One directory entry, as a single link to the member's profile.
@@ -95,6 +96,7 @@ export function MemberCard({
               <span className="truncate text-[15px] font-semibold leading-tight text-ink">{member.name}</span>
               {member.isVerified && <VerifiedTick size={15} />}
             </div>
+            <MemberBadges badges={member.badges} size="sm" className="mt-1" />
             {primaryService && (
               <div className="mt-1 truncate text-[13px] font-medium text-accent">
                 {primaryService.name}
@@ -161,6 +163,7 @@ export function MemberCard({
               {member.isVerified && <VerifiedTick size={18} />}
               {/* Cards badge Budding only — as in the prototype; Seasoned is the unmarked default here. */}
               {member.memberTier === 'budding_entrepreneur' && <TierBadge tier="budding_entrepreneur" />}
+              <MemberBadges badges={member.badges} size="sm" />
             </div>
 
             <p className="mb-3 truncate text-sm text-ink-3">{roleText}</p>

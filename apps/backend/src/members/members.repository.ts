@@ -50,6 +50,7 @@ const MEMBER_PROFILE_COLUMNS = [
   'application_id',
   'membership_started_at',
   'renewal_payment_status',
+  'badges',
 ] as const;
 
 // Jsonb columns fetched only for the full-detail view, not the list view.
@@ -116,6 +117,8 @@ export interface MemberProfileRow {
   application_id: string | null;
   membership_started_at: string;
   renewal_payment_status: RenewalPaymentStatus | null;
+  /** Badge keys an admin gave (badges.ts); GrowXQ Verified is is_verified, not stored here. */
+  badges: string[];
 }
 
 export interface MemberProfileDetailRow extends MemberProfileRow {

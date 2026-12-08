@@ -343,6 +343,22 @@ current use. The 12/30 values are now hardcoded in
 `apps/backend/src/members/members.service.ts`. Actual renewal **payment** flow is still not
 built — see `docs/master-tdd.md` Section 8.4.
 
+### US-09-02: Giving members badges (2026-12-07)
+As an admin with `manageMembers` permission, I want to give a member badges (Founding Member, Top
+Contributor, Speaker, Mentor, Top Rated) or take them away, so that early and notable members are
+recognised on their card and profile. The badge list is fixed in code
+(`packages/shared-types/badges.ts`, from the `feature/admin-panel` design); GrowXQ Verified stays
+the profile verification.
+- [x] Every member active on 2026-12-07 is a Founding Member (migration `0019`); members who join
+      later never get it automatically
+- [x] `PATCH /v1/admin/members/:id` with `badges` replaces a member's badges; unknown keys and
+      `growxq_verified` are `400 BADGE_INVALID`
+- [x] Every member shape (directory, preview, profile, admin list) carries `badges`, GrowXQ
+      Verified first
+- [x] Badges shown on the directory card, profile header and profile PDF, at 375px and 1440px
+- [x] Admin can switch each badge on and off for a member (the Badges panel on
+      `/admin/member-verification/[memberId]`; `badgeKeys` on that page's API response)
+
 ---
 
 ## US-10 — Admin: Article Review ✅

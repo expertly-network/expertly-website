@@ -2,6 +2,7 @@ import { LOGO_ASPECT_RATIO } from '@/lib/brand';
 import { mayShareContact } from '@/lib/members/contact-visibility';
 import { CONFIDENTIAL_CLIENT_LABEL } from '@/lib/members/confidential';
 import { isFullyVerified } from '@/lib/members/fully-verified';
+import { displayBadges } from '@/lib/members/badges';
 import { Children, type ReactNode } from 'react';
 import { Document, Image, Link, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
 import type { MemberDto } from '@shared/member';
@@ -585,6 +586,12 @@ export function MemberProfilePdf({
                     {MEMBER_TIER_LABEL[member.memberTier] ?? 'Member'}
                   </Text>
                 </View>
+                {/* The profile header's badge chips (MemberBadges); gold ones share the Seasoned colours. */}
+                {displayBadges(member.badges).map((b) => (
+                  <View key={b.key} style={[s.chip, b.tone === 'gold' ? s.seasonedChip : s.memberChip]}>
+                    <Text style={[s.chipText, b.tone === 'gold' ? s.seasonedText : s.memberText]}>{b.label}</Text>
+                  </View>
+                ))}
               </View>
               {designation ? <Text style={s.designation}>{designation}</Text> : null}
             </View>

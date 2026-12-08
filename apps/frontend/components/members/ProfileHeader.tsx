@@ -1,6 +1,7 @@
 'use client';
 
 import { isFullyVerified } from '@/lib/members/fully-verified';
+import { MemberBadges } from '@/components/members/MemberBadges';
 import Image from 'next/image';
 import { mustHotlink } from '@/lib/images';
 import { useState } from 'react';
@@ -204,6 +205,7 @@ export function ProfileHeader({
             >
               {MEMBER_TIER_LABEL[member.memberTier] ?? 'Member'}
             </span>
+            <MemberBadges badges={member.badges} />
           </div>
 
           {designation && <p className="mt-1 text-base font-medium text-ink-3 sm:pr-44">{designation}</p>}

@@ -44,6 +44,7 @@ function detailRow(overrides: Partial<MemberProfileDetailRow> = {}): MemberProfi
     application_id: null,
     membership_started_at: '2026-01-01T00:00:00Z',
     renewal_payment_status: null,
+    badges: [],
     work_experiences: [],
     educations: [],
     engagements: [],
@@ -529,5 +530,42 @@ describe('MembersService — consultation rates are private', () => {
     expect(filters).not.toHaveProperty('rateMinCents');
     expect(filters).not.toHaveProperty('rateMaxCents');
     expect(filters.sort).toBeUndefined();
+  });
+});
+
+describe('MembersService — badges', () => {
+  it('shows GrowXQ Verified first, then the stored badges, on the directory, preview and profile', async () => {
+    const row = detailRow({ is_verified: true, badges: ['founding_member'] });
+    const { service, repo } = setup({ row });
+    repo.findDirectoryPageIds = vi.fn().mockResolvedValue({ ids: [MEMBER_ID], total: 1 });
+    repo.findActiveByIdsInOrder = vi.fn().mockResolvedValue([row]);
+    const keys = (badges: { key: string }[]) => badges.map((b) => b.key);
+
+    expect(keys((await service.list({})).items[0].badges)).toEqual(['growxq_verified', 'founding_member']);
+    expect(keys((await service.findPreviewBySlug('jane-doe')).badges)).toEqual(['growxq_verified', 'founding_member']);
+    expect(keys((await service.findOneBySlug('jane-doe', viewer())).badges)).toEqual([
+      'growxq_verified',
+      'founding_member',
+    ]);
+  });
+
+  it('lets an admin replace the stored badges, in catalogue order without duplicates', async () => {
+    const { service, repo } = setup();
+    repo.adminUpdateProfile = vi.fn().mockResolvedValue(detailRow({ badges: ['founding_member', 'mentor'] }));
+    const dto = await service.adminUpdateMember(MEMBER_ID, { badges: ['mentor', 'founding_member', 'mentor'] });
+    expect(repo.adminUpdateProfile).toHaveBeenCalledWith(MEMBER_ID, { badges: ['founding_member', 'mentor'] });
+    expect(dto.badges.map((b) => b.key)).toEqual(['growxq_verified', 'founding_member', 'mentor']);
+  });
+
+  it('rejects an unknown badge and GrowXQ Verified with BADGE_INVALID, writing nothing', async () => {
+    const { service, repo } = setup();
+    repo.adminUpdateProfile = vi.fn();
+    for (const badges of [['wizard'], ['growxq_verified']]) {
+      await expect(service.adminUpdateMember(MEMBER_ID, { badges: badges as never })).rejects.toMatchObject({
+        status: 400,
+        response: { code: 'BADGE_INVALID' },
+      });
+    }
+    expect(repo.adminUpdateProfile).not.toHaveBeenCalled();
   });
 });

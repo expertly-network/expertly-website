@@ -1246,7 +1246,7 @@ and the request size never grows with the data.
 **Response `200`:** `MemberListItemDto[]` — id, slug (added 2026-09-27; server-generated, unique,
 permanent — the key for `GET /v1/members/:slug` and the frontend's `/members/[slug]` route), name, initials, headline, bio, firmName,
 region, country, city, services (`{id, name, categoryId, categoryName}[]`, from `member_services`),
-isVerified, memberTier, yearsOfExperience, rateMinCents, rateMaxCents, rateCurrency, photoUrl, joinedAt (membership start timestamp).
+isVerified, badges (added 2026-12-07 — `PublicBadge[]` `{key, label, icon, tone}`: GrowXQ Verified first when `isVerified`, then the stored badges in catalogue order; see `PATCH /v1/admin/members/:id`), memberTier, yearsOfExperience, rateMinCents, rateMaxCents, rateCurrency, photoUrl, joinedAt (membership start timestamp).
 
 **Consultation rates are private (2026-12-07, legal advice).** A member's rate is still collected on
 the application and stored (`member_profiles.rate_min_cents`/`rate_max_cents`), but it is never
@@ -1407,7 +1407,14 @@ reminder window — see `docs/database-erd.md`).
 
 Admin override of `status`, `membershipStartedAt`, `renewalPaymentStatus`, and (2026-12-02)
 `contactHidden?: boolean` — the admin's hide of the member's work email, phone and LinkedIn
-(`member_profiles.contact_hidden_by_admin`; the member can't clear it). Does not touch anything
+(`member_profiles.contact_hidden_by_admin`; the member can't clear it), and (2026-12-07)
+`badges?: BadgeKey[]` — **replaces** the member's badges (`member_profiles.badges`; `[]` removes
+them all). Allowed keys: `founding_member`, `top_contributor`, `speaker`, `mentor`, `top_rated`
+(the fixed list in `packages/shared-types/badges.ts`); duplicates are dropped and the result is
+stored in catalogue order; at most 10. `growxq_verified` or an unknown key is `400 BADGE_INVALID`
+— GrowXQ Verified is given through `PATCH /v1/admin/members/:id/profile-verification`. Founding
+Member was given by migration `0019` to every member active on 2026-12-07; later joiners only get it
+here. Does not touch anything
 the member's own content (headline, bio, child tables, etc.) — that is edited by the member through
 `PUT /v1/members/:id/sections/:section` and verified through the verification endpoints below.
 
@@ -1516,7 +1523,7 @@ plus an unverified contact block) and `profileVerified`.
 ### 🛡️ `manageMembers` `GET /v1/admin/members/:id/verification`
 
 `AdminMemberVerificationDetailDto`: the member's identity, the live value of every section **with
-its proof**, `contactVerified`, `contactHiddenByMember`, `contactHiddenByAdmin` (2026-12-02), and `fileUrls` (storage path → signed URL valid
+its proof**, `contactVerified`, `contactHiddenByMember`, `contactHiddenByAdmin` (2026-12-02), `badgeKeys` (2026-12-07 — the member's stored badge keys in catalogue order, for the admin's badge switches; GrowXQ Verified is `member.isVerified`), and `fileUrls` (storage path → signed URL valid
 for an hour) for every private proof file on the live items.
 
 ### 🛡️ `manageMembers` `PATCH /v1/admin/members/:id/sections/:section/items/:itemId`

@@ -14,3 +14,4 @@ export type * from './platform-stats';
 export type * from './member-verification';
 export type * from './recommendation-request';
 export type * from './interview';
+export type * from './badges';

@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ApplicationRegion, MembershipTier } from './membership-application';
 import { PublicServiceSubtagsDto } from './subtags';
+import { PublicBadge } from './badges';
+import type { BadgeKey } from './badges';
 
 const APPLICATION_REGIONS = [
   'asia_pacific',
@@ -166,6 +168,8 @@ export class MemberListItemDto {
   @ApiProperty({ nullable: true, type: String }) city!: string | null;
   @ApiProperty({ type: () => MemberService, isArray: true }) services!: MemberService[];
   @ApiProperty() isVerified!: boolean;
+  /** Public badges, GrowXQ Verified first (packages/shared-types/badges.ts). */
+  @ApiProperty({ type: () => PublicBadge, isArray: true }) badges!: PublicBadge[];
   @ApiProperty({ enum: ['budding_entrepreneur', 'seasoned_professional'] }) memberTier!: MembershipTier;
   @ApiProperty() yearsOfExperience!: number;
   /**
@@ -236,6 +240,11 @@ export class UpdateAdminMemberRequest {
   renewalPaymentStatus?: RenewalPaymentStatus | null;
   /** Hide (true) or show (false) the member's work email, phone and LinkedIn. The member can't undo it. */
   @ApiPropertyOptional() contactHidden?: boolean;
+  /**
+   * Replaces the member's badges (every key except growxq_verified, which is the profile
+   * verification). [] removes them all. Unknown keys are 400 BADGE_INVALID.
+   */
+  @ApiPropertyOptional({ isArray: true, type: String }) badges?: BadgeKey[];
 }
 
 /** Every type POST /v1/members/:id/uploads accepts (mirrors the member-proofs bucket). */
@@ -407,6 +416,8 @@ export class AdminMemberVerificationDetailDto {
   @ApiProperty() contactVerified!: boolean;
   @ApiProperty() contactHiddenByMember!: boolean;
   @ApiProperty() contactHiddenByAdmin!: boolean;
+  /** The member's stored badges (not growxq_verified, which is member.isVerified), for the admin's switches. */
+  @ApiProperty({ isArray: true, type: String }) badgeKeys!: BadgeKey[];
   /** Storage path -> short-lived signed URL for every private proof file on the live items. */
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } }) fileUrls!: Record<string, string>;
 }

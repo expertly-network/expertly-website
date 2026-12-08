@@ -57,6 +57,7 @@ function row(over: Partial<MemberProfileDetailRow> = {}): MemberProfileDetailRow
     application_id: null,
     membership_started_at: '2026-01-01T00:00:00Z',
     renewal_payment_status: null,
+    badges: [],
     work_experiences: [],
     educations: [],
     engagements: [],

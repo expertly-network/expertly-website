@@ -13,6 +13,8 @@ import {
 } from '@/lib/api/member-verification';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { formatDate } from '@/lib/dates';
+import { STORED_BADGES } from '@/lib/members/badges';
+import { MemberBadges } from '@/components/members/MemberBadges';
 import type { AdminMemberVerificationDetailDto, MemberEditSection, ProofAttachment } from '@shared/member';
 
 type Item = {
@@ -208,7 +210,7 @@ function SectionChips({ review, total }: { review: number; total: number }) {
 
 export function MemberVerification({ detail }: { detail: AdminMemberVerificationDetailDto }) {
   const router = useRouter();
-  const { member, current, contactVerified, contactHiddenByMember, contactHiddenByAdmin, fileUrls } = detail;
+  const { member, current, contactVerified, contactHiddenByMember, contactHiddenByAdmin, badgeKeys, fileUrls } = detail;
   const firstName = member.name.split(' ')[0] || 'The member';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -296,6 +298,34 @@ export function MemberVerification({ detail }: { detail: AdminMemberVerification
               {member.isVerified ? 'Remove badge' : 'Give badge'}
             </Button>
           </div>
+        </div>
+        {/* The other badges (Founding Member, Speaker …): shown on the profile and directory card as soon
+            as they're on, independent of verification. */}
+        <div className="rounded-panel border border-line bg-bg-card px-5 py-4">
+          <span className="font-semibold text-ink">Badges</span>
+          <p className="mt-1 text-xs text-ink-3">
+            Shown on {firstName}’s profile and directory card as soon as they’re on.
+          </p>
+          <ul className="mt-2 divide-y divide-line">
+            {STORED_BADGES.map((b) => {
+              const on = badgeKeys.includes(b.key);
+              const next = on ? badgeKeys.filter((k) => k !== b.key) : [...badgeKeys, b.key];
+              return (
+                <li key={b.key} className="flex items-center justify-between gap-3 py-1">
+                  <div className="min-w-0">
+                    <MemberBadges badges={[{ key: b.key, label: b.label, icon: b.icon, tone: b.tone }]} />
+                    <p className="mt-1 text-xs text-ink-3">{b.description}</p>
+                  </div>
+                  <Switch
+                    checked={on}
+                    onChange={() => void run(() => updateAdminMember(member.id, { badges: next }))}
+                    label={b.label}
+                    disabled={busy}
+                  />
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <p className="text-xs text-ink-3">
           {firstName} sees “Pending Verification” on anything not yet verified, with a prompt to add proof so it can be

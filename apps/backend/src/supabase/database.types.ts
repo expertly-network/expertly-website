@@ -1126,6 +1126,7 @@ export type Database = {
           application_id: string | null;
           availability_notes: string | null;
           awards: NonNullable<Json>;
+          badges: string[];
           bio: string | null;
           city: string | null;
           contact_email: string | null;
@@ -1171,6 +1172,7 @@ export type Database = {
           application_id?: string | null;
           availability_notes?: string | null;
           awards?: NonNullable<Json>;
+          badges?: string[];
           bio?: string | null;
           city?: string | null;
           contact_email?: string | null;
@@ -1215,6 +1217,7 @@ export type Database = {
           application_id?: string | null;
           availability_notes?: string | null;
           awards?: NonNullable<Json>;
+          badges?: string[];
           bio?: string | null;
           city?: string | null;
           contact_email?: string | null;

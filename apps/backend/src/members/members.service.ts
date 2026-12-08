@@ -1,4 +1,5 @@
 import { computeDueState } from './renewal';
+import { assertBadgeKeys, publicBadges, storedBadgeKeys } from './badges';
 import { randomUUID } from 'node:crypto';
 import { AdminAccessService } from '../auth/admin-access.service';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -413,6 +414,7 @@ export class MembersService {
     if (dto.membershipStartedAt !== undefined) patch.membership_started_at = dto.membershipStartedAt;
     if (dto.renewalPaymentStatus !== undefined) patch.renewal_payment_status = dto.renewalPaymentStatus;
     if (dto.contactHidden !== undefined) patch.contact_hidden_by_admin = dto.contactHidden;
+    if (dto.badges !== undefined) patch.badges = assertBadgeKeys(dto.badges);
 
     const updated = await this.membersRepository.adminUpdateProfile(id, patch);
 
@@ -458,6 +460,7 @@ export class MembersService {
       contactVerified: row.contact_verified,
       contactHiddenByMember: row.contact_hidden_by_member,
       contactHiddenByAdmin: row.contact_hidden_by_admin,
+      badgeKeys: storedBadgeKeys(row.badges),
       fileUrls,
     };
   }
@@ -675,6 +678,7 @@ export class MembersService {
       city: row.city,
       services: servicesByMember.get(row.profile_id) ?? [],
       isVerified: row.is_verified,
+      badges: publicBadges(row),
       memberTier: row.member_tier,
       yearsOfExperience: row.years_of_experience,
       rateMinCents: showRate ? row.rate_min_cents : null,

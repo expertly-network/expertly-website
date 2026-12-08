@@ -18,6 +18,7 @@ const member: MemberListItemDto = {
     { id: 's2', name: 'International Tax', categoryId: 'c1', categoryName: 'Tax' },
   ],
   isVerified: true,
+  badges: [],
   memberTier: 'seasoned_professional',
   yearsOfExperience: 12,
   rateMinCents: 50000,
