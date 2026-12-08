@@ -1612,6 +1612,17 @@ string | null }` — `reason`/`retryAfter` are set whenever `blocked` is `true`;
 pending request's cooldown end for `'pending'`, or the rate-limit window's reset time for
 `'rate_limited'`. **Errors:** `401` no/invalid token.
 
+### 🔑 `GET /v1/consultations/quota`
+
+The caller's daily request allowance, so the UI can say "2 of 3 requests left today". Uses the same
+count and fixed window as the rate limit on `POST /v1/consultations` (below): requests the caller
+created since the current window started, across all target members and every status.
+
+**Response `200`:** `ConsultationQuotaResponse` — `{ limit: number; used: number; remaining: number;
+resetAt: string }` — `limit` is `CONSULTATION_REQUEST_LIMIT` (default `3`), `remaining` is
+`max(0, limit - used)`, `resetAt` is the ISO time the window ends (08:00 UTC with the default 1-day
+window). **Errors:** `401` no/invalid token.
+
 ### 🔑 `POST /v1/consultations`
 
 Creates a request. Any authenticated role — client, member, or admin — may send one, including to

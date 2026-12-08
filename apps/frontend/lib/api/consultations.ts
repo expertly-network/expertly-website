@@ -2,6 +2,7 @@ import { apiFetch } from '@/lib/api/client';
 import type {
   ConsultationEligibilityResponse,
   ConsultationMessageDto,
+  ConsultationQuotaResponse,
   ConsultationRequestDto,
   CreateConsultationRequestRequest,
   UpdateConsultationRequest,
@@ -12,6 +13,11 @@ import type {
 // requester's daily rate limit.
 export function checkConsultationEligibility(memberId: string): Promise<ConsultationEligibilityResponse> {
   return apiFetch<ConsultationEligibilityResponse>(`/consultations/can-request/${encodeURIComponent(memberId)}`);
+}
+
+// The caller's daily request allowance — see consultations.service.ts#quota.
+export function getConsultationQuota(): Promise<ConsultationQuotaResponse> {
+  return apiFetch<ConsultationQuotaResponse>('/consultations/quota');
 }
 
 export function createConsultation(body: CreateConsultationRequestRequest): Promise<ConsultationRequestDto> {

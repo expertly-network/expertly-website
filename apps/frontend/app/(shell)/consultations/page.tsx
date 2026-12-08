@@ -40,7 +40,7 @@ export default async function ConsultationsPage() {
             : 'Every consultation request you’ve sent to a member through their GrowXQ profile, in one place.'
         }
       />
-      <section className="py-12">
+      <section className="pb-20 pt-12 lg:pb-28">
         <PageContainer>
           <ConsultationsTabs
             isMember={isMember}

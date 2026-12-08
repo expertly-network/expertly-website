@@ -43,6 +43,11 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     '/api/',
     '/auth/',
     '/login',
+    // Keyword-search results (?q= on Library, Events, Members, Technology, Tools): endless thin
+    // variants of the listing pages. Filters and pagination stay crawlable; their canonical tag
+    // already points at the clean listing URL.
+    '/*?q=',
+    '/*&q=',
   ];
   return {
     rules: [

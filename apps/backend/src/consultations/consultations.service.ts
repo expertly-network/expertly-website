@@ -9,6 +9,7 @@ import {
 import type { AuthenticatedUser } from '../auth/types/auth.types';
 import type {
   ConsultationEligibilityResponse,
+  ConsultationQuotaResponse,
   ConsultationMessageDto,
   ConsultationRequestDto,
 } from '@shared/consultation-request';
@@ -89,6 +90,15 @@ export class ConsultationsService {
     }
 
     return { blocked: false, reason: null, retryAfter: null };
+  }
+
+  // The caller's allowance in the current window — the same count and window eligibility() checks,
+  // reported as numbers so the UI can show "2 of 3 left today".
+  async quota(requester: AuthenticatedUser): Promise<ConsultationQuotaResponse> {
+    const { startIso, resetAt } = this.currentWindow();
+    const limit = this.rateLimit();
+    const used = await this.repository.countByRequesterSince(requester.id, startIso);
+    return { limit, used, remaining: Math.max(0, limit - used), resetAt };
   }
 
   // Read-only probe for the frontend to call before even opening the request form — same rules

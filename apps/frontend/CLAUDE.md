@@ -107,6 +107,16 @@ once. react-pdf 4.9 gotcha: never put `lineHeight` on the `<Page>` style — inh
 footer, it silently drops the whole footer (page numbers included). Set it on the body `View`
 together with the page's `fontSize`.
 
+## Missing pages must return a real 404 — no `loading.tsx` above a `notFound()`
+
+A `loading.tsx` makes Next stream its skeleton straight away, which sends HTTP 200 before the page
+can call `notFound()`; the "not found" body then arrives with a 200 status (a soft 404, which search
+engines report as an error). So there is **no `loading.tsx` at `app/(shell)/`**, nor in a segment at
+or above any page that calls `notFound()` (member profiles, articles, legal pages). A page that needs
+a loading state there wraps its slow part in `<Suspense>` inside the page, after the `notFound()`
+check. Check with `curl -s -o /dev/null -w '%{http_code}' <missing URL>` against a production
+build (`next start`), not only the dev server.
+
 ## Auth
 
 Route/role gating happens in `middleware.ts` and `lib/auth/session-claims.ts` (JWT verified

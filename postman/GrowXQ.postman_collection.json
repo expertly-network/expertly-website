@@ -2145,6 +2145,33 @@
           "response": []
         },
         {
+          "name": "GET /consultations/quota — My daily request allowance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/consultations/quota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "consultations",
+                "quota"
+              ]
+            },
+            "description": "🔑 Auth. The caller's consultation-request allowance in the current window, counted across all members and every status (same count and window POST /consultations enforces). Response: `{ limit, used, remaining, resetAt }` (`ConsultationQuotaResponse`), e.g. for \"2 of 3 left today\"."
+          },
+          "response": []
+        },
+        {
           "name": "GET /consultations/mine — List my sent requests",
           "request": {
             "method": "GET",

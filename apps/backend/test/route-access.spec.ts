@@ -126,6 +126,7 @@ const EXPECTED: Record<string, string> = {
   // Consultations
   'POST /v1/consultations': 'authed rl=write',
   'GET /v1/consultations/can-request/:memberId': 'authed',
+  'GET /v1/consultations/quota': 'authed',
   'GET /v1/consultations/mine': 'authed',
   'GET /v1/consultations/received': 'authed',
   'PATCH /v1/consultations/:id': 'authed',

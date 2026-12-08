@@ -7,6 +7,7 @@ import { Eyebrow } from '@/components/ui';
 import { SearchBox } from '@/components/search/SearchBox';
 import { HERO_SEARCH_CLASS } from '@/components/layout/PageHero';
 import { usePhoneText } from '@/lib/hooks/usePhoneText';
+import { ConsultationQuotaNote } from '@/components/consultations/ConsultationQuotaNote';
 
 // Example searches under the search box; a tap runs it.
 const SUGGESTED_SEARCHES = ['Transfer pricing', 'M&A tax', 'GST', 'IP & technology'];
@@ -31,7 +32,7 @@ function SearchIcon() {
 }
 
 // "Looking for consultation?" — the dark find-a-member prompt (member search, example searches,
-// a few member faces). Shared by the dashboard's Outbox tab and the consultations page.
+// a few member faces, the viewer's requests left today). Shared by the dashboard's Outbox tab and the consultations page.
 export function FindMemberBanner({ members = [] }: { members?: MemberListItemDto[] }) {
   const faces = members.filter((m) => m.photoUrl).slice(0, 4);
   // The full placeholder is cut off beside the button at phone widths.
@@ -88,6 +89,7 @@ export function FindMemberBanner({ members = [] }: { members?: MemberListItemDto
               </Link>
             </span>
           </div>
+          <ConsultationQuotaNote tone="dark" className="mt-4" />
         </div>
       </div>
     </div>

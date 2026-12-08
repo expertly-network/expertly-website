@@ -4,6 +4,7 @@ import type { AuthenticatedUser } from '../auth/types/auth.types';
 import {
   ConsultationEligibilityResponse,
   ConsultationMessageDto,
+  ConsultationQuotaResponse,
   ConsultationRequestDto,
 } from '@shared/consultation-request';
 import { ConsultationsService } from './consultations.service';
@@ -38,6 +39,13 @@ export class ConsultationsController {
     @CurrentUser() user: AuthenticatedUser
   ): Promise<ConsultationEligibilityResponse> {
     return this.service.checkEligibility(user, memberId);
+  }
+
+  // The caller's daily request allowance (limit / used / remaining / resetAt), for showing
+  // "2 of 3 left today". Literal segment; no ':id' GET route can collide with it.
+  @Get('quota')
+  quota(@CurrentUser() user: AuthenticatedUser): Promise<ConsultationQuotaResponse> {
+    return this.service.quota(user);
   }
 
   @Get('mine')

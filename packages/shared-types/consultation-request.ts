@@ -122,3 +122,18 @@ export class ConsultationEligibilityResponse {
   /** ISO timestamp the block ends (the pending cooldown, or the rate-limit window reset). */
   @ApiProperty({ nullable: true, type: String }) retryAfter!: string | null;
 }
+
+/**
+ * Response shape for GET /v1/consultations/quota — the caller's daily request allowance. Counted
+ * across all members and every status, in the same fixed window POST /v1/consultations enforces.
+ */
+export class ConsultationQuotaResponse {
+  /** Requests allowed per window (CONSULTATION_REQUEST_LIMIT, default 3). */
+  @ApiProperty() limit!: number;
+  /** Requests the caller has sent in the current window. */
+  @ApiProperty() used!: number;
+  /** `max(0, limit - used)`. */
+  @ApiProperty() remaining!: number;
+  /** ISO timestamp the current window ends and the count resets (08:00 UTC by default). */
+  @ApiProperty() resetAt!: string;
+}

@@ -11,6 +11,7 @@ import { apiErrorMessage } from '@/lib/errors/api-error-message';
 // field, same data source, rather than inventing a second phone-input convention.
 import { PHONE_COUNTRY_CODES } from '@/components/apply/types';
 import { formatDateTime } from '@/lib/dates';
+import { ConsultationQuotaNote } from '@/components/consultations/ConsultationQuotaNote';
 
 // The backend's error codes for POST /v1/consultations (consultations.service.ts).
 const CREATE_ERRORS: Record<string, string> = {
@@ -405,6 +406,7 @@ export function RequestConsultationModal({
           ) : (
             error && <ErrorBanner message={error} />
           )}
+          <ConsultationQuotaNote />
           <div className="flex gap-2">
             <Button onClick={handleSubmit} disabled={submitting} fullWidth>
               {submitting ? 'Sending…' : 'Send Request'}

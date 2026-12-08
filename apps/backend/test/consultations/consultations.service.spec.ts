@@ -193,6 +193,20 @@ describe('ConsultationsService.create', () => {
   });
 });
 
+describe('ConsultationsService.quota', () => {
+  it('reports the allowance left in the current window, never below zero', async () => {
+    const { service, repo } = setup();
+    repo.countByRequesterSince.mockResolvedValue(1);
+    const quota = await service.quota(caller(CLIENT_ID));
+    expect(quota).toMatchObject({ limit: 3, used: 1, remaining: 2 });
+    expect(Date.parse(quota.resetAt)).toBeGreaterThan(Date.now());
+    expect(new Date(quota.resetAt).getUTCHours()).toBe(8);
+
+    repo.countByRequesterSince.mockResolvedValue(5);
+    expect(await service.quota(caller(CLIENT_ID))).toMatchObject({ used: 5, remaining: 0 });
+  });
+});
+
 describe('ConsultationsService messages', () => {
   it('refuses a non-participant', async () => {
     const { service } = setup();

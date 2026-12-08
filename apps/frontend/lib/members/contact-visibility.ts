@@ -8,7 +8,7 @@ import type { MemberDto } from '@shared/member';
 // explain the gap the same way.
 
 export const CONTACT_HIDDEN_MESSAGE =
-  'Contact details are shared with members and with clients who have a consultation with this member.';
+  'Contact details are hidden at the Member’s discretion. Request Consultation to get their contact information.';
 
 /** For viewers when the member or an admin hid the details. Neutral: it doesn't say who hid them. */
 export const CONTACT_PRIVATE_MESSAGE =

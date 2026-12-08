@@ -38,7 +38,7 @@ describe('robots', () => {
     }
     expect(ai.allow).toBe('/');
     expect(ai.disallow).toEqual(everyone.disallow);
-    expect(everyone.disallow).toEqual(expect.arrayContaining(['/admin', '/dashboard', '/api/']));
+    expect(everyone.disallow).toEqual(expect.arrayContaining(['/admin', '/dashboard', '/api/', '/*?q=', '/*&q=']));
     expect(result.sitemap).toBe('https://growxq.com/sitemap.xml');
   });
 
