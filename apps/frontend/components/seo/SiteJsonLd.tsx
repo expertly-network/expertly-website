@@ -1,3 +1,4 @@
+import { JsonLd } from '@/components/seo/JsonLd';
 import { FAVICON_PNG_SRC } from '@/lib/brand';
 import { getSiteUrlOrDefault } from '@/lib/env';
 
@@ -25,10 +26,5 @@ export function SiteJsonLd() {
       },
     ],
   };
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
-    />
-  );
+  return <JsonLd data={data} />;
 }

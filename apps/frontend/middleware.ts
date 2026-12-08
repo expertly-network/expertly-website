@@ -38,6 +38,16 @@ function originOf(url: string): string {
  *   resource images are arbitrary https hosts by contract, so images aren't pinned to a host list.
  *   Images can't execute script; everything that can (script/connect/frame/form) is pinned.
  */
+// Where Google Tag Manager / GA4 and Microsoft Clarity send their hits (lib/analytics/). Their scripts
+// need no script-src entry: the nonce'd bootstrap inserts them, which 'strict-dynamic' trusts.
+const ANALYTICS_CONNECT_SOURCES = [
+  'https://*.google-analytics.com',
+  'https://*.analytics.google.com',
+  'https://*.googletagmanager.com',
+  'https://*.clarity.ms',
+  'https://c.bing.com',
+];
+
 function contentSecurityPolicy(nonce: string): string {
   const supabase = originOf(getSupabaseUrl());
   const supabaseWs = supabase.replace(/^http/, 'ws');
@@ -64,9 +74,11 @@ function contentSecurityPolicy(nonce: string): string {
       'https://api.elevenlabs.io',
       'wss://api.elevenlabs.io',
       'wss://livekit.rtc.elevenlabs.io',
+      ...ANALYTICS_CONNECT_SOURCES,
       ...(isDev ? ['ws:'] : []),
     ],
-    'frame-src': ['https://www.youtube-nocookie.com'],
+    // googletagmanager.com: GTM's Preview / Tag Assistant debug frame.
+    'frame-src': ['https://www.youtube-nocookie.com', 'https://www.googletagmanager.com'],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

@@ -5,6 +5,8 @@ import localFont from 'next/font/local';
 import { headers } from 'next/headers';
 import './globals.css';
 import { getSiteUrlOrDefault, publicConfigScript } from '@/lib/env';
+import { analyticsBootstrapScript, analyticsIdsFromEnv } from '@/lib/analytics/bootstrap';
+import { ConsentBanner } from '@/components/analytics/ConsentBanner';
 
 const brandSerif = localFont({
   // Variable (wght 300–700) woff2, subset to Latin + Latin-1 + general punctuation, ₹, €, ™ (64KB
@@ -50,6 +52,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   // This deployment's runtime config (API + Supabase) for Client Components — see lib/env.ts.
   const configScript = publicConfigScript();
+  // Google Tag Manager + Microsoft Clarity, production only (lib/analytics/): null when unconfigured.
+  const analyticsScript = analyticsBootstrapScript(analyticsIdsFromEnv());
 
   return (
     <html lang="en" className={`${GeistSans.variable} ${brandSerif.variable}`}>
@@ -57,8 +61,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Browsers hide a nonce from the DOM after load (so injected code can't read it), which
             React's dev hydration check would report as a mismatch. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: configScript }} />
+        {analyticsScript && (
+          <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: analyticsScript }} />
+        )}
       </head>
-      <body className="bg-bg text-ink font-sans">{children}</body>
+      <body className="bg-bg text-ink font-sans">
+        {children}
+        {analyticsScript && <ConsentBanner />}
+      </body>
     </html>
   );
 }

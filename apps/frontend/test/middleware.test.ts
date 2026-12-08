@@ -62,9 +62,15 @@ describe('middleware CSP', () => {
         'wss://project.supabase.test',
         'https://api.elevenlabs.io',
         'wss://livekit.rtc.elevenlabs.io',
+        // Google Tag Manager / GA4 and Microsoft Clarity hits (lib/analytics/).
+        'https://*.google-analytics.com',
+        'https://*.analytics.google.com',
+        'https://*.googletagmanager.com',
+        'https://*.clarity.ms',
+        'https://c.bing.com',
       ])
     );
-    expect(d.get('frame-src')).toEqual(['https://www.youtube-nocookie.com']);
+    expect(d.get('frame-src')).toEqual(['https://www.youtube-nocookie.com', 'https://www.googletagmanager.com']);
     expect(d.get('form-action')).toEqual(["'self'", 'https://project.supabase.test']);
     expect(d.get('object-src')).toEqual(["'none'"]);
     expect(d.get('frame-ancestors')).toEqual(["'none'"]);

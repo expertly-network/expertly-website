@@ -14,5 +14,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (profile.role !== 'admin') {
     redirect('/');
   }
-  return <>{children}</>;
+  // Admin screens show every member's and applicant's personal data: Clarity masks all of it in
+  // session recordings (display: contents, so the wrapper doesn't affect layout).
+  return (
+    <div data-clarity-mask="True" className="contents">
+      {children}
+    </div>
+  );
 }

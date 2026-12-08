@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LogoImage } from '@/components/Logo';
+import { CookieSettingsLink } from '@/components/analytics/CookieSettingsLink';
 import { BRAND_PATH } from '@/lib/brand-assets';
 import { COOKIE_POLICY_URL, PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
@@ -105,6 +106,10 @@ function LegalLinks({
             <FooterAnchor link={link} className={linkClassName} />
           </li>
         ))}
+        {/* Reopens the analytics consent banner; renders nothing where analytics is off. */}
+        <li className="empty:hidden">
+          <CookieSettingsLink className={linkClassName} />
+        </li>
       </ul>
     </nav>
   );

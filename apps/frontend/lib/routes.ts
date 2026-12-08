@@ -27,3 +27,8 @@ export function articlePath(slugOrId: string): string {
 export function articleWritePath(articleId?: string): string {
   return articleId ? `${ARTICLE_WRITE_PATH}?edit=${encodeURIComponent(articleId)}` : ARTICLE_WRITE_PATH;
 }
+
+/** A member's public profile. */
+export function memberPath(slug: string): string {
+  return `/members/${slug}`;
+}
