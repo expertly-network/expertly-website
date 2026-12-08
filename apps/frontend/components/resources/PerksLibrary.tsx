@@ -67,7 +67,8 @@ export function PerksLibrary({
           label: 'Find your next tool',
           placeholder: 'Search tools, products, GST, contracts…',
           value: q,
-          onChange: setQ,
+          phonePlaceholder: 'Search tools…',
+          onSearch: setQ,
         }}
       >
         Discover the tax, legal, AI and productivity tools that make a better practice. Explore the products, compare

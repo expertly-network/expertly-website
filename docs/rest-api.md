@@ -632,6 +632,12 @@ The browse grid — published articles only, list shape (no `body`).
   browse grid's old client-side filtering, which only worked while the whole set was loaded.
 - `excludeId` (UUID) — leaves one article out (the "related articles" box excludes the one being
   read).
+- `q` (string, at most 200 characters, 2026-12-08) — plain keyword search for the Library's search
+  box. Every meaningful word must appear (case-insensitive substring) in the title or the summary
+  (`excerpt`); words are ANDed. Same word rules as `GET /v1/events?q=`
+  (`apps/backend/src/common/keyword-search.ts`): filler words ("the", "articles", …) are dropped,
+  plurals trimmed, at most 6 words. A `q` of only filler words filters nothing. Instant matching,
+  separate from AI search (`POST /v1/search`).
 - `page` / `pageSize` (positive integers) — added 2026-10-24. Sending either one pages the result
   (`page` defaults to 1, `pageSize` to 12, capped at 50); sending **neither** returns the first 50
   matches (changed 2026-10-29 from "every match" — no list is unbounded; `X-Total-Count` still
@@ -641,7 +647,8 @@ The browse grid — published articles only, list shape (no `body`).
 **Response `200`:** `ArticleListItemDto[]`, newest first — always a plain array (no envelope).
 **Header `X-Total-Count`:** the total number of matches across all pages (exposed via CORS
 `Access-Control-Expose-Headers`, so browser callers can read it). **Errors:** `400` a non-UUID
-`authorId`/`serviceId`/`excludeId`, or a `page`/`pageSize` that isn't a positive integer. Codes: `400 VALIDATION_FAILED`.
+`authorId`/`serviceId`/`excludeId`, a `page`/`pageSize` that isn't a positive integer, or a `q`
+that is repeated or longer than 200 characters. Codes: `400 VALIDATION_FAILED`.
 
 ### 🌐 `GET /v1/articles/:idOrSlug/preview`
 

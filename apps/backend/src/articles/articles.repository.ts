@@ -4,6 +4,7 @@ import type { Database } from '../supabase/database.types';
 import type { ArticleCreationMode, ArticleStatus } from '@shared/article';
 import { MAX_LIST_ROWS } from '../common/list-limits';
 import { generateUniqueSlug, isSlugUniqueViolation, SlugTakenException } from '../common/slugify';
+import { articleKeywordOrFilter } from './keyword-search';
 
 export type ArticleInsert = Database['public']['Tables']['articles']['Insert'];
 export type ArticleUpdate = Database['public']['Tables']['articles']['Update'];
@@ -89,6 +90,9 @@ export interface PublishedArticleFilters {
   serviceIds?: string[];
   countries?: string[];
   excludeId?: string;
+  // Keyword terms from articleKeywordTerms (already safe for a PostgREST filter); every term must
+  // match the title or the excerpt.
+  terms?: string[];
 }
 
 export interface ServiceDetail {
@@ -175,6 +179,7 @@ export class ArticlesRepository {
     if (filters.serviceIds?.length) query = query.overlaps('service_ids', filters.serviceIds);
     if (filters.countries?.length) query = query.overlaps('countries', filters.countries);
     if (filters.excludeId) query = query.neq('id', filters.excludeId);
+    for (const term of filters.terms ?? []) query = query.or(articleKeywordOrFilter(term));
     if (deactivatedIds.length > 0) query = query.not('author_id', 'in', `(${deactivatedIds.join(',')})`);
     query = query.range(range.from, range.to);
 

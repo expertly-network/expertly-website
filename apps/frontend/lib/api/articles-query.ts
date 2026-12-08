@@ -11,6 +11,7 @@ export function buildArticlesQueryString(query: ListArticlesQuery = {}): string 
   for (const id of query.serviceLineId ?? []) search.append('serviceLineId', id);
   for (const c of query.country ?? []) search.append('country', c);
   if (query.excludeId) search.set('excludeId', query.excludeId);
+  if (query.q) search.set('q', query.q);
   if (query.page !== undefined) search.set('page', String(query.page));
   if (query.pageSize !== undefined) search.set('pageSize', String(query.pageSize));
   const qs = search.toString();

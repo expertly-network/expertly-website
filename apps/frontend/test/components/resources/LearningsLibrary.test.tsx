@@ -28,6 +28,12 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // The hero search box picks its placeholder by screen width; jsdom has no matchMedia.
+  window.matchMedia = (() => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -57,5 +63,23 @@ describe('LearningsLibrary — GrowXQ Specials', () => {
     await act(async () => root.render(<LearningsLibrary videos={[video('a')]} playlists={[]} />));
     expect(specials()!.textContent).toContain('Soon, our own sessions.');
     expect(specials()!.textContent).not.toContain('Video a');
+  });
+});
+
+describe('LearningsLibrary — search', () => {
+  it('filters the library on Enter, not while typing', async () => {
+    const other = { ...video('c'), title: 'Excel basics' };
+    await act(async () => root.render(<LearningsLibrary videos={[video('a'), other]} playlists={[]} />));
+    const box = host.querySelector<HTMLInputElement>('#learning-search')!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setValue.call(box, 'excel');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const titles = () => [...host.querySelectorAll('button h3')].map((h) => h.textContent);
+    expect(titles()).toContain('Video a');
+    await act(async () => box.form!.requestSubmit());
+    expect(titles()).toContain('Excel basics');
+    expect(titles()).not.toContain('Video a');
   });
 });

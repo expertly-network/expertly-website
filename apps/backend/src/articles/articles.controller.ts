@@ -31,6 +31,7 @@ import {
 } from '@shared/article';
 import type { ArticleListItemDto } from '@shared/article';
 import { ArticlesService } from './articles.service';
+import { KEYWORD_QUERY_MAX_LENGTH } from '../common/keyword-search';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { AiService } from '../ai/ai.service';
@@ -55,6 +56,17 @@ function assertUuids(name: string, values: (string | undefined)[]): void {
   if (values.some((v) => v !== undefined && !isUUID(v))) {
     throw new BadRequestException({ code: 'VALIDATION_FAILED', message: `${name} must be a UUID.` });
   }
+}
+
+// ?q= is free text; a repeated param (array) or an over-long one is rejected rather than guessed at.
+function toKeywordQuery(value?: string | string[]): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || value.length > KEYWORD_QUERY_MAX_LENGTH)
+    throw new BadRequestException({
+      code: 'VALIDATION_FAILED',
+      message: `q must be a single string of at most ${KEYWORD_QUERY_MAX_LENGTH} characters.`,
+    });
+  return value.trim() || undefined;
 }
 
 function toPositiveInt(name: string, value?: string): number | undefined {
@@ -103,7 +115,8 @@ export class ArticlesController {
     @Query('country') country?: string | string[],
     @Query('excludeId') excludeId?: string,
     @Query('page') page?: string,
-    @Query('pageSize') pageSize?: string
+    @Query('pageSize') pageSize?: string,
+    @Query('q') q?: string | string[]
   ): Promise<ArticleListItemDto[]> {
     const serviceIds = toArray(serviceId);
     assertUuids('authorId', [authorId]);
@@ -118,6 +131,7 @@ export class ArticlesController {
       serviceLineIds,
       countries: toArray(country),
       excludeId,
+      q: toKeywordQuery(q),
       page: toPositiveInt('page', page),
       pageSize: toPositiveInt('pageSize', pageSize),
     });

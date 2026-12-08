@@ -173,3 +173,23 @@ describe('ArticlesService.findOne — visibility', () => {
     });
   });
 });
+
+describe('ArticlesService.listPublished — keyword search', () => {
+  it('turns q into sanitised keyword terms for the repository', async () => {
+    const { service, repo } = await setup('instant');
+    repo.findPublished = vi.fn().mockResolvedValue({ rows: [], total: 0 });
+
+    await service.listPublished({ q: 'Transfer pricing articles, 2026', page: 1, pageSize: 30 });
+
+    expect(repo.findPublished).toHaveBeenCalledWith({ terms: ['transfer', 'pricing', '2026'] }, { from: 0, to: 29 });
+  });
+
+  it('passes no terms when q is absent', async () => {
+    const { service, repo } = await setup('instant');
+    repo.findPublished = vi.fn().mockResolvedValue({ rows: [], total: 0 });
+
+    await service.listPublished({ page: 1, pageSize: 30 });
+
+    expect(repo.findPublished).toHaveBeenCalledWith({}, { from: 0, to: 29 });
+  });
+});

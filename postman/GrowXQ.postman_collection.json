@@ -800,6 +800,12 @@
                   "disabled": true
                 },
                 {
+                  "key": "q",
+                  "value": "tax",
+                  "description": "Optional — keyword search (max 200 chars): every meaningful word must appear in the title or summary.",
+                  "disabled": true
+                },
+                {
                   "key": "authorId",
                   "value": "{{memberId}}",
                   "description": "Optional — a member's own published articles.",
@@ -813,7 +819,7 @@
                 }
               ]
             },
-            "description": "🌐 Public. Browse grid — published only, no `body`. The total match count across all pages is in the `X-Total-Count` response header; the body is a plain array. `400` for a non-UUID authorId/serviceId/excludeId or a non-positive page/pageSize. With neither `page` nor `pageSize`, returns the first 50 (never unbounded); `X-Total-Count` is the full total.\n\n2026-10-30: articles whose author account is inactive/deleted or whose member profile is deactivated are excluded (rows and `X-Total-Count`).",
+            "description": "🌐 Public. Browse grid — published only, no `body`. The total match count across all pages is in the `X-Total-Count` response header; the body is a plain array. `400` for a non-UUID authorId/serviceId/excludeId, a non-positive page/pageSize, or a repeated / over-200-character q. `q` keyword-filters on title and summary (2026-12-08). With neither `page` nor `pageSize`, returns the first 50 (never unbounded); `X-Total-Count` is the full total.\n\n2026-10-30: articles whose author account is inactive/deleted or whose member profile is deactivated are excluded (rows and `X-Total-Count`).",
             "auth": {
               "type": "noauth"
             }

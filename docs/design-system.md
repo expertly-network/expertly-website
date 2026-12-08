@@ -273,7 +273,12 @@ right of the title on desktop, below it on phones), an optional `back` link (`He
 the eyebrow on detail pages, and `children` for an extra row under the text. The description is
 optional. The Membership page keeps its own marketing hero with the pricing panel. Search bars use the exported
 `HERO_SEARCH_CLASS` / `HERO_SEARCH_INPUT_CLASS` / `HERO_SEARCH_BUTTON_CLASS` (white pill, 56px min
-height, with or without a submit button). Heroes carry no art on the right — it was removed site-wide on 2026-12-02 so every page looks the same; don't add it back per page. Don't hand-roll
+height). Every browse hero's search slot is `components/search/HeroKeywordSearch.tsx` (2026-12-08):
+a plain keyword filter for the list below, run only on Enter / Find (never per keystroke), the page
+deciding what a search does (`onSearch`: a `?q=` URL change, or local state when the whole list is
+loaded). With `aiScope` it adds a "Not sure what to search for? … Try GrowXQ AI Search →" line (44px tap target via a `::before` layer; it eats into the hero's bottom padding so the hero grows only ~26px) that opens
+the AI search modal scoped to that section with the typed text: Library, Events and Members have it;
+Technology and Tools don't until AI search covers them. Don't put AI search directly in a hero box. Heroes carry no art on the right — it was removed site-wide on 2026-12-02 so every page looks the same; don't add it back per page. Don't hand-roll
 a new hero; extend `PageHero` instead.
 
 **One height for browse heroes, from content, not padding.** From 640px up the browse heroes
@@ -293,7 +298,7 @@ the catalogue of the shared pieces (all hidden or reset from `sm` up unless note
 | Swipe row | A list of cards → horizontal snap row, next card peeking in | `components/ui/SwipeRow.tsx` (children get `snap-start min-w-0`; desktop grid via `className`, or `scroll="always"` + `itemWidth="card"` to stay a horizontal row on every width, with optional arrow buttons paging it via `scrollRef` — profile testimonials) — Testimonials, `UpcomingEvents`, `DualCta`, learning paths, perk toolkits, template kits |
 | Phone filters | Many filter dropdowns → one sticky "Filters" bar + bottom sheet + chips | `components/ui/MobileFilterBar.tsx` + `components/ui/FilterSheet.tsx` (+ `lib/hooks/useLiveCount.ts` for "Show N …") — articles, events, members, learnings. `MobileFilterBar` must be a direct child of the page/list container, or it only sticks inside its wrapper |
 | Sticky under the top bar | Anything pinned below the 62px mobile top bar | `STICKY_UNDER_MOBILE_BAR` in `lib/ui/mobile.ts` — never repeat `top-[61px]` |
-| Shorter copy | Text that would truncate on a phone (search placeholders) | `lib/hooks/usePhoneText.ts` — articles, events, members heroes |
+| Shorter copy | Text that would truncate on a phone (search placeholders) | `lib/hooks/usePhoneText.ts` — every browse hero (via `HeroKeywordSearch`) |
 | Inline "View all" | A section's full-width secondary button → text link on the heading row | `components/home/MobileViewAll.tsx` |
 | Compact row | Big cards → scannable rows | `components/ui/CompactRow.tsx` + `CompactRowList` (leading visual, eyebrow, title, meta, chevron) — Learnings videos and Perks; `ArticleListRow` (home + /articles); `MemberCard` / `EventRow` phone layouts |
 | Chip picker | Single-choice category / topic pills, sideways-scrolling, 44px tap height on phones (36px from `sm`) | `components/ui/ChipGroup.tsx` — Perks and Learnings |

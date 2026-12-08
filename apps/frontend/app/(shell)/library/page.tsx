@@ -18,7 +18,7 @@ function canWriteArticles(role: string | undefined): boolean {
 }
 
 export default async function ArticlesPage(props: {
-  searchParams: Promise<{ tab?: string; saved?: string; service?: string }>;
+  searchParams: Promise<{ tab?: string; saved?: string; service?: string; q?: string }>;
 }) {
   const searchParams = await props.searchParams;
   // Only a vetted member (or admin) can author an article — matches
@@ -34,8 +34,15 @@ export default async function ArticlesPage(props: {
     requestedService && categories.some((c) => c.services.some((s) => s.id === requestedService))
       ? [requestedService]
       : [];
+  // ?q= comes from the hero's keyword search; capped at the API's 200-character limit.
+  const query = (searchParams.q ?? '').trim().slice(0, 200);
   const [firstPage, profile, myArticles] = await Promise.all([
-    getArticlesServer({ page: 1, pageSize: ARTICLES_PAGE_SIZE, serviceId: initialServiceFilter }),
+    getArticlesServer({
+      page: 1,
+      pageSize: ARTICLES_PAGE_SIZE,
+      serviceId: initialServiceFilter,
+      q: query || undefined,
+    }),
     profilePromise,
     profilePromise.then((p) => (canWriteArticles(p?.role) ? getMyArticlesServer() : [])),
   ]);
@@ -43,7 +50,7 @@ export default async function ArticlesPage(props: {
 
   return (
     <div>
-      <ArticlesHero />
+      <ArticlesHero query={query} />
 
       <section className="pb-12 pt-3 sm:pt-12">
         <PageContainer>
@@ -60,6 +67,7 @@ export default async function ArticlesPage(props: {
             canWrite={canWrite}
             initialTab={searchParams.tab === 'mine' ? 'mine' : 'browse'}
             initialServiceFilter={initialServiceFilter}
+            query={query}
           />
         </PageContainer>
       </section>

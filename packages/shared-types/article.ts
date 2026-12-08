@@ -68,6 +68,8 @@ export interface ListArticlesQuery {
   country?: string[];
   /** Leaves one article out (e.g. the one being read, for "related articles"). */
   excludeId?: string;
+  /** Free-text keywords (max 200 chars): every meaningful word must appear in the title or summary. */
+  q?: string;
   page?: number;
   pageSize?: number;
 }

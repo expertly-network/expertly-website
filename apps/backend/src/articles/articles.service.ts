@@ -21,6 +21,7 @@ import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { AdminArticleReviewDto } from './dto/admin-article-review.dto';
 import { sanitizeArticleBody } from './sanitize-article-body';
+import { articleKeywordTerms } from './keyword-search';
 import { countArticleWords, decodeHtmlEntities, stripHtml, MAX_ARTICLE_WORDS, MIN_ARTICLE_WORDS } from './word-count';
 import { AiService } from '../ai/ai.service';
 import { CategoriesService } from '../categories/categories.service';
@@ -42,6 +43,8 @@ const MAX_PAGE_SIZE = 50;
 export interface ListPublishedQuery extends PublishedArticleFilters {
   /** Service lines (taxonomy level 1): articles tagged with any service in them. */
   serviceLineIds?: string[];
+  /** Free-text keywords (GET /v1/articles?q=): every meaningful word must be in the title or summary. */
+  q?: string;
   page?: number;
   pageSize?: number;
 }
@@ -96,7 +99,9 @@ export class ArticlesService {
   // MAX_PAGE_SIZE when neither is given (callers that want "everything", e.g. an author's tab),
   // so no request returns an unbounded list.
   async listPublished(query: ListPublishedQuery): Promise<{ items: ArticleListItemDto[]; total: number }> {
-    const { page, pageSize, serviceLineIds, ...filters } = query;
+    const { page, pageSize, serviceLineIds, q, ...filters } = query;
+    // Only filler words ("the articles") leaves no terms, so it filters nothing, like no q at all.
+    if (q) filters.terms = articleKeywordTerms(q);
     if (serviceLineIds?.length) {
       // A service line is the set of services under its categories; combined with explicit
       // serviceIds it narrows them. No overlap means nothing can match.

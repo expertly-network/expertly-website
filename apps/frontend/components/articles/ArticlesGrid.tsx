@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button, Card, FilterPopover, MobileFilterBar, Pagination, type FilterChip } from '@/components/ui';
 import { ALL_COUNTRIES } from '@/lib/members/countries';
 import { ArticleCard } from '@/components/articles/ArticleCard';
@@ -9,6 +10,7 @@ import { ArticleFiltersSheet, articleServiceIds } from '@/components/articles/Ar
 import { getArticles } from '@/lib/api/articles';
 import { ARTICLES_PAGE_SIZE } from '@/lib/api/articles-query';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
+import { LIBRARY_PATH } from '@/lib/routes';
 import type { ArticleListItemDto } from '@shared/article';
 import type { CategoryDto } from '@shared/category';
 
@@ -24,13 +26,17 @@ export function ArticlesGrid({
   initialTotal,
   categories,
   initialServiceFilter = [],
+  query = '',
 }: {
   initialArticles: ArticleListItemDto[];
   initialTotal: number;
   categories: CategoryDto[];
   /** Service ids the server-rendered first page is already filtered by. */
   initialServiceFilter?: string[];
+  /** The hero's keyword search (?q=); sent with every page and filter change. */
+  query?: string;
 }) {
+  const router = useRouter();
   // Categories, then services narrowed to the chosen categories — the same two levels the members
   // directory filters by.
   const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
@@ -64,6 +70,7 @@ export function ArticlesGrid({
       const result = await getArticles({
         serviceId: serviceIds,
         country: countryFilter,
+        q: query || undefined,
         page: nextPage,
         pageSize: ARTICLES_PAGE_SIZE,
       });
@@ -90,11 +97,11 @@ export function ArticlesGrid({
       return;
     }
     void load(1, 'filtering');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the filters change
-  }, [countryFilter, serviceFilter, categoryFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the filters or keywords change
+  }, [countryFilter, serviceFilter, categoryFilter, query]);
 
   const activeCount = countryFilter.length + serviceFilter.length + categoryFilter.length;
-  const hasFilters = activeCount > 0;
+  const hasFilters = activeCount > 0 || query !== '';
   const countText =
     status === 'filtering'
       ? 'Loading…'
@@ -259,7 +266,9 @@ export function ArticlesGrid({
         !failed && (
           <Card padding="lg" className="mt-5 flex flex-col items-center gap-3 text-center">
             <p className="font-mono text-xs text-ink-3">No results</p>
-            <p className="text-sm text-ink-3">No articles in this category yet.</p>
+            <p className="text-sm text-ink-3">
+              {query ? `No articles match \u201c${query}\u201d.` : 'No articles in this category yet.'}
+            </p>
             {hasFilters && (
               <Button
                 variant="secondary"
@@ -267,6 +276,7 @@ export function ArticlesGrid({
                   setCountryFilter([]);
                   setServiceFilter([]);
                   setCategoryFilter([]);
+                  if (query) router.push(LIBRARY_PATH, { scroll: false });
                 }}
               >
                 View all

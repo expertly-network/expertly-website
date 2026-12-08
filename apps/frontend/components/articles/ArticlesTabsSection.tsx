@@ -16,6 +16,7 @@ export function ArticlesTabsSection({
   canWrite,
   initialTab = 'browse',
   initialServiceFilter = [],
+  query = '',
 }: {
   /** First page of the browse grid; the grid fetches further pages itself. */
   articles: ArticleListItemDto[];
@@ -28,6 +29,8 @@ export function ArticlesTabsSection({
   initialTab?: ArticlesTab;
   /** From ?service=<id>: the browse grid starts filtered to that service. */
   initialServiceFilter?: string[];
+  /** From ?q=: the hero's keyword search, applied to the browse grid. */
+  query?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,12 +50,13 @@ export function ArticlesTabsSection({
 
       <div className={canWrite ? 'mt-8' : ''}>
         {tab === 'browse' ? (
-          articles.length > 0 || initialServiceFilter.length > 0 ? (
+          articles.length > 0 || initialServiceFilter.length > 0 || query ? (
             <ArticlesGrid
               initialArticles={articles}
               initialTotal={totalArticles}
               categories={categories}
               initialServiceFilter={initialServiceFilter}
+              query={query}
             />
           ) : (
             <p className="py-16 text-center text-sm text-ink-3">No articles published yet — check back soon.</p>

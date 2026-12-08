@@ -601,8 +601,13 @@ embeddings" premise was superseded; see `docs/rest-api.md` "AI search".)
       under the result; the short answer above the results is composed from the shown results
       only (never names a result that isn't listed, never shows internal numbers); if no filter
       combination matches, soft filters are relaxed one at a time and the answer says so
-- [x] The search boxes (home panel, articles hero, events hero) are typed into in place; pressing
-      Enter / the button opens the results modal running that question (an empty box does nothing)
+- [x] The home panel's search box is typed into in place; pressing Enter / the button opens the
+      results modal running that question (an empty box does nothing)
+- [x] Browse-page heroes (Library, Events, Members, Technology, Tools) hold a plain keyword search
+      that filters the list below on Enter / Find (2026-12-08; Library via `GET /v1/articles?q=`,
+      title + summary). Library, Events and Members add a "Not sure what to search for? … Try GrowXQ AI Search →" line
+      under the box that opens the results modal for that section with the typed text; Technology
+      and Tools have no AI line until AI search covers videos and tools
 - [x] If an OpenAI step fails, search still answers (keyword/filter results) and flags it in
       `degraded` instead of erroring
 - [x] Emails and phone numbers never reach OpenAI or the response (redaction on card text and on

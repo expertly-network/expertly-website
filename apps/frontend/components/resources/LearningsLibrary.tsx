@@ -145,7 +145,7 @@ export function LearningsLibrary({ videos, playlists }: { videos: LearningDto[];
           label: 'Search videos',
           placeholder: 'AI, drafting, Excel, privacy…',
           value: q,
-          onChange: setQ,
+          onSearch: setQ,
         }}
       >
         Hand-picked videos on AI, automation and data, chosen for tax, legal and audit practitioners. Less searching.
