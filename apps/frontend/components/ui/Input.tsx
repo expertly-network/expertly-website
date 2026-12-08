@@ -13,6 +13,9 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Draws the eye to the one field a step is about (green border + glow, stronger label) while it's
    * still empty; it settles to the normal look once filled. Errors still take precedence. */
   highlight?: boolean;
+  /** Control drawn inside the field's right edge (e.g. PasswordInput's show/hide button). The input
+   * gets right padding so typed text never runs under it. */
+  trailing?: ReactNode;
 }
 
 export function Input({
@@ -23,6 +26,7 @@ export function Input({
   hint,
   markRequired,
   highlight,
+  trailing,
   className,
   ...inputProps
 }: InputProps) {
@@ -51,18 +55,21 @@ export function Input({
           {labelRight}
         </label>
       )}
-      <input
-        id={fieldId}
-        aria-invalid={error ? true : undefined}
-        className={`w-full rounded-input border px-3.5 py-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-[3px] ${
-          error
-            ? 'border-error focus:border-error focus:ring-error/[0.08]'
-            : emphasised
-              ? 'border-accent bg-bg-card shadow-[0_0_0_4px_var(--neon)] focus:border-accent focus:ring-accent/20'
-              : 'border-line focus:border-ink focus:ring-ink/[0.08]'
-        } ${className ?? ''}`}
-        {...inputProps}
-      />
+      <div className="relative">
+        <input
+          id={fieldId}
+          aria-invalid={error ? true : undefined}
+          className={`w-full rounded-input border py-3 pl-3.5 ${trailing ? 'pr-11' : 'pr-3.5'} text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-[3px] ${
+            error
+              ? 'border-error focus:border-error focus:ring-error/[0.08]'
+              : emphasised
+                ? 'border-accent bg-bg-card shadow-[0_0_0_4px_var(--neon)] focus:border-accent focus:ring-accent/20'
+                : 'border-line focus:border-ink focus:ring-ink/[0.08]'
+          } ${className ?? ''}`}
+          {...inputProps}
+        />
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-1.5">{trailing}</div>}
+      </div>
       {error ? (
         <span className="text-xs text-error">{error}</span>
       ) : (

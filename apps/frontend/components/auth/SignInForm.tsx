@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { signInWithEmail } from '@/lib/auth/continue-with-email';
@@ -46,7 +47,7 @@ export function SignInForm({ returnTo, onSwitchToSignUp }: { returnTo: string; o
         required
       />
 
-      <Input
+      <PasswordInput
         label="Password"
         labelRight={
           <a href="/forgot-password" className="-my-3.5 py-3.5 text-xs font-medium text-accent sm:my-0 sm:py-0">
@@ -54,7 +55,6 @@ export function SignInForm({ returnTo, onSwitchToSignUp }: { returnTo: string; o
           </a>
         }
         name="password"
-        type="password"
         placeholder="••••••••"
         value={password}
         onChange={(e) => setPassword(e.target.value)}

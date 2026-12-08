@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { signUpWithEmail } from '@/lib/auth/continue-with-email';
@@ -116,10 +117,9 @@ export function SignUpForm({
         onChange={(e) => setCity(e.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Password"
         name="password"
-        type="password"
         placeholder="••••••••"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -127,10 +127,9 @@ export function SignUpForm({
         required
       />
 
-      <Input
+      <PasswordInput
         label="Retype password"
         name="confirmPassword"
-        type="password"
         placeholder="••••••••"
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
