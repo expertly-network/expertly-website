@@ -46,7 +46,7 @@ export function readConsent(cookieHeader: string): ConsentChoice | null {
 /**
  * True when the browser sends a Global Privacy Control signal. The Cookie Policy (section 5) commits
  * to honouring it: such a visitor is treated as having rejected analytics and isn't asked. Nothing
- * is stored, so turning the signal off brings the question back; Cookie settings still lets them
+ * is stored, so turning the signal off brings the question back; the footer's Cookie settings link still lets them
  * opt in explicitly.
  */
 export function hasGlobalPrivacyControl(): boolean {

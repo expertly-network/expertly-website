@@ -3,7 +3,7 @@ import { LogoImage } from '@/components/Logo';
 import { CookieSettingsLink } from '@/components/analytics/CookieSettingsLink';
 import { CONTACT_EMAIL, SOCIAL_PROFILES } from '@/lib/brand';
 import { BRAND_PATH } from '@/lib/brand-assets';
-import { COOKIE_POLICY_URL, PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
+import { PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
 
 type FooterLink = { label: string; href: string; external?: boolean };
@@ -54,7 +54,6 @@ const DESKTOP_SECOND_LINE_LINKS: FooterLink[] = [
 const LEGAL_LINKS: FooterLink[] = [
   { label: 'User & Member Policy', href: USER_AGREEMENT_URL },
   { label: 'Privacy Policy', href: PRIVACY_POLICY_URL },
-  { label: 'Cookie Policy', href: COOKIE_POLICY_URL },
 ];
 
 function FooterAnchor({ link, className }: { link: FooterLink; className: string }) {
@@ -105,8 +104,8 @@ function LegalLinks({
             <FooterAnchor link={link} className={linkClassName} />
           </li>
         ))}
-        {/* Reopens the analytics consent banner; renders nothing where analytics is off. */}
-        <li className="empty:hidden">
+        {/* Cookie settings: opens the consent bar where analytics is on, else goes to the policy page. */}
+        <li>
           <CookieSettingsLink className={linkClassName} />
         </li>
       </ul>

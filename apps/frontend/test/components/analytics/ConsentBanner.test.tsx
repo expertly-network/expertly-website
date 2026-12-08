@@ -2,7 +2,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ConsentBanner } from '@/components/analytics/ConsentBanner';
+import {
+  CONSENT_FALLBACK_DELAY_MS,
+  CONSENT_SCROLL_THRESHOLD_PX,
+  ConsentBanner,
+} from '@/components/analytics/ConsentBanner';
 import { CookieSettingsLink } from '@/components/analytics/CookieSettingsLink';
 import { OPEN_COOKIE_SETTINGS_EVENT, readConsent } from '@/lib/analytics/consent';
 
@@ -13,6 +17,19 @@ let root: Root;
 
 function render(ui: React.ReactNode) {
   act(() => root.render(ui));
+}
+
+function scrollTo(y: number) {
+  act(() => {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    window.dispatchEvent(new Event('scroll'));
+  });
+}
+
+// Renders and scrolls past the threshold, so the first-visit prompt is showing.
+function renderAsked() {
+  render(<ConsentBanner />);
+  scrollTo(CONSENT_SCROLL_THRESHOLD_PX);
 }
 
 function button(label: string): HTMLButtonElement | undefined {
@@ -28,13 +45,39 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  vi.useRealTimers();
   document.cookie = 'growxq_consent=; Max-Age=0; Path=/';
   delete (window as { __growxqAnalytics?: unknown }).__growxqAnalytics;
 });
 
 describe('ConsentBanner', () => {
-  it('asks a visitor who has not chosen, with Accept and Reject side by side', () => {
+  it('waits for a first-time visitor to scroll before asking', () => {
     render(<ConsentBanner />);
+    expect(container.querySelector('section')).toBeNull();
+    scrollTo(CONSENT_SCROLL_THRESHOLD_PX - 1);
+    expect(container.querySelector('section')).toBeNull();
+    scrollTo(CONSENT_SCROLL_THRESHOLD_PX);
+    expect(container.querySelector('section')).not.toBeNull();
+  });
+
+  it('asks anyway after a short wait when the visitor does not scroll', () => {
+    vi.useFakeTimers();
+    render(<ConsentBanner />);
+    act(() => vi.advanceTimersByTime(CONSENT_FALLBACK_DELAY_MS - 1));
+    expect(container.querySelector('section')).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(container.querySelector('section')).not.toBeNull();
+  });
+
+  it('asks straight away when the page opens already scrolled down', () => {
+    Object.defineProperty(window, 'scrollY', { value: 600, configurable: true });
+    render(<ConsentBanner />);
+    expect(container.querySelector('section')).not.toBeNull();
+  });
+
+  it('asks a visitor who has not chosen, with Accept and Reject side by side', () => {
+    renderAsked();
     expect(container.querySelector('section[aria-label="Cookie consent"]')).not.toBeNull();
     expect(button('Accept')).toBeDefined();
     expect(button('Reject')).toBeDefined();
@@ -44,7 +87,7 @@ describe('ConsentBanner', () => {
   it('Accept stores the choice, calls the loader and closes', () => {
     const loadClarity = vi.fn();
     Object.assign(window, { __growxqAnalytics: { loadClarity } });
-    render(<ConsentBanner />);
+    renderAsked();
     act(() => button('Accept')!.click());
     expect(readConsent(document.cookie)).toBe('granted');
     expect(loadClarity).toHaveBeenCalledOnce();
@@ -52,13 +95,13 @@ describe('ConsentBanner', () => {
   });
 
   it('Reject stores the choice and closes', () => {
-    render(<ConsentBanner />);
+    renderAsked();
     act(() => button('Reject')!.click());
     expect(readConsent(document.cookie)).toBe('denied');
     expect(container.querySelector('section')).toBeNull();
   });
 
-  it('does not ask a browser sending Global Privacy Control (treated as a refusal), but Cookie settings still opens it', () => {
+  it('does not ask a browser sending Global Privacy Control (treated as a refusal), but the footer link still opens it', () => {
     Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
     try {
       render(<ConsentBanner />);
@@ -73,7 +116,7 @@ describe('ConsentBanner', () => {
     }
   });
 
-  it('stays closed once chosen, and Cookie settings reopens it', () => {
+  it('stays closed once chosen, and the footer link reopens it', () => {
     document.cookie = 'growxq_consent=denied; Path=/';
     render(<ConsentBanner />);
     expect(container.querySelector('section')).toBeNull();
@@ -85,17 +128,34 @@ describe('ConsentBanner', () => {
 });
 
 describe('CookieSettingsLink', () => {
-  it('renders nothing where analytics is off', () => {
+  function link(): HTMLAnchorElement | null {
+    return container.querySelector('a');
+  }
+
+  it('is a plain link to the Cookie Policy where analytics is off', () => {
+    const opened = vi.fn();
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, opened);
     render(<CookieSettingsLink className="x" />);
-    expect(container.innerHTML).toBe('');
+    expect(link()?.textContent).toBe('Cookie settings');
+    expect(link()?.getAttribute('href')).toBe('/legal/cookies');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    act(() => {
+      link()!.dispatchEvent(click);
+    });
+    expect(opened).not.toHaveBeenCalled();
+    window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, opened);
   });
 
-  it('opens the banner where analytics is on', () => {
+  it('opens the consent bar instead of navigating where analytics is on', () => {
     Object.assign(window, { __growxqAnalytics: { loadClarity: () => undefined } });
     const opened = vi.fn();
     window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, opened);
     render(<CookieSettingsLink className="x" />);
-    act(() => button('Cookie settings')!.click());
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    act(() => {
+      link()!.dispatchEvent(click);
+    });
+    expect(click.defaultPrevented).toBe(true);
     expect(opened).toHaveBeenCalledOnce();
     window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, opened);
   });
