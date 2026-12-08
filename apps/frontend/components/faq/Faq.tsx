@@ -18,12 +18,15 @@ export function Faq({ membership, clients }: { membership: readonly FaqEntry[]; 
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-stretch sm:items-center">
       <SegmentedTabs label="Question topics" tabs={AUDIENCE_TABS} value={audience} onChange={setAudience} />
+      {/* Both groups stay in the HTML (the inactive one `hidden`), so every question and answer is
+          readable by search and AI crawlers and matches the FAQPage structured data on the page. */}
       <div role="tabpanel" className="mt-6 w-full text-left sm:mt-8">
-        {audience === 'membership' ? (
-          <FaqGroup key="membership" title="Joining & membership" items={membership} />
-        ) : (
-          <FaqGroup key="clients" title="For clients & users" items={clients} />
-        )}
+        <div hidden={audience !== 'membership'}>
+          <FaqGroup title="Joining & membership" items={membership} />
+        </div>
+        <div hidden={audience !== 'clients'}>
+          <FaqGroup title="For clients & users" items={clients} />
+        </div>
       </div>
     </div>
   );
@@ -52,11 +55,10 @@ export function FaqGroup({ title, items }: { title: string; items: readonly FaqE
                 {open ? '−' : '+'}
               </span>
             </button>
-            {open && (
-              <p id={panelId} className="mt-1 text-base leading-relaxed text-ink-3">
-                {item.a}
-              </p>
-            )}
+            {/* Always rendered, collapsed with `hidden`: the answer is in the page for crawlers. */}
+            <p id={panelId} hidden={!open} className="mt-1 text-base leading-relaxed text-ink-3">
+              {item.a}
+            </p>
           </div>
         );
       })}

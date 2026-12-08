@@ -66,3 +66,17 @@ export const FAQ_CLIENTS: readonly FaqEntry[] = [
     a: 'Yes. Your search queries, directory browsing, and page history are completely confidential. Members are never notified when you view their profiles or read their articles unless you choose to contact them directly.',
   },
 ];
+
+/** schema.org FAQPage for the /faq page, from the same entries the page renders (Google requires
+ *  the structured data to match questions and answers visible on the page). */
+export function faqJsonLd(entries: readonly FaqEntry[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: entries.map((e) => ({
+      '@type': 'Question',
+      name: e.q,
+      acceptedAnswer: { '@type': 'Answer', text: e.a },
+    })),
+  };
+}

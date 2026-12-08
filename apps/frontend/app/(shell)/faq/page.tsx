@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Faq } from '@/components/faq/Faq';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Eyebrow } from '@/components/ui';
-import { FAQ_CLIENTS, FAQ_MEMBERSHIP } from '@/lib/faq';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { FAQ_CLIENTS, FAQ_MEMBERSHIP, faqJsonLd } from '@/lib/faq';
 
 export const metadata: Metadata = {
   title: 'Common questions — GrowXQ',
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   return (
     <PageContainer className="py-10 text-center sm:py-24">
+      <JsonLd data={faqJsonLd([...FAQ_MEMBERSHIP, ...FAQ_CLIENTS])} />
       <Eyebrow>Questions</Eyebrow>
       <h1 className="font-brand mt-4 text-section-title text-ink">
         Common <span className="text-accent">questions</span>.

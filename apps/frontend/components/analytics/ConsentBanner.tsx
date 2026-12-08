@@ -3,7 +3,13 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Button, Card } from '@/components/ui';
-import { OPEN_COOKIE_SETTINGS_EVENT, applyConsent, readConsent, type ConsentChoice } from '@/lib/analytics/consent';
+import {
+  OPEN_COOKIE_SETTINGS_EVENT,
+  applyConsent,
+  hasGlobalPrivacyControl,
+  readConsent,
+  type ConsentChoice,
+} from '@/lib/analytics/consent';
 import { COOKIE_POLICY_URL } from '@/lib/legal';
 
 // The analytics consent prompt, mounted by the root layout only where analytics is enabled. It isn't
@@ -17,7 +23,8 @@ export function ConsentBanner() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (readConsent(document.cookie) === null) setOpen(true);
+    // Asked only when there's no stored choice and no Global Privacy Control signal (= refusal).
+    if (readConsent(document.cookie) === null && !hasGlobalPrivacyControl()) setOpen(true);
     const reopen = () => setOpen(true);
     window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);

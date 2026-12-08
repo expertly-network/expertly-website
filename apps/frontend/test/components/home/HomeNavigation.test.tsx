@@ -79,14 +79,23 @@ describe('home page navigation', () => {
     );
     const tab = (name: string) =>
       [...host.querySelectorAll('[role="tab"]')].find((b) => b.textContent?.includes(name))!;
+    // Both groups and all answers stay in the page for crawlers; what's not shown is `hidden`.
+    const isHidden = (el: Element) => el.closest('[hidden]') !== null;
+    const questionButton = (q: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(q))!;
     expect(tab('Members').getAttribute('aria-selected')).toBe('true');
-    expect(host.textContent).not.toContain('How to browse?');
+    expect(isHidden(questionButton('How to join?'))).toBe(false);
+    expect(isHidden(questionButton('How to browse?'))).toBe(true);
     await act(async () => (tab('Users') as HTMLButtonElement).click());
     expect(tab('Users').getAttribute('aria-selected')).toBe('true');
     expect(tab('Members').getAttribute('aria-selected')).toBe('false');
-    const question = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('How to browse?'))!;
+    expect(isHidden(questionButton('How to join?'))).toBe(true);
+    const question = questionButton('How to browse?');
+    expect(isHidden(question)).toBe(false);
+    const answer = document.getElementById(question.getAttribute('aria-controls')!)!;
+    expect(isHidden(answer)).toBe(true);
     await act(async () => question.click());
     expect(question.getAttribute('aria-expanded')).toBe('true');
-    expect(document.getElementById(question.getAttribute('aria-controls')!)?.textContent).toBe('Open the directory.');
+    expect(answer.textContent).toBe('Open the directory.');
+    expect(isHidden(answer)).toBe(false);
   });
 });

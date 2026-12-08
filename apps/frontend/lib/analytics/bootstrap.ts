@@ -34,6 +34,8 @@ export function analyticsBootstrapScript({ gtmId, clarityId }: AnalyticsIds): st
     '(function(w,d){',
     'var n=d.currentScript&&d.currentScript.nonce;',
     `var m=d.cookie.match(/(?:^|;\\s*)${CONSENT_COOKIE}=(granted|denied)(?:;|$)/);`,
+    // A stored choice wins; with none, a Global Privacy Control signal counts as a refusal (the
+    // Cookie Policy promises to honour it), and the banner doesn't ask (lib/analytics/consent.ts).
     "var granted=!!m&&m[1]==='granted';",
     'function add(src){var s=d.createElement("script");s.async=true;s.src=src;if(n)s.nonce=n;d.head.appendChild(s);}',
     // Google Consent Mode v2: everything denied by default; analytics follows the stored choice.

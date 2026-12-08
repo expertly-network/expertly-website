@@ -58,6 +58,21 @@ describe('ConsentBanner', () => {
     expect(container.querySelector('section')).toBeNull();
   });
 
+  it('does not ask a browser sending Global Privacy Control (treated as a refusal), but Cookie settings still opens it', () => {
+    Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+    try {
+      render(<ConsentBanner />);
+      expect(container.querySelector('section')).toBeNull();
+      expect(readConsent(document.cookie)).toBeNull();
+      act(() => {
+        window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT));
+      });
+      expect(container.querySelector('section')).not.toBeNull();
+    } finally {
+      delete (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl;
+    }
+  });
+
   it('stays closed once chosen, and Cookie settings reopens it', () => {
     document.cookie = 'growxq_consent=denied; Path=/';
     render(<ConsentBanner />);
