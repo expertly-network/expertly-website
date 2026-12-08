@@ -2,7 +2,8 @@ import type { LegalDoc } from './types';
 
 // From "GrowXQ - Cookie_Policy.pdf" (version 1.0). Amended in place on 2026-12-08, still as version 1.0
 // (pre-launch, so no new consent_policies row): the analytics tools named, the consent choices and an
-// itemized cookie list, matched to what the site does (lib/analytics/).
+// itemized cookie list, matched to what the site does (lib/analytics/). Same day, also in place: the
+// placeholder "Marketing / targeting" and "Unclassified" category rows removed (neither is used).
 export const COOKIE_POLICY: LegalDoc = {
   slug: 'cookies',
   label: 'Cookie Policy',
@@ -56,20 +57,6 @@ export const COOKIE_POLICY: LegalDoc = {
               'Help us understand how the Platform is used, so we can measure and improve performance',
               'Google Analytics 4 (via Google Tag Manager), provided by Google LLC; Microsoft Clarity (session recordings and heatmaps of how pages are used, with text and form inputs masked), provided by Microsoft Corporation',
               'Up to 2 years',
-              'Yes',
-            ],
-            [
-              'Marketing / targeting',
-              'Measure the effectiveness of communications and, where used, tailor content across sessions',
-              '[to be finalized if marketing/advertising tools are adopted]',
-              'Up to 2 years',
-              'Yes',
-            ],
-            [
-              'Unclassified',
-              'Cookies we have not yet fully categorized. We review and reclassify these on an ongoing basis as we confirm their purpose with the relevant provider',
-              '[none at present]',
-              'Varies',
               'Yes',
             ],
           ],
