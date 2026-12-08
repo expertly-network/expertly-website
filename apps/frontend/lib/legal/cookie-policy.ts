@@ -1,6 +1,8 @@
 import type { LegalDoc } from './types';
 
-// Verbatim from "GrowXQ - Cookie_Policy.pdf" (version 1.0).
+// From "GrowXQ - Cookie_Policy.pdf" (version 1.0). Amended in place on 2026-12-08, still as version 1.0
+// (pre-launch, so no new consent_policies row): the analytics tools named, the consent choices and an
+// itemized cookie list, matched to what the site does (lib/analytics/).
 export const COOKIE_POLICY: LegalDoc = {
   slug: 'cookies',
   label: 'Cookie Policy',
@@ -29,7 +31,7 @@ export const COOKIE_POLICY: LegalDoc = {
       blocks: [
         {
           kind: 'p',
-          text: 'We categorize Cookies as follows. The specific third-party tools and vendors used within each category will be identified in the table below once selected; this Policy will be updated accordingly before any such tool is deployed.',
+          text: 'We categorize Cookies as follows. The specific third-party tools we use within each category are identified in the table below.',
         },
         {
           kind: 'table',
@@ -38,7 +40,7 @@ export const COOKIE_POLICY: LegalDoc = {
             [
               'Strictly necessary',
               'Enable core functionality such as logging in, maintaining a session, remembering security settings, and preventing fraud',
-              'Session/authentication tokens, load-balancing cookies, CSRF-protection tokens',
+              'Session/authentication tokens, load-balancing cookies, CSRF-protection tokens, your cookie choice (growxq_consent, 6 months)',
               'Session to a few hours',
               'No',
             ],
@@ -52,7 +54,7 @@ export const COOKIE_POLICY: LegalDoc = {
             [
               'Analytics / performance',
               'Help us understand how the Platform is used, so we can measure and improve performance',
-              '[to be finalized once analytics tooling is selected]',
+              'Google Analytics 4 (via Google Tag Manager), provided by Google LLC; Microsoft Clarity (session recordings and heatmaps of how pages are used, with text and form inputs masked), provided by Microsoft Corporation',
               'Up to 2 years',
               'Yes',
             ],
@@ -78,7 +80,49 @@ export const COOKIE_POLICY: LegalDoc = {
         },
         {
           kind: 'p',
-          text: "The specific cookies in use, along with their names, providers, and expiry periods, are maintained on a live, itemized basis in the Platform's cookie preference center, which is kept current on an ongoing basis as tools change. This table reflects the categories of cookies used and the general purposes they serve; it is not intended to be re-typed each time a specific cookie or vendor changes.",
+          text: 'The specific Cookies in use, their providers and how long they last:',
+        },
+        {
+          kind: 'table',
+          head: ['Cookie', 'Provider', 'Purpose', 'Duration', 'Category'],
+          rows: [
+            [
+              'sb-…-auth-token',
+              'GrowXQ (Supabase)',
+              'Keeps you signed in',
+              'Up to 400 days, or until you sign out',
+              'Strictly necessary',
+            ],
+            ['growxq_consent', 'GrowXQ', 'Remembers your cookie choice', '6 months', 'Strictly necessary'],
+            [
+              'growxq_coupon',
+              'GrowXQ',
+              'Remembers an invitation code from a link you followed, through sign-in',
+              '30 days',
+              'Strictly necessary',
+            ],
+            [
+              '_ga, _ga_<id>',
+              'Google LLC (Google Analytics)',
+              'Distinguishes visits and sessions',
+              '2 years',
+              'Analytics / performance',
+            ],
+            [
+              '_clck, _clsk',
+              'Microsoft Corporation (Clarity)',
+              'Groups page views into a session for recordings and heatmaps',
+              '1 year; 1 day',
+              'Analytics / performance',
+            ],
+            [
+              'MUID, CLID, ANONCHK, SM, MR',
+              'Microsoft Corporation (set on its own domains while Clarity runs)',
+              'Identifies the browser to Clarity across visits',
+              'Up to 13 months',
+              'Analytics / performance',
+            ],
+          ],
         },
       ],
     },
@@ -103,11 +147,11 @@ export const COOKIE_POLICY: LegalDoc = {
         {
           kind: 'list',
           marker: 'bullet',
-          items: [
-            '**Accept all** – consent to all categories of Cookies',
-            '**Reject non-essential** – decline all categories except Strictly necessary Cookies',
-            '**Customize** – choose which categories to allow, individually',
-          ],
+          items: ['**Accept** – allow Analytics Cookies', '**Reject** – decline them'],
+        },
+        {
+          kind: 'p',
+          text: 'Analytics is currently the only optional category we use, so these two choices cover every optional Cookie. If we add another optional category, we will offer a separate choice for each. If your browser sends a Global Privacy Control signal, we treat it as a rejection and do not ask.',
         },
         {
           kind: 'p',

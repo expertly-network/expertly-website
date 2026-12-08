@@ -1,6 +1,8 @@
 import type { LegalDoc } from './types';
 
-// Verbatim from "GrowXQ - Privacy_Policy.pdf" (version 1.0), typos included.
+// Verbatim from "GrowXQ - Privacy_Policy.pdf" (version 1.0), typos included. Amended in place on
+// 2026-12-08, still as version 1.0 (pre-launch, so no new consent_policies row): the analytics providers
+// (Google Analytics, Microsoft Clarity) named in sections 3.2, 7.2 and 8.
 export const PRIVACY_POLICY: LegalDoc = {
   slug: 'privacy',
   label: 'Privacy Policy',
@@ -88,6 +90,7 @@ export const PRIVACY_POLICY: LegalDoc = {
                 'Device and technical information: IP address, approximate location, browser and device type, and operating system.',
                 'Usage information: pages and features accessed, links clicked, search queries, and engagement metrics such as profile views.',
                 'Authentication and security data: login timestamps, session identifiers, and (where enabled) multi-factor authentication method.',
+                'Session recordings: with your consent, we record anonymised sessions of how pages are used (clicks, scrolling and page navigation) using Microsoft Clarity, with text and form inputs masked.',
               ],
             },
             {
@@ -260,6 +263,10 @@ export const PRIVACY_POLICY: LegalDoc = {
               kind: 'p',
               text: 'We share personal data with third-party service providers who process it on our behalf and under contract, including cloud hosting, payment processing, email delivery, customer support, analytics, and identity-verification providers. These providers may process data only on our instructions and must maintain appropriate security.',
             },
+            {
+              kind: 'p',
+              text: 'Our analytics providers are Google LLC (Google Analytics and Google Tag Manager) and Microsoft Corporation (Microsoft Clarity).',
+            },
           ],
         },
         {
@@ -335,6 +342,10 @@ export const PRIVACY_POLICY: LegalDoc = {
         {
           kind: 'p',
           text: 'Where required by applicable law, we will implement an appropriate transfer mechanism or safeguard before transferring personal data internationally. Such safeguards may include contractual protections, adequacy decisions, approved certification mechanisms, consent or another lawful transfer mechanism. We will apply reasonable contractual, technical and organizational measures to protect personal data during international transfers. You may contact us at privacy@growxq.com for further information about safeguards applicable to a particular transfer, subject to confidentiality and security limitations.',
+        },
+        {
+          kind: 'p',
+          text: 'This includes analytics data processed by Google LLC and Microsoft Corporation in the United States.',
         },
       ],
     },
