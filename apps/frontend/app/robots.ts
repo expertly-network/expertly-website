@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 import { getSiteUrlOrDefault, isSiteLaunched, resolveSiteUrl } from '@/lib/env';
 import { ARTICLE_WRITE_PATH } from '@/lib/routes';
+import { isProductionSite } from '@/lib/seo/indexing';
 
 /**
  * AI crawlers GrowXQ welcomes — all allowed, decided 2026-12-08:
@@ -29,6 +30,18 @@ const AI_CRAWLERS = [
 // Only the canonical domain is indexed, and only once launched; any other configured host (e.g. the
 // dev domain), or any host before launch, asks crawlers to stay out.
 export default async function robots(): Promise<MetadataRoute.Robots> {
+  // Not production (dev, previews, local): Google and Bing may still fetch pages, only so they see
+  // each page's noindex and drop anything already indexed; every other crawler — the AI ones
+  // included — is kept out entirely.
+  if (!isProductionSite()) {
+    return {
+      rules: [
+        { userAgent: ['Googlebot', 'Bingbot'], allow: '/' },
+        { userAgent: '*', disallow: '/' },
+      ],
+    };
+  }
+
   const site = getSiteUrlOrDefault();
   const h = await headers();
   const host = resolveSiteUrl(h.get('x-forwarded-host') ?? h.get('host'));

@@ -10,6 +10,7 @@ import {
   isOpenBeforeLaunch,
 } from '@/lib/launch';
 import { ARTICLE_WRITE_PATH } from '@/lib/routes';
+import { isProductionSite, NON_PRODUCTION_ROBOTS_HEADER } from '@/lib/seo/indexing';
 
 // Routes that require a signed-in user. Add more prefixes here as new protected
 // pages ship (e.g. '/peer-connect').
@@ -146,7 +147,7 @@ export async function middleware(request: NextRequest) {
         NextResponse.rewrite(new URL('/coming-soon', request.url), { request: { headers } })
       );
       comingSoon.headers.set('Content-Security-Policy', csp);
-      return comingSoon;
+      return withRobotsHeader(comingSoon);
     }
   }
 
@@ -160,6 +161,13 @@ export async function middleware(request: NextRequest) {
   }
 
   response.headers.set('Content-Security-Policy', csp);
+  return withRobotsHeader(response);
+}
+
+// Dev, previews and local must never be indexed (lib/seo/indexing.ts): an X-Robots-Tag on every
+// page, set here rather than left to the proxy so it can't be lost in a hosting change.
+function withRobotsHeader(response: NextResponse): NextResponse {
+  if (!isProductionSite()) response.headers.set('X-Robots-Tag', NON_PRODUCTION_ROBOTS_HEADER);
   return response;
 }
 

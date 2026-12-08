@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getArticlesServer, getMembersPageServer } from '@/lib/api/server';
 import { BRAND_PATH } from '@/lib/brand-assets';
 import { getSiteUrlOrDefault } from '@/lib/env';
+import { isProductionSite } from '@/lib/seo/indexing';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH, articlePath, memberPath } from '@/lib/routes';
 
 // Regenerated at most hourly; articles and member profiles are the content search engines should find.
@@ -14,6 +15,8 @@ const MAX_PAGES = 200; // safety bound: 10,000 of each
 // listed because signed-out visitors (and crawlers) see their public preview: name, headline, firm,
 // services and bio. The sitemap protocol allows 50,000 URLs per file, far above MAX_PAGES.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Only production lists its pages (lib/seo/indexing.ts).
+  if (!isProductionSite()) return [];
   const site = getSiteUrlOrDefault();
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${site}/`, changeFrequency: 'daily', priority: 1 },

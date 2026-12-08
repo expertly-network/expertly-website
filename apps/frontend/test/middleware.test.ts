@@ -180,3 +180,21 @@ describe('GrowXQ public launch', () => {
     expect(response.headers.get('x-middleware-rewrite')).toBeNull();
   });
 });
+
+describe('middleware: never index anything but growxq.com', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('sends noindex on every page of dev and local deployments', async () => {
+    for (const site of ['https://dev.expertly.network', 'http://localhost:3000']) {
+      vi.stubEnv('NEXT_PUBLIC_SITE_URL', site);
+      const res = await middleware(new NextRequest(`${site}/members`));
+      expect(res.headers.get('X-Robots-Tag'), site).toBe('noindex, nofollow, noarchive');
+    }
+  });
+
+  it('sends no robots header on production', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://growxq.com');
+    const res = await middleware(new NextRequest('https://growxq.com/members'));
+    expect(res.headers.get('X-Robots-Tag')).toBeNull();
+  });
+});

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ host: 'growxq.com', launched: true }));
+const state = vi.hoisted(() => ({ host: 'growxq.com', launched: true, site: 'https://growxq.com' }));
 
 vi.mock('next/headers', () => ({
   headers: async () => new Map([['host', state.host]]),
 }));
 vi.mock('@/lib/env', () => ({
-  getSiteUrlOrDefault: () => 'https://growxq.com',
+  getSiteUrlOrDefault: () => state.site,
   isSiteLaunched: () => state.launched,
   resolveSiteUrl: (host: string | null) => (host === 'growxq.com' ? 'https://growxq.com' : 'https://dev.growxq.com'),
 }));
@@ -18,6 +18,7 @@ type Rule = { userAgent: string | string[]; allow?: string; disallow?: string | 
 beforeEach(() => {
   state.host = 'growxq.com';
   state.launched = true;
+  state.site = 'https://growxq.com';
 });
 
 describe('robots', () => {
@@ -48,5 +49,18 @@ describe('robots', () => {
     state.host = 'growxq.com';
     state.launched = false;
     expect((await robots()).rules).toEqual({ userAgent: '*', disallow: '/' });
+  });
+
+  it('on any deployment but growxq.com, lets only Google and Bing in (to see noindex) and lists no sitemap', async () => {
+    for (const site of ['https://dev.expertly.network', 'http://localhost:3000']) {
+      state.site = site;
+      state.host = new URL(site).host;
+      const result = await robots();
+      expect(result.rules).toEqual([
+        { userAgent: ['Googlebot', 'Bingbot'], allow: '/' },
+        { userAgent: '*', disallow: '/' },
+      ]);
+      expect(result.sitemap).toBeUndefined();
+    }
   });
 });

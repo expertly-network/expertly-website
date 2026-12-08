@@ -6,7 +6,8 @@ vi.mock('@/lib/api/server', () => ({
   getArticlesServer: mocks.articles,
   getMembersPageServer: mocks.members,
 }));
-vi.mock('@/lib/env', () => ({ getSiteUrlOrDefault: () => 'https://growxq.com' }));
+const env = vi.hoisted(() => ({ site: 'https://growxq.com' }));
+vi.mock('@/lib/env', () => ({ getSiteUrlOrDefault: () => env.site }));
 
 import sitemap from '../../app/sitemap';
 
@@ -56,5 +57,14 @@ describe('sitemap', () => {
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain('https://growxq.com/members/suril-mehta');
     expect(urls).toContain('https://growxq.com/library');
+  });
+
+  it('is empty on any deployment but growxq.com', async () => {
+    env.site = 'https://dev.expertly.network';
+    try {
+      expect(await sitemap()).toEqual([]);
+    } finally {
+      env.site = 'https://growxq.com';
+    }
   });
 });
