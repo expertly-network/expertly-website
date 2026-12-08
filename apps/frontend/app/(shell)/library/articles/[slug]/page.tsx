@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -13,7 +12,8 @@ import {
 import { SignInGate, TeaserFade } from '@/components/shared/LockedContent';
 import { ArticleAiSummary } from '@/components/articles/ArticleAiSummary';
 import { ArticleByline } from '@/components/articles/ArticleByline';
-import { ArticleJsonLd } from '@/components/articles/ArticleJsonLd';
+import { ARTICLE_PAYWALL_CLASS, ArticleJsonLd } from '@/components/articles/ArticleJsonLd';
+import { HotlinkImage } from '@/components/ui/HotlinkImage';
 import { ArticleAuthorSidebar } from '@/components/articles/ArticleAuthorSidebar';
 import { ArticleShareBar } from '@/components/articles/ArticleShareBar';
 import { ArticleDownloadButton } from '@/components/articles/ArticleDownloadButton';
@@ -22,7 +22,6 @@ import { ArticleNewsletterCard } from '@/components/articles/ArticleNewsletterCa
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Badge, Button } from '@/components/ui';
 import type { ArticleDto, ArticleListItemDto } from '@shared/article';
-import { mustHotlink } from '@/lib/images';
 import { ARTICLE_PROSE } from '@/lib/articles/prose';
 import { ARTICLE_LEGAL_DISCLAIMER } from '@/lib/articles/format';
 import { LIBRARY_PATH, articlesList, articlePath, articleWritePath } from '@/lib/routes';
@@ -99,6 +98,7 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
   // The full article, body included — signed-in readers only (the preview never carries the body).
   const fullArticle: ArticleDto | null =
     sessionUser && 'body' in article && typeof article.body === 'string' ? { ...article, body: article.body } : null;
+  const previewBody = !fullArticle && 'previewBody' in article ? article.previewBody : '';
 
   const [author, relatedArticles] = await Promise.all([
     // Authors without a member profile (no slug) get no author sidebar.
@@ -114,15 +114,7 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
     <div>
       {(!('status' in article) || article.status === 'published') && <ArticleJsonLd article={article} />}
       <div className="relative h-[320px] w-full overflow-hidden max-[640px]:h-[220px]">
-        <Image
-          src={article.coverImageUrl}
-          unoptimized={mustHotlink(article.coverImageUrl)}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
+        <HotlinkImage src={article.coverImageUrl} alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
         <PageContainer className="absolute inset-x-0 bottom-0 flex items-center gap-3 pb-6">
           <Link href={LIBRARY_PATH} className="text-sm font-medium text-white/80 hover:text-white">
@@ -181,13 +173,23 @@ export default async function ArticleDetailPage(props: { params: Promise<{ slug:
               <div className={`${ARTICLE_PROSE} mt-6`} dangerouslySetInnerHTML={{ __html: fullArticle.body }} />
             ) : (
               <>
-                {article.excerpt && (
-                  <TeaserFade className="mt-8">
-                    <p className={ARTICLE_PROSE}>{article.excerpt}</p>
-                  </TeaserFade>
+                {/* Signed out: the opening ~30% (cut server-side, the rest never sent) as readable
+                    text whose last lines fade into the sign-in prompt; the excerpt is the fallback
+                    for a single-block body. */}
+                {previewBody ? (
+                  <div
+                    className={`${ARTICLE_PROSE} mt-6 [mask-image:linear-gradient(to_bottom,black_calc(100%_-_7rem),transparent)]`}
+                    dangerouslySetInnerHTML={{ __html: previewBody }}
+                  />
+                ) : (
+                  article.excerpt && (
+                    <TeaserFade className="mt-8">
+                      <p className={ARTICLE_PROSE}>{article.excerpt}</p>
+                    </TeaserFade>
+                  )
                 )}
                 <SignInGate
-                  className={article.excerpt ? '-mt-4' : 'mt-8'}
+                  className={`${ARTICLE_PAYWALL_CLASS} ${previewBody ? 'mt-2' : article.excerpt ? '-mt-4' : 'mt-8'}`}
                   eyebrow="Locked content"
                   title="Read the full analysis."
                   description={`Sign in to read the rest${

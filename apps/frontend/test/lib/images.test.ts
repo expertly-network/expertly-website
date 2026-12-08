@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mustHotlink } from '../../lib/images';
+import { mustHotlink, sizedImageSrc } from '../../lib/images';
 
 describe('mustHotlink', () => {
   it.each([
@@ -22,5 +22,28 @@ describe('mustHotlink', () => {
     'not a url',
   ])('loads %j directly (unoptimized)', (src) => {
     expect(mustHotlink(src)).toBe(true);
+  });
+});
+
+describe('sizedImageSrc', () => {
+  it('asks Unsplash for the given width in the best format, keeping its tracking id', () => {
+    const src = 'https://images.unsplash.com/photo-1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w5MDU&q=80&w=1080';
+    const url = new URL(sizedImageSrc(src, 112));
+    expect(url.hostname).toBe('images.unsplash.com');
+    expect(url.searchParams.get('w')).toBe('112');
+    expect(url.searchParams.get('q')).toBe('70');
+    expect(url.searchParams.get('auto')).toBe('format');
+    expect(url.searchParams.has('fm')).toBe(false);
+    expect(url.searchParams.get('ixid')).toBe('M3w5MDU');
+    expect(url.searchParams.get('crop')).toBe('entropy');
+  });
+
+  it.each([
+    'https://project.supabase.test/storage/v1/object/public/covers/a.jpg',
+    'https://example.com/cover.jpg?w=1080',
+    '/images/hero.png',
+    'not a url',
+  ])('leaves %j unchanged', (src) => {
+    expect(sizedImageSrc(src, 800)).toBe(src);
   });
 });

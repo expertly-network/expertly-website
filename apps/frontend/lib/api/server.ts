@@ -20,6 +20,7 @@ import type {
   AiGenerationStatus,
   ArticleDto,
   ArticleListItemDto,
+  ArticlePreviewDto,
   ListArticlesQuery,
 } from '@shared/article';
 import type { PlatformStatsResponse } from '@shared/platform-stats';
@@ -212,11 +213,12 @@ export async function getArticlesServer(
   return { items, total: Number.isFinite(total) ? total : items.length };
 }
 
-// Public teaser (no body) of one published article by UUID or slug; null if there's none. cache()d
-// per request — generateMetadata and the page both read it.
-export const getArticlePreviewServer = cache(async (idOrSlug: string): Promise<ArticleListItemDto | null> => {
+// Public teaser of one published article by UUID or slug — the opening ~30% of the body as
+// `previewBody`, never the whole body; null if there's none. cache()d per request —
+// generateMetadata and the page both read it.
+export const getArticlePreviewServer = cache(async (idOrSlug: string): Promise<ArticlePreviewDto | null> => {
   const res = await publicGet(`/articles/${encodeURIComponent(idOrSlug)}/preview`, 'Failed to load article.');
-  return res ? ((await res.json()) as ArticleListItemDto) : null;
+  return res ? ((await res.json()) as ArticlePreviewDto) : null;
 });
 
 // Returns the caller's own articles regardless of status.

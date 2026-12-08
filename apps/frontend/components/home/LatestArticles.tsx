@@ -5,7 +5,7 @@ import { formatArticleDate, formatReadTime, formatAuthorDesignation } from '@/li
 import type { ArticleListItemDto } from '@shared/article';
 import { ArticleListRow } from '@/components/articles/ArticleListRow';
 import { EditedStamp } from '@/components/articles/EditedStamp';
-import { mustHotlink } from '@/lib/images';
+import { mustHotlink, sizedImageSrc } from '@/lib/images';
 import { articlePath } from '@/lib/routes';
 
 function AuthorAvatar({ article, size }: { article: ArticleListItemDto; size: 36 | 60 }) {
@@ -55,7 +55,7 @@ export function LatestArticles({ articles }: { articles: ArticleListItemDto[] })
           <div className="relative min-h-[220px] flex-1 overflow-hidden rounded-2xl border border-line bg-bg-alt lg:min-h-[300px]">
             {featured.coverImageUrl ? (
               <Image
-                src={featured.coverImageUrl}
+                src={sizedImageSrc(featured.coverImageUrl, 1200)}
                 unoptimized={mustHotlink(featured.coverImageUrl)}
                 alt=""
                 fill

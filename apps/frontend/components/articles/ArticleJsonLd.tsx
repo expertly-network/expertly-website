@@ -4,8 +4,15 @@ import type { ArticleListItemDto } from '@shared/article';
 import { getSiteUrlOrDefault } from '@/lib/env';
 import { articlePath, memberPath } from '@/lib/routes';
 
+/** Class on the sign-in prompt that stands in for the members-only rest of an article; the paywall
+ *  markup below points search engines at it. */
+export const ARTICLE_PAYWALL_CLASS = 'article-paywall';
+
 // schema.org Article structured data, so search engines can show the article with its author,
 // date and image. A non-executing data block; `<` is escaped so content can't close the tag.
+// Signed out, only the opening ~30% is shown and the rest needs an account, so the article is
+// marked as not free with the locked part named (Google's paywalled-content markup): a preview
+// that ends in a sign-in prompt is then read as a paywall, not as hidden or cloaked content.
 export function ArticleJsonLd({ article }: { article: ArticleListItemDto }) {
   const site = getSiteUrlOrDefault();
   const url = `${site}${articlePath(article.slug)}`;
@@ -19,6 +26,8 @@ export function ArticleJsonLd({ article }: { article: ArticleListItemDto }) {
     dateModified: article.updatedAt,
     mainEntityOfPage: url,
     url,
+    isAccessibleForFree: false,
+    hasPart: { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: `.${ARTICLE_PAYWALL_CLASS}` },
     articleSection: article.services.map((s) => s.name),
     keywords: [...article.services.map((s) => s.name), ...article.countries].join(', '),
     author: {

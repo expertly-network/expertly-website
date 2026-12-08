@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatArticleDate, formatReadTime } from '@/lib/articles/format';
-import { mustHotlink } from '@/lib/images';
+import { mustHotlink, sizedImageSrc } from '@/lib/images';
 import { EditedStamp } from '@/components/articles/EditedStamp';
 import type { ArticleListItemDto } from '@shared/article';
 import { articlePath } from '@/lib/routes';
@@ -37,7 +37,7 @@ export function ArticleListRow({ article: a, detailed = false }: { article: Arti
           }`}
         >
           <Image
-            src={a.coverImageUrl}
+            src={sizedImageSrc(a.coverImageUrl, detailed ? 264 : 144)}
             unoptimized={mustHotlink(a.coverImageUrl)}
             alt=""
             fill

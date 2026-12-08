@@ -190,10 +190,11 @@ export class ArticlesRepository {
     return { rows, total: count ?? rows.length };
   }
 
-  async findPublishedPreview(idOrSlug: string): Promise<ArticleListRow | null> {
+  // The body is read only so the service can cut the public opening from it (never returned whole).
+  async findPublishedPreview(idOrSlug: string): Promise<ArticleRow | null> {
     const column = UUID_PATTERN.test(idOrSlug) ? 'id' : 'slug';
     const { data, error } = await this.articles()
-      .select(`${LIST_COLUMNS.join(', ')}, ${LIVE_AUTHOR_EMBED}`)
+      .select(`${LIST_COLUMNS.join(', ')}, body, ${LIVE_AUTHOR_EMBED}`)
       .eq(column, idOrSlug)
       .eq('status', 'published')
       .eq('live_author.status', 'active')
@@ -202,7 +203,7 @@ export class ArticlesRepository {
 
     if (error) throw new InternalServerErrorException('Failed to load article.');
     if (!data) return null;
-    const row = stripLiveAuthor(data as unknown as WithLiveAuthor<ArticleListRow>);
+    const row = stripLiveAuthor(data as unknown as WithLiveAuthor<ArticleRow>);
     return (await this.isAuthorListed(row.author_id)) ? row : null;
   }
 

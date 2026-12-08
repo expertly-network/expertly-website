@@ -21,15 +21,23 @@ import { COOKIE_POLICY_URL } from '@/lib/legal';
 // First-time visitors aren't greeted by it on arrival: it slides in once they scroll a little, or
 // after a short wait for anyone who doesn't scroll (short pages, readers of the hero). Nothing is
 // tracked before a choice either way, so the delay only affects when we ask.
+// While it waits it is already rendered, just below the screen (hidden from assistive tech and
+// unfocusable), and then slides up: an element that first paints later would count as the page's
+// Largest Contentful Paint (Core Web Vitals) for a visitor who never scrolls — the 10s fallback.
 export const CONSENT_SCROLL_THRESHOLD_PX = 200;
 export const CONSENT_FALLBACK_DELAY_MS = 10_000;
 
 export function ConsentBanner() {
   // Decided after mount from the cookie, so the server render and first client render match.
+  // `asking`: rendered (off-screen until `open`); `open`: on screen.
+  const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const reopen = () => setOpen(true);
+    const reopen = () => {
+      setAsking(true);
+      setOpen(true);
+    };
     window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
     // Asked only when there's no stored choice and no Global Privacy Control signal (= refusal).
     const shouldAsk = readConsent(document.cookie) === null && !hasGlobalPrivacyControl();
@@ -46,6 +54,7 @@ export function ConsentBanner() {
       setOpen(true);
     }
     if (shouldAsk) {
+      setAsking(true);
       if (window.scrollY >= CONSENT_SCROLL_THRESHOLD_PX) {
         show();
       } else {
@@ -59,17 +68,22 @@ export function ConsentBanner() {
     };
   }, []);
 
-  if (!open) return null;
+  if (!asking) return null;
 
   const choose = (choice: ConsentChoice) => {
     applyConsent(choice);
     setOpen(false);
+    setAsking(false);
   };
 
   return (
     <section
       aria-label="Cookie consent"
-      className="fixed inset-x-0 bottom-0 z-[95] border-t border-line bg-bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.08)] min-[1024px]:left-14"
+      aria-hidden={!open}
+      inert={!open}
+      className={`fixed inset-x-0 bottom-0 z-[95] border-t border-line bg-bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.08)] transition-transform duration-300 ease-out motion-reduce:transition-none min-[1024px]:left-14 ${
+        open ? 'translate-y-0' : 'pointer-events-none translate-y-[calc(100%+32px)]'
+      }`}
     >
       <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
         <p className="text-sm text-ink-2 sm:flex-1">

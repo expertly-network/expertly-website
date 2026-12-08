@@ -53,6 +53,13 @@ export class ArticleDto {
 export type ArticleListItemDto = Omit<ArticleDto, 'body'>;
 
 /**
+ * `GET /v1/articles/:idOrSlug/preview` (public): the list item plus `previewBody` — the opening
+ * ~30% of the article as sanitized HTML, cut between top-level blocks (paragraph, heading, list,
+ * quote). Empty when the body is a single block. The rest of the body is never sent signed out.
+ */
+export type ArticlePreviewDto = ArticleListItemDto & { previewBody: string };
+
+/**
  * Query params for `GET /v1/articles`. Sending `page` or `pageSize` pages the result (default
  * `pageSize` 12, max 50); sending neither returns every match. The total match count across all
  * pages comes back in the `X-Total-Count` response header — the body stays a plain

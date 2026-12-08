@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Card } from '@/components/ui';
 import type { ArticleListItemDto } from '@shared/article';
-import { mustHotlink } from '@/lib/images';
+import { mustHotlink, sizedImageSrc } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
 import { EditedStamp } from '@/components/articles/EditedStamp';
 import { articlePath } from '@/lib/routes';
@@ -34,7 +34,7 @@ export function RelatedArticles({
           <li key={article.id}>
             <Link href={articlePath(article.slug)} className="flex gap-3">
               <Image
-                src={article.coverImageUrl}
+                src={sizedImageSrc(article.coverImageUrl, 112)}
                 unoptimized={mustHotlink(article.coverImageUrl)}
                 alt=""
                 width={56}

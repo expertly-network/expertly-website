@@ -653,9 +653,16 @@ that is repeated or longer than 200 characters. Codes: `400 VALIDATION_FAILED`.
 ### 🌐 `GET /v1/articles/:idOrSlug/preview`
 
 Added 2026-10-24. The public teaser of one **published** article — `ArticleListItemDto` (title,
-excerpt, cover, author, services…, no `body`), by UUID or slug. Backs the signed-out article page,
+excerpt, cover, author, services…, no `body`) plus `previewBody` (below), by UUID or slug. Backs the signed-out article page,
 which used to fetch the whole list just to find one entry. **Errors:** `404` no published article
 with that id/slug (drafts, pending and rejected articles are indistinguishable from missing). Codes: `404 ARTICLE_NOT_FOUND`.
+
+**Opening 30% (2026-12-08, additive):** the response is `ArticlePreviewDto` — the list item plus
+`previewBody: string`, the opening of the article as sanitized HTML: whole top-level blocks
+(paragraph, heading, list, quote) until at least 30% of the words are included, always at least
+the first block and never the whole article (`""` for a single-block body). Cut and re-sanitized
+server-side (`articles/article-preview-body.ts`), so the rest of the body never reaches a
+signed-out caller. The signed-out article page renders it and falls back to `excerpt` when empty.
 
 **Unlisted authors (2026-10-30):** this preview, `GET /v1/articles` (rows and `X-Total-Count`) and
 the signed-in detail route exclude articles whose author's account isn't active / is deleted, or

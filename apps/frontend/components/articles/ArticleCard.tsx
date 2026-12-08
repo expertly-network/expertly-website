@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui';
 import { formatAuthorDesignation } from '@/lib/articles/format';
 import type { ArticleListItemDto } from '@shared/article';
-import { mustHotlink } from '@/lib/images';
+import { mustHotlink, sizedImageSrc } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
 import { EditedStamp } from '@/components/articles/EditedStamp';
 import { ArticleCountries } from '@/components/articles/ArticleCountries';
@@ -12,7 +12,9 @@ import { articlesList, articlePath } from '@/lib/routes';
 // Cover image, service label, title, countries, then an author row with date + read time.
 // The title's link stretches over the whole card; the service label is a separate link (above
 // the overlay) to the articles list filtered to that service.
-export function ArticleCard({ article }: { article: ArticleListItemDto }) {
+// `eager`: the first card of a listing, usually the page's largest paint (Largest Contentful Paint);
+// next/image would otherwise lazy-load it and the browser starts it late.
+export function ArticleCard({ article, eager = false }: { article: ArticleListItemDto; eager?: boolean }) {
   const primaryService = article.services[0];
   const designation = formatAuthorDesignation(article.authorHeadline, article.authorFirmName);
 
@@ -20,11 +22,13 @@ export function ArticleCard({ article }: { article: ArticleListItemDto }) {
     <article className="relative flex flex-col overflow-hidden rounded-2xl border border-line bg-bg-card transition-colors hover:border-line-2">
       <div className="relative h-[180px] w-full bg-bg-alt">
         <Image
-          src={article.coverImageUrl}
+          src={sizedImageSrc(article.coverImageUrl, 800)}
           unoptimized={mustHotlink(article.coverImageUrl)}
           alt=""
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          loading={eager ? 'eager' : undefined}
+          fetchPriority={eager ? 'high' : undefined}
           className="object-cover"
         />
       </div>

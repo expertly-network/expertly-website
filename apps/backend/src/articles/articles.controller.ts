@@ -29,7 +29,7 @@ import {
   CoverImageSuggestionsResponse,
   SuggestTopicsResponse,
 } from '@shared/article';
-import type { ArticleListItemDto } from '@shared/article';
+import type { ArticleListItemDto, ArticlePreviewDto } from '@shared/article';
 import { ArticlesService } from './articles.service';
 import { KEYWORD_QUERY_MAX_LENGTH } from '../common/keyword-search';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -140,10 +140,11 @@ export class ArticlesController {
     return items;
   }
 
-  // 🌐 Public teaser of a published article (no body) — what a signed-out visitor sees.
+  // 🌐 Public teaser of a published article (the opening ~30% of the body, not all of it) — what a
+  // signed-out visitor sees.
   @Public()
   @Get(':idOrSlug/preview')
-  preview(@Param('idOrSlug') idOrSlug: string): Promise<ArticleListItemDto> {
+  preview(@Param('idOrSlug') idOrSlug: string): Promise<ArticlePreviewDto> {
     return this.articlesService.findPublishedPreview(idOrSlug);
   }
 

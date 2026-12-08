@@ -32,6 +32,12 @@ function renderAsked() {
   scrollTo(CONSENT_SCROLL_THRESHOLD_PX);
 }
 
+// The bar on screen: rendered and not parked off-screen (aria-hidden + inert while it waits).
+function onScreen(): boolean {
+  const bar = container.querySelector('section');
+  return bar !== null && bar.getAttribute('aria-hidden') !== 'true';
+}
+
 function button(label: string): HTMLButtonElement | undefined {
   return [...container.querySelectorAll('button')].find((b) => b.textContent === label);
 }
@@ -54,20 +60,32 @@ afterEach(() => {
 describe('ConsentBanner', () => {
   it('waits for a first-time visitor to scroll before asking', () => {
     render(<ConsentBanner />);
-    expect(container.querySelector('section')).toBeNull();
+    expect(onScreen()).toBe(false);
     scrollTo(CONSENT_SCROLL_THRESHOLD_PX - 1);
-    expect(container.querySelector('section')).toBeNull();
+    expect(onScreen()).toBe(false);
     scrollTo(CONSENT_SCROLL_THRESHOLD_PX);
-    expect(container.querySelector('section')).not.toBeNull();
+    expect(onScreen()).toBe(true);
+  });
+
+  it('waits rendered off-screen, hidden and unfocusable, so its late arrival is not the page LCP', () => {
+    render(<ConsentBanner />);
+    const bar = container.querySelector('section');
+    expect(bar).not.toBeNull();
+    expect(bar?.getAttribute('aria-hidden')).toBe('true');
+    expect(bar?.hasAttribute('inert')).toBe(true);
+    expect(bar?.className).toContain('translate-y-[calc(100%+32px)]');
+    scrollTo(CONSENT_SCROLL_THRESHOLD_PX);
+    expect(bar?.hasAttribute('inert')).toBe(false);
+    expect(bar?.className).toContain('translate-y-0');
   });
 
   it('asks anyway after a short wait when the visitor does not scroll', () => {
     vi.useFakeTimers();
     render(<ConsentBanner />);
     act(() => vi.advanceTimersByTime(CONSENT_FALLBACK_DELAY_MS - 1));
-    expect(container.querySelector('section')).toBeNull();
+    expect(onScreen()).toBe(false);
     act(() => vi.advanceTimersByTime(1));
-    expect(container.querySelector('section')).not.toBeNull();
+    expect(onScreen()).toBe(true);
   });
 
   it('asks straight away when the page opens already scrolled down', () => {

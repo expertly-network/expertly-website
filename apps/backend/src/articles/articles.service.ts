@@ -14,9 +14,11 @@ import type {
   AdminArticleListItemDto,
   ArticleDto,
   ArticleListItemDto,
+  ArticlePreviewDto,
   ArticleService,
   ArticleStatus,
 } from '@shared/article';
+import { deriveArticlePreviewBody } from './article-preview-body';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { AdminArticleReviewDto } from './dto/admin-article-review.dto';
@@ -124,12 +126,14 @@ export class ArticlesService {
     return { items: await this.toListDtos(rows), total };
   }
 
-  // Public teaser (no body) of one published article, for signed-out visitors and link previews.
-  async findPublishedPreview(idOrSlug: string): Promise<ArticleListItemDto> {
+  // Public teaser of one published article, for signed-out visitors and link previews: the list
+  // item plus the opening ~30% of the body (deriveArticlePreviewBody), never the whole body.
+  async findPublishedPreview(idOrSlug: string): Promise<ArticlePreviewDto> {
     const row = await this.articlesRepository.findPublishedPreview(idOrSlug);
     if (!row) throw new NotFoundException({ code: 'ARTICLE_NOT_FOUND', message: 'Article not found.' });
-    const [item] = await this.toListDtos([row]);
-    return item;
+    const { body, ...listRow } = row;
+    const [item] = await this.toListDtos([listRow]);
+    return { ...item, previewBody: deriveArticlePreviewBody(body) };
   }
 
   async listMine(user: AuthenticatedUser): Promise<ArticleListItemDto[]> {

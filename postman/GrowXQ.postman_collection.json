@@ -827,7 +827,7 @@
           "response": []
         },
         {
-          "name": "GET /articles/{{articleId}}/preview — Public teaser of a published article",
+          "name": "GET /articles/{{articleId}}/preview — Public teaser of a published article (opening 30%)",
           "request": {
             "method": "GET",
             "header": [
@@ -850,7 +850,7 @@
                 "preview"
               ]
             },
-            "description": "🌐 Public. `ArticleListItemDto` (no `body`) of one published article — what a signed-out visitor sees. Accepts the UUID or the slug in place of `{{articleId}}`. `404` if there's no published article with that id/slug.\n\n2026-10-30: `404 ARTICLE_NOT_FOUND` too when the author is no longer listed (inactive/deleted account, deactivated member profile).",
+            "description": "🌐 Public. `ArticlePreviewDto` of one published article — what a signed-out visitor sees: `ArticleListItemDto` (no `body`) plus `previewBody`, the opening ~30% of the article as sanitized HTML (whole top-level blocks, never the whole article; `\"\"` for a single-block body). Accepts the UUID or the slug in place of `{{articleId}}`. `404` if there's no published article with that id/slug.\n\n2026-10-30: `404 ARTICLE_NOT_FOUND` too when the author is no longer listed (inactive/deleted account, deactivated member profile).",
             "auth": {
               "type": "noauth"
             }

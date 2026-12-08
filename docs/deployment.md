@@ -249,6 +249,7 @@ bug report and grep the Coolify logs for it.
 | `API_URL` | **runtime, required in production** (Coolify env) | the backend's public base URL — see "One environment" above |
 | `NEXT_PUBLIC_SITE_URL` | **runtime, required in production** | the frontend's public origin(s), comma-separated, canonical first — every domain routed to the container, e.g. `https://expertly.network,https://www.expertly.network,https://dev.expertly.network,https://www.dev.expertly.network`. Read at runtime (`apps/frontend/lib/env.ts`), so it does not need to be a build arg |
 | `GTM_CONTAINER_ID`, `CLARITY_PROJECT_ID` | runtime, optional — **production only** | Google Tag Manager container (`GTM-…`) and Microsoft Clarity project id. Unset = no analytics and no cookie banner, which is what dev and local should be, so their visits never reach the production reports. Set: the root layout loads GTM in Google Consent Mode v2 (cookieless until Accept) and Clarity only after Accept, behind the consent banner (`apps/frontend/lib/analytics/`). Restart after changing. GA4 itself is configured inside the GTM container (a Google tag with the GA4 measurement id, triggered on Initialization – All Pages) |
+| `INDEXNOW_KEY` | runtime, optional — **production only** | IndexNow key (8–128 letters, digits or dashes; e.g. a random 32-character hex string). The frontend serves it at `/indexnow-key.txt` (`app/indexnow-key.txt/route.ts`), and only on `growxq.com`. Set the **same value on the backend worker** (below) |
 
 **Server-side origin resolution.** Any server-side code that needs "our own public URL" (the OAuth
 callback's redirect, absolute links) uses `getSiteUrl()` (canonical origin) or `resolveSiteUrl(host)` — never `request.url` (the
@@ -439,6 +440,7 @@ email schema is in the migration files and already applied to the shared dev Sup
 | `EMAIL_FROM` | API + worker | Required with Resend, e.g. `GrowXQ <insiders@growxq.com>`; overrides the template's sender; newline-free |
 | `EMAIL_REPLY_TO` | API + worker | Defaults to `ask@growxq.com`; must be an email address |
 | `SITE_URL` | API + worker | Required with Resend. This environment's public frontend URL — sent as the `SITE_URL` template variable, so template images/links resolve per environment |
+| `INDEXNOW_KEY` | worker | Optional, **production only**: with it, and `SITE_URL=https://growxq.com`, the worker tells IndexNow (Bing, which ChatGPT search draws on, and the other participating engines) every 10 minutes which published articles and active member profiles changed (`src/indexnow/`, `search-worker/indexnow.loop.ts`). The same value as the frontend's `INDEXNOW_KEY`, which proves the submissions are ours. Unset, or any other `SITE_URL`: off |
 | `RESEND_WEBHOOK_SECRET` | API | Signing secret of the Resend webhook; absent means the webhook returns 503 |
 | `EMAIL_REDIRECT_TO` | local only | Sends every email to this address instead; forbidden when `NODE_ENV=production` |
 

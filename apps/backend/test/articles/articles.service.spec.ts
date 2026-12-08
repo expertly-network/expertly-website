@@ -52,7 +52,9 @@ type RepoMock = { [K in keyof ArticlesRepository]: Mock };
 async function setup(mode: 'instant' | 'editorial', existing = articleRow(), managesArticles = false) {
   vi.stubEnv('ARTICLES_REVIEW_MODE', mode);
   vi.resetModules();
-  const { ArticlesService } = (await import('../../src/articles/articles.service')) as { ArticlesService: typeof ArticlesServiceType };
+  const { ArticlesService } = (await import('../../src/articles/articles.service')) as {
+    ArticlesService: typeof ArticlesServiceType;
+  };
   const repo = {
     findByIdOrThrow: vi.fn().mockResolvedValue(existing),
     findByIdOrSlugOrThrow: vi.fn().mockResolvedValue(existing),
@@ -191,5 +193,32 @@ describe('ArticlesService.listPublished — keyword search', () => {
     await service.listPublished({ page: 1, pageSize: 30 });
 
     expect(repo.findPublished).toHaveBeenCalledWith({}, { from: 0, to: 29 });
+  });
+});
+
+describe('ArticlesService.findPublishedPreview — public opening only', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('returns the list item plus the opening ~30% of the body, never the body itself', async () => {
+    const body = Array.from(
+      { length: 10 },
+      (_, i) => `<p>${Array.from({ length: 100 }, (_, j) => `p${i}w${j}`).join(' ')}</p>`
+    ).join('');
+    const { service, repo } = await setup('instant');
+    repo.findPublishedPreview = vi.fn().mockResolvedValue(articleRow({ body }));
+    const preview = await service.findPublishedPreview('tax-tips');
+    expect(preview).not.toHaveProperty('body');
+    expect(preview.previewBody).toContain('p0w0');
+    expect(preview.previewBody).toContain('p2w99');
+    expect(preview.previewBody).not.toContain('p3w0');
+    expect(preview).toMatchObject({ slug: 'tax-tips', title: 'Tax tips' });
+  });
+
+  it('404s when there is no published article', async () => {
+    const { service, repo } = await setup('instant');
+    repo.findPublishedPreview = vi.fn().mockResolvedValue(null);
+    await expect(service.findPublishedPreview('nope')).rejects.toMatchObject({
+      response: { code: 'ARTICLE_NOT_FOUND' },
+    });
   });
 });

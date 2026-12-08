@@ -45,6 +45,12 @@ const baseShape = {
   EMAIL_REPLY_TO: z.string().email().optional(),
   EMAIL_REDIRECT_TO: z.string().email().optional(),
   SITE_URL: httpUrl.optional(),
+  // IndexNow (src/indexnow/, worker): 8–128 letters, digits or dashes; the frontend serves the same
+  // value at /indexnow-key.txt. Used only when SITE_URL is https://growxq.com.
+  INDEXNOW_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9-]{8,128}$/, 'must be 8–128 letters, digits or dashes')
+    .optional(),
 
   // Article AI drafting (src/ai/). All optional: unset disables the feature (its endpoints 503).
   AI_PROVIDER: z.enum(['openai', 'anthropic', 'google']).optional(),

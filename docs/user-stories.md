@@ -49,6 +49,12 @@ before signing up.
       + excerpt only, not full body, unless that's since changed in the contract (frontend:
       `/articles/[slug]` fetches the public list and shows a title+excerpt preview for guests,
       rather than calling the gated endpoint)
+- [x] (2026-12-08) A guest reads the opening ~30% of the article, not just the excerpt:
+      `GET /v1/articles/:idOrSlug/preview` returns `previewBody` — whole top-level blocks cut
+      server-side, at least the first block and never the whole article; the rest is never sent.
+      The page shows it as readable text fading into the sign-in prompt, and the Article
+      structured data marks the article `isAccessibleForFree: false` with the prompt as the locked
+      part (Google's paywalled-content markup)
 
 ---
 

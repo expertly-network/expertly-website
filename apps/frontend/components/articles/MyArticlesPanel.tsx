@@ -11,7 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { deleteArticle, updateArticle } from '@/lib/api/articles';
 import type { ArticleListItemDto, ArticleStatus } from '@shared/article';
-import { mustHotlink } from '@/lib/images';
+import { mustHotlink, sizedImageSrc } from '@/lib/images';
 import { formatDate } from '@/lib/dates';
 import { articlePath, articleWritePath } from '@/lib/routes';
 
@@ -94,7 +94,7 @@ export function MyArticlesPanel({ articles }: { articles: ArticleListItemDto[] }
                     {badge.label.toUpperCase()}
                   </span>
                   <Image
-                    src={article.coverImageUrl}
+                    src={sizedImageSrc(article.coverImageUrl, 800)}
                     unoptimized={mustHotlink(article.coverImageUrl)}
                     alt=""
                     fill

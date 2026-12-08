@@ -216,7 +216,7 @@ export function ArticlesGrid({
             className={`mt-4 transition-opacity sm:hidden ${status === 'filtering' ? 'pointer-events-none opacity-50' : ''}`}
             aria-busy={status === 'filtering'}
           >
-            <ArticleCard article={articles[0]} />
+            <ArticleCard article={articles[0]} eager />
             {articles.length > 1 && (
               <ul className="mt-2 divide-y divide-line">
                 {articles.slice(1).map((article) => (
@@ -246,8 +246,8 @@ export function ArticlesGrid({
             }`}
             aria-busy={status !== 'idle'}
           >
-            {articles.map((article) => (
-              <ArticleCard key={article.id} article={article} />
+            {articles.map((article, i) => (
+              <ArticleCard key={article.id} article={article} eager={i === 0} />
             ))}
           </div>
 

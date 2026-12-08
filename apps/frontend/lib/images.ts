@@ -33,3 +33,35 @@ function isOptimizable(src: string): boolean {
 export function mustHotlink(src: string): boolean {
   return !isOptimizable(src);
 }
+
+const UNSPLASH_HOST = 'images.unsplash.com';
+
+/**
+ * A hotlinked image URL asking its CDN for `width` pixels in the best format the browser accepts
+ * (WebP/AVIF), where the CDN supports that — Unsplash's does, through the same imgix parameters
+ * its API URLs already carry, and hotlinking that URL is still what its guidelines ask (the `ixid`
+ * tracking parameter is kept). Other URLs come back unchanged. Use the rendered width × 2 (retina):
+ * a 56px thumbnail otherwise downloads the full 1080px cover.
+ */
+/** Whether `src` is on a CDN that resizes on request (see sizedImageSrc). */
+export function isResizableHotlink(src: string): boolean {
+  try {
+    return new URL(src).hostname === UNSPLASH_HOST;
+  } catch {
+    return false;
+  }
+}
+
+export function sizedImageSrc(src: string, width: number): string {
+  try {
+    const url = new URL(src);
+    if (url.hostname !== UNSPLASH_HOST) return src;
+    url.searchParams.set('w', String(Math.round(width)));
+    url.searchParams.set('q', '70');
+    url.searchParams.set('auto', 'format');
+    url.searchParams.delete('fm');
+    return url.toString();
+  } catch {
+    return src;
+  }
+}
