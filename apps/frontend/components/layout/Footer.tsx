@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import { LogoImage } from '@/components/Logo';
 import { CookieSettingsLink } from '@/components/analytics/CookieSettingsLink';
+import { CONTACT_EMAIL, SOCIAL_PROFILES } from '@/lib/brand';
 import { BRAND_PATH } from '@/lib/brand-assets';
 import { COOKIE_POLICY_URL, PRIVACY_POLICY_URL, USER_AGREEMENT_URL } from '@/lib/legal';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
-
-const CONTACT_EMAIL = 'ask@growxq.com';
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -39,8 +38,8 @@ const LINK_GROUPS: { label: string; links: FooterLink[] }[] = [
 // The contact row, on every width: email, then the social profiles.
 const CONTACT_LINKS: FooterLink[] = [
   { label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}`, external: true },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/expertly-network', external: true },
-  { label: 'Instagram', href: 'https://www.instagram.com/grow.xq', external: true },
+  { label: 'LinkedIn', href: SOCIAL_PROFILES.linkedin, external: true },
+  { label: 'Instagram', href: SOCIAL_PROFILES.instagram, external: true },
 ];
 
 // Desktop's single row of pages: the Explore and Resources links.

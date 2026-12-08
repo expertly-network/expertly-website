@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL, SITE_DESCRIPTION } from '@/lib/brand';
 import { BRAND_PATH } from '@/lib/brand-assets';
 import { FAQ_MEMBERSHIP } from '@/lib/faq';
 import { LIBRARY_PATH, TECHNOLOGY_PATH, TOOLS_PATH } from '@/lib/routes';
@@ -15,7 +16,7 @@ export function llmsText(site: string): string {
   return [
     '# GrowXQ',
     '',
-    '> The growth platform for independent and mid-size finance and tax firms: trusted AI tools, practical training and a global network.',
+    `> ${SITE_DESCRIPTION}`,
     '',
     faqAnswer('Who can join GrowXQ?'),
     '',
@@ -63,7 +64,7 @@ export function llmsText(site: string): string {
     '',
     `- Pricing: ${faqAnswer('What does membership cost?')}`,
     `- Membership: ${faqAnswer('Can firms or organisations join GrowXQ?')}`,
-    '- Contact: ask@growxq.com',
+    `- Contact: ${CONTACT_EMAIL}`,
     '',
     '## Optional',
     '',

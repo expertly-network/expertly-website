@@ -1,4 +1,4 @@
-import { FAVICON_PNG_SRC, FAVICON_SRC, OG_IMAGE_SRC } from '@/lib/brand';
+import { FAVICON_PNG_SRC, FAVICON_SRC, OG_IMAGE_SRC, SITE_DESCRIPTION } from '@/lib/brand';
 import type { Metadata } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import localFont from 'next/font/local';
@@ -33,8 +33,7 @@ export const metadata: Metadata = {
     ],
   },
   title: 'GrowXQ',
-  description:
-    'The growth platform for independent and mid-size finance and tax firms: trusted AI tools, practical training and a global network.',
+  description: SITE_DESCRIPTION,
   // The share card. A route that sets its own `openGraph` replaces this whole object, so it must
   // repeat `images` (see invitation/page.tsx).
   openGraph: {

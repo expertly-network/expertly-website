@@ -1,5 +1,5 @@
 import { JsonLd } from '@/components/seo/JsonLd';
-import { BRAND_ICON_SRC } from '@/lib/brand';
+import { FAVICON_PNG_SRC } from '@/lib/brand';
 import type { ArticleListItemDto } from '@shared/article';
 import { getSiteUrlOrDefault } from '@/lib/env';
 import { articlePath, memberPath } from '@/lib/routes';
@@ -28,7 +28,14 @@ export function ArticleJsonLd({ article }: { article: ArticleListItemDto }) {
       ...(article.authorHeadline ? { jobTitle: article.authorHeadline } : {}),
       ...(article.authorFirmName ? { worksFor: { '@type': 'Organization', name: article.authorFirmName } } : {}),
     },
-    publisher: { '@type': 'Organization', name: 'GrowXQ', url: site, logo: `${site}${BRAND_ICON_SRC}` },
+    // The same entity as the home page's Organization data (components/seo/SiteJsonLd.tsx).
+    publisher: {
+      '@type': 'Organization',
+      '@id': `${site}/#organization`,
+      name: 'GrowXQ',
+      url: site,
+      logo: `${site}${FAVICON_PNG_SRC}`,
+    },
   };
   return <JsonLd data={data} />;
 }

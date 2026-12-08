@@ -73,7 +73,7 @@ export function memberJsonLd(member: MemberListItemDto, site: string): Record<st
         }
       : {}),
     ...(services.length > 0 ? { knowsAbout: services } : {}),
-    memberOf: { '@type': 'Organization', name: 'GrowXQ', url: site },
+    memberOf: { '@type': 'Organization', '@id': `${site}/#organization`, name: 'GrowXQ', url: site },
   };
   return {
     '@context': 'https://schema.org',

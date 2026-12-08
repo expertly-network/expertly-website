@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({ host: 'growxq.com', launched: true }));
+
+vi.mock('next/headers', () => ({
+  headers: async () => new Map([['host', state.host]]),
+}));
+vi.mock('@/lib/env', () => ({
+  getSiteUrlOrDefault: () => 'https://growxq.com',
+  isSiteLaunched: () => state.launched,
+  resolveSiteUrl: (host: string | null) => (host === 'growxq.com' ? 'https://growxq.com' : 'https://dev.growxq.com'),
+}));
+
+import robots from '../../app/robots';
+
+type Rule = { userAgent: string | string[]; allow?: string; disallow?: string | string[] };
+
+beforeEach(() => {
+  state.host = 'growxq.com';
+  state.launched = true;
+});
+
+describe('robots', () => {
+  it('names the AI crawlers in their own group, allowed, with the same private paths as everyone else', async () => {
+    const result = await robots();
+    const rules = result.rules as Rule[];
+    const ai = rules.find((r) => Array.isArray(r.userAgent))!;
+    const everyone = rules.find((r) => r.userAgent === '*')!;
+    for (const bot of [
+      'OAI-SearchBot',
+      'PerplexityBot',
+      'Claude-SearchBot',
+      'GPTBot',
+      'ClaudeBot',
+      'Google-Extended',
+    ]) {
+      expect(ai.userAgent).toContain(bot);
+    }
+    expect(ai.allow).toBe('/');
+    expect(ai.disallow).toEqual(everyone.disallow);
+    expect(everyone.disallow).toEqual(expect.arrayContaining(['/admin', '/dashboard', '/api/']));
+    expect(result.sitemap).toBe('https://growxq.com/sitemap.xml');
+  });
+
+  it('keeps every crawler out of other hosts and before launch', async () => {
+    state.host = 'dev.growxq.com';
+    expect((await robots()).rules).toEqual({ userAgent: '*', disallow: '/' });
+    state.host = 'growxq.com';
+    state.launched = false;
+    expect((await robots()).rules).toEqual({ userAgent: '*', disallow: '/' });
+  });
+});
