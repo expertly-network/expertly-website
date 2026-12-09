@@ -24,7 +24,7 @@ export const FAQ_MEMBERSHIP: readonly FaqEntry[] = [
   },
   {
     q: 'What does membership cost?',
-    a: 'Membership is $49/month when paid yearly, or $69/month when paid monthly, with zero commission on any work you win. Occasionally, we offer promotional discount codes for new members - keep an eye on our website and social media channels for such offers.',
+    a: 'Membership is $19/month when paid yearly, or $24/month when paid monthly, with zero commission on any work you win. Occasionally, we offer promotional discount codes for new members - keep an eye on our website and social media channels for such offers.',
   },
   {
     q: 'Can I publish articles on GrowXQ?',

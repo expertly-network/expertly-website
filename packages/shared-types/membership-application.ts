@@ -39,8 +39,9 @@ export type FirmSize =
 // Derived server-side from years of experience at submission; never accepted from the client.
 export type MembershipTier = 'budding_entrepreneur' | 'seasoned_professional';
 
-// How the member pays (2026-12-02): yearly ($588, shown as $49/month — the better deal) or monthly
-// ($69/month). The amount charged per billing period is MEMBERSHIP_PRICE_CENTS in the backend.
+// How the member pays (prices from 2026-12-09; $588/$69 before): yearly ($228, shown as $19/month —
+// the better deal) or monthly ($24/month). The amount charged per billing period is
+// MEMBERSHIP_PRICE_CENTS in the backend.
 export type BillingPeriod = 'annual' | 'monthly';
 
 // 'paid' is reserved for a future real payment gateway.

@@ -104,7 +104,7 @@ Approving an application (`PATCH /v1/admin/applications/:id`) is the only path t
 | `service_preferences` | jsonb, check `jsonb_typeof(...) = 'array'`, default `[]` | see below — not a join table; non-empty required at submit |
 | `rate_min_cents`, `rate_max_cents` | int, nullable, check `max > min` (only enforced once both are non-null) | USD/hr; required at submit |
 | `selected_tier` | enum `budding_entrepreneur`\|`seasoned_professional`, nullable | computed and stamped only at the submit transition — admin can override, but that override applies to the eventual `member_profiles` row, not this record |
-| `billing_period` | enum `monthly`\|`annual`, nullable | required at submit; `annual` ($588) or `monthly` ($69). Monthly was removed 2026-08-31 and brought back 2026-12-02 — the enum always kept the value, so no migration was needed |
+| `billing_period` | enum `monthly`\|`annual`, nullable | required at submit; `annual` ($228) or `monthly` ($24; $588/$69 until 2026-12-09). Monthly was removed 2026-08-31 and brought back 2026-12-02 — the enum always kept the value, so no migration was needed |
 | `list_price_cents` | int, nullable, check `>= 0` | stamped at the submit transition |
 | `coupon_code` | text, nullable | free text; validity checked in application code, no `coupons` table (deliberate — see below) |
 | `discount_amount_cents` | int, default 0, check `>= 0` | |

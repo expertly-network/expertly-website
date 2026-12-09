@@ -233,8 +233,8 @@ every field optional, plus `status?: 'draft' | 'submitted'` and `currentStep?: n
 wizard step to resume on, pure UX convenience, not validated).
 
 - `billingPeriod` — `'annual' | 'monthly'`. Monthly was removed 2026-08-31 and brought back
-  2026-12-02: members pay yearly ($588, shown as $49/month — the better deal, preselected in the
-  wizard) or monthly ($69/month).
+  2026-12-02: members pay yearly ($228, shown as $19/month — the better deal, preselected in the
+  wizard) or monthly ($24/month). Prices were $588/$69 until 2026-12-09.
 - `peerReferences` — optional with `SITE_LAUNCHED=false` or `GROWXQ_LAUNCH_MODE=true`.
   Otherwise up to 2 entries while a draft, exactly 2 required to submit; each is
   `{ name, relationship, email, phone? }` (blanks allowed in a draft, all three required to submit).
@@ -280,8 +280,8 @@ wizard step to resume on, pure UX convenience, not validated).
   `status` (beyond the `'draft'|'submitted'` request flag), `applicantId` are **never accepted
   from the client** — computed server-side exactly as before:
   - `selectedTier`: `yearsOfExperience > 12 → seasoned_professional`, else `budding_entrepreneur`.
-  - `listPriceCents`: the price for the chosen `billingPeriod`, regardless of tier — `58800` ($588)
-    for `annual`, `6900` ($69) for `monthly` (`MEMBERSHIP_PRICE_CENTS`; was a flat `$699/year` until
+  - `listPriceCents`: the price for the chosen `billingPeriod`, regardless of tier — `22800` ($228)
+    for `annual`, `2400` ($24) for `monthly` (`MEMBERSHIP_PRICE_CENTS`; was a flat `$699/year` until
     2026-12-02). Applications already submitted keep the price stored on them.
   - `couponCode` (optional, free text) checked against a small hardcoded map — an unrecognized
     code is rejected with `400` at submit time, not silently ignored.
@@ -378,7 +378,7 @@ is typed instead of a hardcoded label that never reflected it. Doesn't touch or 
 application to exist.
 
 **Request:** `CouponPreviewRequest` — `{ billingPeriod: 'annual' | 'monthly', couponCode?: string }` — the quote is for one billing
-period ($588 a year, or $69 a month), coupon applied to that amount
+period ($228 a year, or $24 a month), coupon applied to that amount
 (`couponCode` ≤ 50).
 **Response `200`:** `CouponPreviewResponse` — `{ valid, listPriceCents, discountAmountCents,
 amountDueCents }`. `valid: false` (with `discountAmountCents: 0`) when a non-empty `couponCode`

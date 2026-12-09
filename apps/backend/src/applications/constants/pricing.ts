@@ -1,11 +1,11 @@
 import type { BillingPeriod, MembershipTier } from '@shared/membership-application';
 
-// Membership price per billing period (2026-12-02): $588 a year ($49/month) when paid yearly, or
-// $69 a month when paid monthly. Yearly is the better deal (29% less over a year). Price does not
+// Membership price per billing period (2026-12-09; was $588/$69 from 2026-12-02): $228 a year ($19/month) when paid yearly, or
+// $24 a month when paid monthly. Yearly is the better deal (21% less over a year). Price does not
 // vary by tier. Keep apps/frontend/lib/membership/pricing.ts (the marketing copy) in step.
 export const MEMBERSHIP_PRICE_CENTS: Record<BillingPeriod, number> = {
-  annual: 58800,
-  monthly: 6900,
+  annual: 22800,
+  monthly: 2400,
 };
 
 // Returns the membership tier for a given years of experience.
