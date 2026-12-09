@@ -21,8 +21,8 @@ export type FieldSpec =
   | (FieldBase & { type: 'year'; yearsAhead?: number })
   | (FieldBase & { type: 'checkbox' })
   // A text input with a compact tick beside it on the same line (the client name + "Confidential").
-  // The text lives under `key`, the tick under `flagKey`; `hint` is shown while the tick is off and
-  // `flagHint` while it is on.
+  // The text lives under `key`, the tick under `flagKey`; the tick only appears once there is text.
+  // `hint` is shown while the tick is off and `flagHint` while it is on.
   | (FieldBase & { type: 'text-flag'; flagKey: string; flagLabel: string; flagHint: string })
   // A month + year pair (no day), stored as two numeric payload keys. `key` is only an id for the
   // field; the values live under `monthKey` / `yearKey`. `disabledWhenKey` greys it while that
@@ -131,10 +131,10 @@ export const SECTION_CONFIG: Record<MemberEditSection, SectionConfig> = {
       },
       {
         key: 'clientName',
-        label: 'Client',
+        label: 'Client (optional)',
         type: 'text-flag',
         placeholder: 'Acme Holdings Ltd',
-        hint: 'Required unless you tick Confidential.',
+        hint: 'Leave blank if you’d rather not name the client.',
         flagKey: 'isConfidential',
         flagLabel: 'Confidential',
         flagHint: 'Only you and the GrowXQ team can see this name — everyone else sees “Confidential client”.',

@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { CONFIDENTIAL_CLIENT_LABEL, normalizeLiveItem, validateAndPrepareEditPayload } from '../../src/members/member-sections';
+import {
+  CONFIDENTIAL_CLIENT_LABEL,
+  normalizeLiveItem,
+  validateAndPrepareEditPayload,
+} from '../../src/members/member-sections';
 
 function codeOf(run: () => unknown): string {
   try {
@@ -197,11 +201,6 @@ describe('validateAndPrepareEditPayload', () => {
         'CONTACT_EMAIL_INVALID',
       ],
       [
-        'engagement without client',
-        () => validateAndPrepareEditPayload('engagements', [{ title: 't' }]),
-        'ENGAGEMENT_CLIENT_NAME_REQUIRED',
-      ],
-      [
         'engagement duplicate methods',
         () =>
           validateAndPrepareEditPayload('engagements', [
@@ -299,10 +298,25 @@ describe('normalizeLiveItem', () => {
         isConfidential: true,
       });
     });
-    it('does not require a client name when confidential', () => {
+    it('does not require a client name', () => {
+      expect(codeOf(() => validateAndPrepareEditPayload('engagements', [{ title: 'Deal' }]))).toBe('OK');
+    });
+    it('stores the confidential flag as false when no client is named', () => {
       expect(
-        codeOf(() => validateAndPrepareEditPayload('engagements', [{ title: 'Deal', isConfidential: true }]))
-      ).toBe('OK');
+        validateAndPrepareEditPayload('engagements', [{ title: 'Deal', clientName: '  ', isConfidential: true }])
+      ).toEqual([{ title: 'Deal', clientName: null, isConfidential: false }]);
+    });
+    it('keeps the confidential flag when a client is named', () => {
+      expect(
+        validateAndPrepareEditPayload('engagements', [{ title: 'Deal', clientName: 'Acme', isConfidential: true }])
+      ).toEqual([{ title: 'Deal', clientName: 'Acme', isConfidential: true }]);
+    });
+    it('never shows the label for a stored entry with the tick but no name', () => {
+      const nameless = { id: 'e2', clientName: null, isConfidential: true };
+      expect(normalizeLiveItem('engagements', nameless, false)).toMatchObject({
+        clientName: null,
+        isConfidential: false,
+      });
     });
   });
 });

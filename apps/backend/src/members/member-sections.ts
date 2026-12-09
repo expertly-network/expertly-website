@@ -192,8 +192,10 @@ export function normalizeLiveItem(section: MemberEditSection, item: SectionItem,
     out.endMonth = item.endMonth ?? null;
   }
   if (section === 'engagements') {
-    out.clientName = item.clientName ?? null;
-    out.isConfidential = item.isConfidential === true;
+    out.clientName = hasClientName(item.clientName) ? item.clientName : null;
+    // The client is optional, and "confidential" only means something when a name was given: an
+    // entry without a client (e.g. an older one saved with the tick and no name) is just nameless.
+    out.isConfidential = item.isConfidential === true && out.clientName !== null;
     // A confidential client's name reaches only the owner and admins (`includeProof`); everyone
     // else gets a fixed label, never the real name.
     if (out.isConfidential && !includeProof) out.clientName = CONFIDENTIAL_CLIENT_LABEL;
@@ -270,13 +272,20 @@ function requireText(value: unknown, code: string, message: string): void {
   if (typeof value !== 'string' || value.trim().length === 0) throw badRequest(code, message);
 }
 
+function hasClientName(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+// The client is optional. When one is named it may be kept confidential (the name is still stored
+// for the owner and admins, and masked for everyone else); without a name there is nothing to keep
+// confidential, so the flag is stored as false.
+function prepareEngagement(item: SectionItem): SectionItem {
+  const named = hasClientName(item.clientName);
+  return { ...item, clientName: named ? item.clientName : null, isConfidential: named && item.isConfidential === true };
+}
+
 function validateEngagement(item: SectionItem): void {
   requireText(item.title, 'ENGAGEMENT_TITLE_REQUIRED', 'Each key engagement requires a title.');
-  // The client is required, but may be kept confidential (then its name is still stored for the
-  // owner and admins, and masked for everyone else).
-  if (item.isConfidential !== true) {
-    requireText(item.clientName, 'ENGAGEMENT_CLIENT_NAME_REQUIRED', 'Each key engagement requires a clientName.');
-  }
   assertOptionalHttpUrl(item.url, 'engagements url');
   if (item.verificationMethods !== undefined) {
     const methods = item.verificationMethods;
@@ -377,7 +386,10 @@ export function validateAndPrepareEditPayload(section: MemberEditSection, payloa
     for (const item of items) validateProofAttachments(section, item.proofAttachments);
     items.forEach((item, i) => (items[i] = pickProofAttachments(item)));
   }
-  if (section === 'engagements') items.forEach(validateEngagement);
+  if (section === 'engagements') {
+    items.forEach(validateEngagement);
+    items.forEach((item, i) => (items[i] = prepareEngagement(item)));
+  }
   if (section === 'testimonials') items.forEach(validateTestimonial);
   if (section === 'awards') items.forEach(validateAward);
   if (section === 'education') items.forEach(validateEducation);

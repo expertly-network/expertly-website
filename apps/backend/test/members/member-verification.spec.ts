@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyVerificationRules, isContactChanged, isMaterialChange, isSectionUnchanged } from '../../src/members/member-verification';
+import {
+  applyVerificationRules,
+  isContactChanged,
+  isMaterialChange,
+  isSectionUnchanged,
+} from '../../src/members/member-verification';
 
 const award = (over: Record<string, unknown> = {}) => ({
   id: 'a1',
@@ -79,6 +84,12 @@ describe('applyVerificationRules', () => {
     const live = { id: 'e1', title: 'Deal', clientName: 'Acme', isVerified: true };
     const [out] = applyVerificationRules('engagements', [live], [{ ...live, isConfidential: true }]);
     expect(out.isVerified).toBe(false);
+  });
+
+  it('keeps the tick when a nameless entry loses its leftover confidential flag', () => {
+    const live = { id: 'e1', title: 'Deal', clientName: null, isConfidential: true, isVerified: true };
+    const [out] = applyVerificationRules('engagements', [live], [{ ...live, isConfidential: false }]);
+    expect(out.isVerified).toBe(true);
   });
 });
 

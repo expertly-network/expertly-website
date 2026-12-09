@@ -1,6 +1,6 @@
 import { LOGO_ASPECT_RATIO } from '@/lib/brand';
 import { mayShareContact } from '@/lib/members/contact-visibility';
-import { CONFIDENTIAL_CLIENT_LABEL } from '@/lib/members/confidential';
+import { engagementLine } from '@/lib/members/confidential';
 import { isFullyVerified } from '@/lib/members/fully-verified';
 import { displayBadges } from '@/lib/members/badges';
 import { Children, type ReactNode } from 'react';
@@ -8,8 +8,6 @@ import { Document, Image, Link, Page, Path, StyleSheet, Svg, Text, View } from '
 import type { MemberDto } from '@shared/member';
 import { MEMBER_TIER_LABEL, displayHost, externalHref, formatMonthYear } from '@/lib/members/format';
 
-// The PDF is a shareable document, so a confidential client is masked even when the owner (who
-// receives the real name from the API) downloads it.
 import { groupByCompany, groupPeriod, rolePeriod } from '@/lib/members/work-history';
 import { toTextBlocks } from '@/lib/text/text-blocks';
 import { formatDate } from '@/lib/dates';
@@ -635,11 +633,7 @@ export function MemberProfilePdf({
                   <View style={s.tick}>
                     <Check size={8} />
                   </View>
-                  <Text style={s.engagementText}>
-                    {[eng.title, eng.isConfidential ? CONFIDENTIAL_CLIENT_LABEL : eng.clientName, eng.year]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
+                  <Text style={s.engagementText}>{engagementLine(eng)}</Text>
                 </View>
               ))}
             </Section>

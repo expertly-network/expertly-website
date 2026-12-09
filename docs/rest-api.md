@@ -1502,7 +1502,11 @@ Rules:
 - `engagements`: `organization` and `clientEmail` are no longer collected (kept on legacy rows,
   never required, not returned for new items). New `isConfidential: boolean`: when true, every
   viewer except the owner and admins sees `clientName: "Confidential client"` — masked
-  server-side, never sent. Required: `title` and (`clientName` or `isConfidential`).
+  server-side, never sent. Required: `title` only. `clientName` is optional (blank is stored as
+  `null`), and `isConfidential` only applies to a named client: without one it is stored and
+  returned as `false`, so a nameless entry never shows the "Confidential client" label (changed
+  2026-12-09; older items saved with the tick and no name read back as `false`, and re-saving one
+  keeps its verified tick).
 - `testimonials`: `clientEmail`, `serviceName` and `occurredOn` are no longer collected.
   `clientName` is now the **person's name**, with `clientTitle` and `clientCompany`. Required:
   `quote` and `clientName`.
@@ -1523,7 +1527,7 @@ read from storage metadata before download), copied to the public `application-a
 `members/<memberId>/client-logos/<uuid>.<ext>`, and `logoUrl` is set to its public URL;
 `logoUploadPath` is dropped. Items without a new upload keep their live `logoUrl`. Codes:
 `400 UPLOAD_NOT_OWNED`, `UPLOAD_INVALID_TYPE`, `UPLOAD_TOO_LARGE`, `LOGO_INVALID_TYPE`, `LOGO_TOO_LARGE`.
-Other `400` codes: `ENGAGEMENT_TITLE_REQUIRED`, `ENGAGEMENT_CLIENT_NAME_REQUIRED`,
+Other `400` codes: `ENGAGEMENT_TITLE_REQUIRED`,
 `TESTIMONIAL_QUOTE_REQUIRED`, `TESTIMONIAL_NAME_REQUIRED`, `AWARD_TITLE_REQUIRED`,
 `EDUCATION_INVALID`, `WORK_HISTORY_INVALID`, `KEY_CLIENTS_LIMIT_EXCEEDED`.
 
@@ -2212,7 +2216,7 @@ interviewer-model variables are set (`docs/deployment.md`).
 - **Time:** `maxSeconds` is a hard cap of **1020 seconds (17 minutes)** of elapsed call time, summed across connections. The interviewer tightens its pacing from 12 minutes (`close` phase) and starts wrap-up at 17 minutes (`stop` phase) — see `apps/backend/src/interviews/brain/time-keeper.ts`.
 - **Call lifecycle.** ElevenLabs' post-call webhook is the fast path for closing a call, not the only one. The browser reports the conversation id on connect (`POST /v1/interviews/me/connection`), and any connection still open is settled by reading the conversation from ElevenLabs: on `GET /v1/interviews/me` / `POST …/start` when a connection looks live, and by the worker's sweep. A connection that never reached ElevenLabs (no Custom LLM turn within 2 minutes), or that ElevenLabs refused at setup (conversation `failed` after 0 seconds, e.g. the workspace is out of credits), closes without using time — and when the interview has no time used yet it goes back to `ready` (no reconnect window), so the member sees a fresh start rather than "your call was interrupted"; one that ran but can't be read (no id, no webhook) closes once its session token expires and counts its whole budget as used — see `apps/backend/src/interviews/interview-reconcile.service.ts`.
 - Ending the interview, even before speaking, uses it up: an interview with no member speech is marked `failed` (`no_transcript`), and an admin redo reopens it.
-- Interview content never verifies a profile claim by itself. Draft engagements are unverified; when the member asked for confidentiality, `clientName` is null and `isConfidential` is `true` (the same flag the engagement editor uses). **v2 verification is separate and narrower:** it only ever marks a specific *service* as evidenced (`member_service_evidence`/sub-tags), never a profile field, and only after an admin accepts it.
+- Interview content never verifies a profile claim by itself. Draft engagements are unverified; when the member asked for confidentiality, `clientName` is null and `isConfidential` is `true` in the draft; once saved to the profile a nameless engagement stores `isConfidential: false` (the flag only applies to a named client). **v2 verification is separate and narrower:** it only ever marks a specific *service* as evidenced (`member_service_evidence`/sub-tags), never a profile field, and only after an admin accepts it.
 
 ### 🔑 Member — `@Roles('member')` + active member profile
 

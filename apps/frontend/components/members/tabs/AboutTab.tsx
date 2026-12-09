@@ -4,7 +4,7 @@ import { AddProofPrompt } from '@/components/members/AddProofPrompt';
 import { KeyClientsRows } from '@/components/members/KeyClientsRows';
 import { FormattedText } from '@/components/shared/FormattedText';
 import { ExternalLink } from '@/components/shared/ExternalLink';
-import { CONFIDENTIAL_CLIENT_LABEL, seesConfidentialName } from '@/lib/members/confidential';
+import { engagementLine, seesConfidentialName } from '@/lib/members/confidential';
 import type { EditTarget } from '@/components/members/edit/SectionEditModal';
 import type { MemberDto } from '@shared/member';
 
@@ -53,9 +53,7 @@ export function AboutTab({
               // `.mp-engagement` — light-gray row (var(--line)) on the white tab card.
               <li key={eng.id} className="rounded-panel border border-line bg-bg-alt px-4 py-3">
                 <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5">
-                  <span className="min-w-0 flex-1 text-profile-item font-medium text-ink">
-                    {[eng.title, eng.clientName, eng.year].filter(Boolean).join(' · ')}
-                  </span>
+                  <span className="min-w-0 flex-1 text-profile-item font-medium text-ink">{engagementLine(eng)}</span>
                   <ExternalLink
                     url={eng.url}
                     aria-label={`Open link for ${eng.title}`}
@@ -78,7 +76,7 @@ export function AboutTab({
                       <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="2" />
                       <path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                     </svg>
-                    Confidential — everyone else sees “{CONFIDENTIAL_CLIENT_LABEL}”.
+                    Client name hidden — only you and the GrowXQ team can see it.
                   </p>
                 )}
                 <AddProofPrompt

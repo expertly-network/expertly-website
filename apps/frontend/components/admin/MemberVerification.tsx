@@ -44,12 +44,13 @@ function describe(section: SectionKey, item: Item): { title: string; lines: stri
   const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
   switch (section) {
     case 'engagements':
+      // Confidential only applies to a named client; a nameless entry just shows its year.
       return {
         title: str(item.title) || 'Untitled engagement',
         lines: [
           join(
-            item.isConfidential === true ? 'Confidential client' : str(item.clientName),
-            item.isConfidential === true ? `(${str(item.clientName)})` : '',
+            item.isConfidential === true && str(item.clientName) ? 'Confidential client' : str(item.clientName),
+            item.isConfidential === true && str(item.clientName) ? `(${str(item.clientName)})` : '',
             num(item.year)
           ),
         ],

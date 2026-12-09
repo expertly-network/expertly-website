@@ -32,10 +32,17 @@ function sameKeys(a: SectionItem, b: SectionItem, keys: readonly string[]): bool
   return keys.every((key) => sameValue(a[key], b[key]));
 }
 
+// An engagement is only confidential when it names a client, so an older entry stored with the tick
+// and no name compares equal to the same entry saved now (flag dropped) — re-saving keeps its tick.
+function effective(section: MemberEditSection, item: SectionItem): SectionItem {
+  if (section !== 'engagements') return item;
+  return { ...item, isConfidential: item.isConfidential === true && canonical(item.clientName) !== null };
+}
+
 /** True when `submitted` changes a key field of the `live` item (so verification must reset). */
 export function isMaterialChange(section: MemberEditSection, live: SectionItem, submitted: SectionItem): boolean {
   const keys = MATERIAL_KEYS[section] ?? [];
-  return !sameKeys(live, submitted, keys);
+  return !sameKeys(effective(section, live), effective(section, submitted), keys);
 }
 
 /**

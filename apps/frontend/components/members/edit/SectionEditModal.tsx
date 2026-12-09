@@ -53,10 +53,7 @@ function missingRequired(section: MemberEditSection, row: Row): boolean {
   const required = SECTION_CONFIG[section].fields
     .filter((f) => f.required)
     .map((f) => (f.type === 'month-year' ? f.yearKey : f.key));
-  if (required.some((key) => !isFilled(row[key]))) return true;
-  // A client is required unless it is kept confidential.
-  if (section === 'engagements' && row.isConfidential !== true && !isFilled(row.clientName)) return true;
-  return false;
+  return required.some((key) => !isFilled(row[key]));
 }
 
 // The live entries of a list section, in the shape the API takes back (no isVerified — it's
@@ -160,21 +157,36 @@ function Field({
   const value = row[spec.key];
   const flagId = useId();
   if (spec.type === 'text-flag') {
-    const flagged = Boolean(row[spec.flagKey]);
+    // The tick only applies to text that is there: it appears once the field has a value, and
+    // emptying the field clears it.
+    const hasText = isFilled(value);
+    const flagged = hasText && Boolean(row[spec.flagKey]);
+    const input = (
+      <Input
+        label={spec.label}
+        placeholder={spec.placeholder}
+        maxLength={300}
+        value={(value as string) ?? ''}
+        onChange={(e) => {
+          onChange(spec.key, e.target.value);
+          if (!isFilled(e.target.value) && row[spec.flagKey] === true) onChange(spec.flagKey, false);
+        }}
+      />
+    );
+    if (!hasText) {
+      return (
+        <div>
+          {input}
+          <p className="mt-1.5 text-xs text-ink-3">{spec.hint}</p>
+        </div>
+      );
+    }
     // Two columns: the text field and a small tick, centred on the field's line; underneath, the hint
     // on the left and the tick's word centred under the box. The tick stays beside the field on
     // phones too.
     return (
       <div className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1.5">
-        <div className="min-w-0">
-          <Input
-            label={spec.label}
-            placeholder={spec.placeholder}
-            maxLength={300}
-            value={(value as string) ?? ''}
-            onChange={(e) => onChange(spec.key, e.target.value)}
-          />
-        </div>
+        <div className="min-w-0">{input}</div>
         <div className="flex flex-col items-center justify-end self-end">
           <label htmlFor={flagId} className="relative flex h-[46px] w-8 cursor-pointer items-center justify-center">
             <input

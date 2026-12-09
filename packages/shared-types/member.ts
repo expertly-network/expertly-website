@@ -73,9 +73,9 @@ export class MemberEngagement {
   @ApiProperty() title!: string;
   /** Legacy: no longer collected (2026-11-15); only older items carry it. */
   @ApiPropertyOptional({ nullable: true, type: String }) organization?: string | null;
-  /** Required unless `isConfidential`. For a confidential client, every viewer except the owner and admins gets "Confidential client" here. */
+  /** Optional (null when not given). For a confidential client, every viewer except the owner and admins gets "Confidential client" here. */
   @ApiProperty({ nullable: true, type: String }) clientName!: string | null;
-  /** The client's name is hidden from everyone except the owner and admins. */
+  /** The client's name is hidden from everyone except the owner and admins. Only true when a client is named (stored false otherwise). */
   @ApiProperty() isConfidential!: boolean;
   @ApiProperty({ enum: ENGAGEMENT_VERIFICATION_METHODS, isArray: true })
   verificationMethods!: EngagementVerificationMethod[];
