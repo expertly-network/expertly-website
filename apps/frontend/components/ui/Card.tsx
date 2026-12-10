@@ -8,8 +8,9 @@ export function Card({
 }: {
   children: ReactNode;
   className?: string;
-  /** `sm` (20px) is for narrow sidebar cards, e.g. the member profile's 288px column. */
-  padding?: 'xl' | 'lg' | 'md' | 'sm';
+  /** `sm` (20px) is for narrow sidebar cards, e.g. the member profile's 288px column. `none` is
+   *  for a card whose rows run edge to edge and pad themselves (e.g. a divided list). */
+  padding?: 'xl' | 'lg' | 'md' | 'sm' | 'none';
   /** Escape hatch for dynamic backgrounds only, not static styling. */
   style?: CSSProperties;
 }) {
@@ -20,7 +21,9 @@ export function Card({
         ? 'p-10 max-[640px]:px-6 max-[640px]:py-7'
         : padding === 'md'
           ? 'p-6'
-          : 'p-5';
+          : padding === 'none'
+            ? ''
+            : 'p-5';
 
   return (
     <div style={style} className={`rounded-card border border-line bg-bg-card ${paddingClasses} ${className}`.trim()}>

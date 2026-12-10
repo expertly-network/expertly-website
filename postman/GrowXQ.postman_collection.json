@@ -62,7 +62,7 @@
       "key": "serviceLineId",
       "value": "",
       "type": "string",
-      "description": "A service line id from GET /service-lines."
+      "description": "A service line id from GET /service-lines or GET /admin/service-lines."
     },
     {
       "key": "serviceId",
@@ -3142,7 +3142,7 @@
                     "categories"
                   ]
                 },
-                "description": "🛡️ manageTaxonomy.\n\nBounds (2026-10-30): `name` ≤100; `imageUrl` http(s) only, ≤2048 (`400 VALIDATION_FAILED`).\n\nserviceLineId (optional UUID from GET /service-lines): the service line this category sits under. Omitted on create → \"Other\". Unknown id → 400 SERVICE_LINE_NOT_FOUND.",
+                "description": "🛡️ manageTaxonomy.\n\nBounds (2026-10-30): `name` ≤100; `imageUrl` http(s) only, ≤2048 (`400 VALIDATION_FAILED`).\n\nserviceLineId (optional UUID from GET /service-lines): the service line this category sits under. Omitted on create → \"Other\". Unknown id → 400 SERVICE_LINE_NOT_FOUND.\n\n`409 CATEGORY_NAME_TAKEN` if another category already has this name.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Tax Advisory\",\n  \"imageUrl\": \"https://images.example.com/categories/tax-advisory.png\",\n  \"serviceLineId\": \"{{serviceLineId}}\"\n}",
@@ -3183,7 +3183,7 @@
                     "{{categoryId}}"
                   ]
                 },
-                "description": "🛡️ manageTaxonomy. All fields optional.\n\nBounds (2026-10-30): `name` ≤100; `imageUrl` http(s), ≤2048. `404 CATEGORY_NOT_FOUND`.\n\nserviceLineId (optional UUID from GET /service-lines): the service line this category sits under. Omitted on create → \"Other\". Unknown id → 400 SERVICE_LINE_NOT_FOUND.",
+                "description": "🛡️ manageTaxonomy. All fields optional.\n\nBounds (2026-10-30): `name` ≤100; `imageUrl` http(s), ≤2048. `404 CATEGORY_NOT_FOUND`.\n\nserviceLineId (optional UUID from GET /service-lines): the service line this category sits under. Omitted on create → \"Other\". Unknown id → 400 SERVICE_LINE_NOT_FOUND.\n\n`409 CATEGORY_NAME_TAKEN` if another category already has this name.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Tax Advisory\",\n  \"sortOrder\": 2,\n  \"isActive\": true,\n  \"serviceLineId\": \"{{serviceLineId}}\"\n}",
@@ -3220,7 +3220,7 @@
                     "{{categoryId}}"
                   ]
                 },
-                "description": "🛡️ manageTaxonomy. `409 CATEGORY_HAS_SERVICES` if it still has services.\n\n`409 CATEGORY_NOT_EMPTY` while the category still has services; `404 CATEGORY_NOT_FOUND`."
+                "description": "🛡️ manageTaxonomy. `409 CATEGORY_NOT_EMPTY` while the category still has services; `404 CATEGORY_NOT_FOUND`."
               },
               "response": []
             },
@@ -3253,7 +3253,7 @@
                     "services"
                   ]
                 },
-                "description": "🛡️ manageTaxonomy. Services are always created scoped under a category.\n\n`name` ≤100 (2026-10-30).",
+                "description": "🛡️ manageTaxonomy. Services are always created scoped under a category.\n\n`name` ≤100 (2026-10-30).\n\n`409 SERVICE_NAME_TAKEN` if the category already has a service with this name; `404 CATEGORY_NOT_FOUND` for an unknown category.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Transfer Pricing Advisory\",\n  \"isCustom\": false\n}",
@@ -3267,7 +3267,36 @@
               "response": []
             },
             {
-              "name": "PATCH /admin/services/{{serviceId}} — Update service",
+              "name": "GET /admin/services/{{serviceId}}/usage — Who uses this service (before a move or delete)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-Id",
+                    "value": "{{$guid}}",
+                    "type": "text",
+                    "disabled": true,
+                    "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/services/{{serviceId}}/usage",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "services",
+                    "{{serviceId}}",
+                    "usage"
+                  ]
+                },
+                "description": "🛡️ manageTaxonomy. `ServiceUsageDto` — `{ serviceId, memberCount, members: { memberId, name, slug }[] (≤200, by name), articleCount, applicationCount, peerConnectCount, consultationCount, inUse }`. `inUse` is true when any member/article/application/Peer Connect preference uses it (consultations don't block a delete). `404 SERVICE_NOT_FOUND`."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /admin/services/{{serviceId}} — Update or move service",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -3294,7 +3323,7 @@
                     "{{serviceId}}"
                   ]
                 },
-                "description": "🛡️ manageTaxonomy. All fields optional.\n\n`name` ≤100 (2026-10-30). `404 SERVICE_NOT_FOUND`.",
+                "description": "🛡️ manageTaxonomy. All fields optional: `name` (≤100), `isCustom`, `sortOrder` (int ≥1), `isActive`, `categoryId`, `reassignToServiceId`.\n\nErrors: `404 SERVICE_NOT_FOUND`; `409 SERVICE_NAME_TAKEN` (same name already in the target category); `404 CATEGORY_NOT_FOUND` (unknown `categoryId`); `400 REASSIGN_REQUIRES_MOVE` (`reassignToServiceId` without `categoryId`); `400 REASSIGN_TARGET_INVALID` (replacement inactive, missing, or the service itself).\n\nBefore moving a service someone uses, check `GET /admin/services/{{serviceId}}/usage`.\n\nTo **move it, members and all**, to another category (lands last unless `sortOrder` is sent), replace the whole body with:\n```json\n{\n  \"categoryId\": \"{{categoryId}}\"\n}\n```\n\nTo move it but **keep its members in the current category** (everyone using it is switched to the replacement first, then it moves with no one on it), replace the whole body with:\n```json\n{\n  \"categoryId\": \"{{categoryId}}\",\n  \"reassignToServiceId\": \"{{serviceIdSecondary}}\"\n}\n```",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Transfer Pricing Advisory\",\n  \"sortOrder\": 3,\n  \"isActive\": true\n}",
@@ -3308,7 +3337,7 @@
               "response": []
             },
             {
-              "name": "DELETE /admin/services/{{serviceId}} — Delete service",
+              "name": "DELETE /admin/services/{{serviceId}} — Delete service (optionally switching its users to a replacement)",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -3329,9 +3358,159 @@
                     "admin",
                     "services",
                     "{{serviceId}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "reassignTo",
+                      "value": "{{serviceIdSecondary}}",
+                      "disabled": true,
+                      "description": "Required when the service is in use (see GET …/usage): every member, article, application, Peer Connect preference and consultation request using it is switched to this active service first, then it's deleted."
+                    }
                   ]
                 },
-                "description": "🛡️ manageTaxonomy. `409 SERVICE_IN_USE` if still referenced by a member/article/application.\n\n`404 SERVICE_NOT_FOUND`."
+                "description": "🛡️ manageTaxonomy. `204`. An unused service is deleted straight away. One in use (members, articles, applications or Peer Connect preferences — see `GET /admin/services/{{serviceId}}/usage`) → `409 SERVICE_IN_USE` unless you enable the `reassignTo` query param: everyone is switched to that service (interview evidence carries over; a member who already has it is merged), then the service is deleted.\n\n`404 SERVICE_NOT_FOUND`; `400 REASSIGN_TARGET_INVALID`."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Service Lines",
+          "description": "🛡️ manageTaxonomy — the top level of the taxonomy (service line → category → service). Categories and services live in the **Categories & Services** sub-folder.",
+          "item": [
+            {
+              "name": "GET /admin/service-lines — List all service lines (inactive included)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Request-Id",
+                    "value": "{{$guid}}",
+                    "type": "text",
+                    "disabled": true,
+                    "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/service-lines",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "service-lines"
+                  ]
+                },
+                "description": "🛡️ manageTaxonomy. Every line in sort order, inactive ones included, each with `categoryCount` (inactive categories counted).\n\nResponse: `AdminServiceLineDto` — `{ id, name, sortOrder, isActive, isProtected, categoryCount }`. `isProtected` is true only for \"Other\" (new categories without a `serviceLineId` land there)."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /admin/service-lines — Create service line",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Request-Id",
+                    "value": "{{$guid}}",
+                    "type": "text",
+                    "disabled": true,
+                    "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/service-lines",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "service-lines"
+                  ]
+                },
+                "description": "🛡️ manageTaxonomy. `name` required, trimmed, ≤100 (`400 VALIDATION_FAILED`). Appended at the end of the order, active. `409 SERVICE_LINE_NAME_TAKEN` if the name exists.\n\nResponse: `AdminServiceLineDto` — `{ id, name, sortOrder, isActive, isProtected, categoryCount }`. `isProtected` is true only for \"Other\" (new categories without a `serviceLineId` land there).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Audit & Assurance\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /admin/service-lines/{{serviceLineId}} — Update service line (rename, reorder, activate/deactivate)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Request-Id",
+                    "value": "{{$guid}}",
+                    "type": "text",
+                    "disabled": true,
+                    "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/service-lines/{{serviceLineId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "service-lines",
+                    "{{serviceLineId}}"
+                  ]
+                },
+                "description": "🛡️ manageTaxonomy. Every field optional: `name` (≤100), `sortOrder` (int ≥1), `isActive`. Deactivating a line hides it **and its categories** from the public `GET /service-lines` and `GET /categories`.\n\nErrors: `404 SERVICE_LINE_NOT_FOUND`; `409 SERVICE_LINE_NAME_TAKEN`; `409 SERVICE_LINE_PROTECTED` when renaming \"Other\" (reordering/deactivating it is allowed).\n\nTo deactivate instead, replace the whole body with:\n```json\n{\n  \"isActive\": false\n}\n```\n\nResponse: `AdminServiceLineDto` — `{ id, name, sortOrder, isActive, isProtected, categoryCount }`. `isProtected` is true only for \"Other\" (new categories without a `serviceLineId` land there).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Audit & Assurance\",\n  \"sortOrder\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE /admin/service-lines/{{serviceLineId}} — Delete service line",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "X-Request-Id",
+                    "value": "{{$guid}}",
+                    "type": "text",
+                    "disabled": true,
+                    "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/service-lines/{{serviceLineId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "service-lines",
+                    "{{serviceLineId}}"
+                  ]
+                },
+                "description": "🛡️ manageTaxonomy. `204` on success. `409 SERVICE_LINE_NOT_EMPTY` while it still has categories (move or delete them first — or deactivate the line instead); `409 SERVICE_LINE_PROTECTED` for \"Other\"; `404 SERVICE_LINE_NOT_FOUND`."
               },
               "response": []
             }

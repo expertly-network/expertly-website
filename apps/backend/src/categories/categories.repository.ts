@@ -4,6 +4,13 @@ import type { Database } from '../supabase/database.types';
 
 export type CategoryInsert = Database['public']['Tables']['categories']['Insert'];
 export type CategoryUpdate = Database['public']['Tables']['categories']['Update'];
+export type ServiceLineInsert = Database['public']['Tables']['service_lines']['Insert'];
+export type ServiceLineUpdate = Database['public']['Tables']['service_lines']['Update'];
+
+// Postgres error codes the taxonomy writes translate into 409s.
+const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
+const pgCode = (error: unknown): string | undefined => (error as { code?: string } | null)?.code;
 
 const CATEGORY_COLUMNS = [
   'id',
@@ -78,6 +85,69 @@ export class CategoriesRepository {
     return (data?.id as string | undefined) ?? null;
   }
 
+  async findServiceLineById(id: string): Promise<ServiceLineRow | null> {
+    const { data, error } = await this.serviceLines()
+      .select(SERVICE_LINE_COLUMNS.join(', '))
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new InternalServerErrorException('Failed to load service lines.');
+    return (data as unknown as ServiceLineRow | null) ?? null;
+  }
+
+  async findMaxServiceLineSortOrder(): Promise<number> {
+    const { data, error } = await this.serviceLines()
+      .select('sort_order')
+      .order('sort_order', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new InternalServerErrorException('Failed to load service lines.');
+    return (data?.sort_order as number | undefined) ?? 0;
+  }
+
+  async insertServiceLine(row: ServiceLineInsert): Promise<ServiceLineRow> {
+    const { data, error } = await this.serviceLines().insert(row).select(SERVICE_LINE_COLUMNS.join(', ')).single();
+    if (pgCode(error) === UNIQUE_VIOLATION) throw this.serviceLineNameTaken();
+    if (error || !data) throw new InternalServerErrorException('Failed to create service line.');
+    return data as unknown as ServiceLineRow;
+  }
+
+  async updateServiceLineById(id: string, patch: ServiceLineUpdate): Promise<ServiceLineRow> {
+    const { data, error } = await this.serviceLines()
+      .update(patch)
+      .eq('id', id)
+      .select(SERVICE_LINE_COLUMNS.join(', '))
+      .maybeSingle();
+    if (pgCode(error) === UNIQUE_VIOLATION) throw this.serviceLineNameTaken();
+    if (error) throw new InternalServerErrorException('Failed to update service line.');
+    if (!data) throw new NotFoundException({ code: 'SERVICE_LINE_NOT_FOUND', message: 'Service line not found.' });
+    return data as unknown as ServiceLineRow;
+  }
+
+  async deleteServiceLineById(id: string): Promise<void> {
+    const { data, error } = await this.serviceLines().delete().eq('id', id).select('id').maybeSingle();
+    if (error) {
+      if (pgCode(error) === FOREIGN_KEY_VIOLATION) {
+        throw new ConflictException({
+          code: 'SERVICE_LINE_NOT_EMPTY',
+          message: 'Cannot delete a service line that still has categories. Delete or move its categories first.',
+        });
+      }
+      throw new InternalServerErrorException('Failed to delete service line.');
+    }
+    if (!data) throw new NotFoundException({ code: 'SERVICE_LINE_NOT_FOUND', message: 'Service line not found.' });
+  }
+
+  private serviceLineNameTaken(): ConflictException {
+    return new ConflictException({
+      code: 'SERVICE_LINE_NAME_TAKEN',
+      message: 'A service line with this name already exists.',
+    });
+  }
+
+  private categoryNameTaken(): ConflictException {
+    return new ConflictException({ code: 'CATEGORY_NAME_TAKEN', message: 'A category with this name already exists.' });
+  }
+
   async serviceLineExists(id: string): Promise<boolean> {
     const { data, error } = await this.serviceLines().select('id').eq('id', id).maybeSingle();
     if (error) throw new InternalServerErrorException('Failed to load service lines.');
@@ -136,6 +206,7 @@ export class CategoriesRepository {
 
   async insert(row: CategoryInsert): Promise<CategoryRow> {
     const { data: inserted, error } = await this.categories().insert(row).select(CATEGORY_COLUMNS.join(', ')).single();
+    if (pgCode(error) === UNIQUE_VIOLATION) throw this.categoryNameTaken();
     if (error || !inserted) throw new InternalServerErrorException('Failed to create category.');
     return inserted as unknown as CategoryRow;
   }
@@ -146,6 +217,7 @@ export class CategoriesRepository {
       .eq('id', id)
       .select(CATEGORY_COLUMNS.join(', '))
       .maybeSingle();
+    if (pgCode(error) === UNIQUE_VIOLATION) throw this.categoryNameTaken();
     if (error) throw new InternalServerErrorException('Failed to update category.');
     if (!updated) throw new NotFoundException({ code: 'CATEGORY_NOT_FOUND', message: 'Category not found.' });
     return updated as unknown as CategoryRow;
@@ -154,7 +226,7 @@ export class CategoriesRepository {
   async deleteById(id: string): Promise<void> {
     const { data, error } = await this.categories().delete().eq('id', id).select('id').maybeSingle();
     if (error) {
-      if ((error as { code?: string }).code === '23503') {
+      if (pgCode(error) === FOREIGN_KEY_VIOLATION) {
         throw new ConflictException({
           code: 'CATEGORY_NOT_EMPTY',
           message: 'Cannot delete a category that still has services. Delete or move its services first.',

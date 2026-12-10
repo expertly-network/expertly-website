@@ -30,3 +30,21 @@ export class CreateCategoryRequest {
 }
 
 export type UpdateCategoryRequest = Partial<CreateCategoryRequest & { sortOrder: number; isActive: boolean }>;
+
+// 🛡️ GET/POST/PATCH /v1/admin/service-lines — every line, inactive ones included.
+export class AdminServiceLineDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() sortOrder!: number;
+  @ApiProperty() isActive!: boolean;
+  /** The "Other" line: new categories default to it, so it can't be renamed or deleted. */
+  @ApiProperty() isProtected!: boolean;
+  /** Categories in this line, inactive ones included. Delete is refused while this is > 0. */
+  @ApiProperty() categoryCount!: number;
+}
+
+export class CreateServiceLineRequest {
+  @ApiProperty() name!: string;
+}
+
+export type UpdateServiceLineRequest = Partial<CreateServiceLineRequest & { sortOrder: number; isActive: boolean }>;

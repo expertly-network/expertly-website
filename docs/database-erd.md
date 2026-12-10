@@ -167,8 +167,20 @@ List - Final.xlsx", 2026-11-08; its Category/Sub Category/Service columns are ou
 service_lines/categories/services): `id`, `name` (unique),
 `sort_order`, `is_active`, `created_at`, `updated_at`. Seeded: Tax, Corporate Secretarial, Finance,
 Legal, Other (the last holds the catch-all "Others" category). Public `select` RLS policy.
+Admin-managed since 2026-12-10 (`/v1/admin/service-lines`, no schema change): `categories.service_line_id`
+has no ON DELETE clause, so deleting a line that still has categories fails (23503 → `409
+SERVICE_LINE_NOT_EMPTY`). "Other" is protected by name in `CategoriesService` (it's the default line
+for new categories). `is_active = false` hides the line and its categories from the public tree.
 
 ### `categories` / `services`
+
+**Admin move / reassign (2026-12-10, `0020_admin_service_reassign.sql`):** no table changes. Two
+service-role-only functions: `admin_service_usage(service_id) → jsonb` (members list + counts of
+every table that references a service) and `admin_reassign_service(from, to) → jsonb` (switches
+every reference in one transaction — see `docs/rest-api.md` "Moving and deleting a service that's
+in use" for the exact per-table rules). `search_sync_services` now fires on
+`update of name, category_id` (was `name` only), so a moved service re-indexes its members and
+articles.
 
 Replaces the old flat `practice_areas` table (12 rows, 3-value `category` enum) outright — a
 client-supplied, real two-level taxonomy (17 categories, 138 services), not a backfill. See

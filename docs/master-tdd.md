@@ -122,7 +122,7 @@ pixel/behavior reference per root `CLAUDE.md`'s methodology.
 | Feature | Status | Design source | Notes |
 |---|---|---|---|
 | Auth (signup/login/OAuth) | ✅ Built | `login.html`, `admin-login.html` | No custom REST — `supabase-js` direct |
-| Practice areas / taxonomy | ✅ Built | (embedded in several pages) | — |
+| Practice areas / taxonomy | ✅ Built | (embedded in several pages); admin `/admin/taxonomy` | — |
 | Membership applications | ✅ Built | `apply.html`, `onboarding_form.html`, `review.html` | Payment integration deferred — see `docs/rest-api.md`'s "not built yet" section |
 | Articles | ✅ Built — browse grid + detail page + full write flow (manual + 3-step AI wizard) + My Articles tab + feature-flagged editorial review queue + admin AI-generations log (`/admin/ai-generations` — every ai-draft attempt's inputs vs. output, linked to the saved article) | `articles.html`, `article.html` | Guest sees title+excerpt only on the detail page (`GET /v1/articles/:idOrSlug` requires auth); `ARTICLES_REVIEW_MODE` env var (`instant` default \| `editorial`) controls whether submitting publishes immediately or queues for `manageArticles` admin approval — see `docs/database-erd.md` |
 | Member directory & profiles | ✅ Built | `members.html`, `member-profile.html`, `dashboard.html`/`dashboard-alt-3.html` | Per-section edit-approval workflow; `docs/roadmap.md`'s framing of this as unbuilt is stale |
@@ -216,7 +216,7 @@ What to read for a given task. "Docs" lists what to open; "User stories" points 
 |---|---|---|
 | Monorepo / tooling changes | root `CLAUDE.md` | — |
 | Auth flow (login/signup/OAuth/session) | `docs/auth.md` | US-02 |
-| Practice areas / taxonomy | `docs/rest-api.md` | US-01 |
+| Practice areas / taxonomy | `docs/rest-api.md` | US-01, US-21 |
 | Membership applications | `docs/database-erd.md`, `docs/rest-api.md` | US-03, US-04 |
 | Member dashboard | `docs/rest-api.md` | US-05 |
 | Articles | `docs/database-erd.md`, `docs/rest-api.md` | US-07 |

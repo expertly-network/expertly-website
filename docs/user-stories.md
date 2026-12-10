@@ -672,3 +672,36 @@ me to review. As an admin, I see how deep and consistent the answers were.
       `docs/deployment.md` "AI interviewer activation").
 - [ ] Admin interview pages (the admin API exists; the UI is a later session).
 - [ ] Deciding whether and when the interview becomes compulsory.
+
+---
+
+## US-21 — Admin: Service taxonomy management ⚠️ Built locally, not yet verified against dev
+
+**As an admin with the `manageTaxonomy` permission**, I want to manage the three-level service
+taxonomy (service line → category → service) from the admin area, so changes don't need a
+database seed.
+
+- [x] Create, rename, reorder, activate/deactivate and delete **service lines**
+      (`/v1/admin/service-lines`, 2026-12-10).
+- [x] Create, rename, reorder, activate/deactivate, move (to another line) and delete
+      **categories** (`/v1/admin/categories`).
+- [x] Create, rename, reorder, activate/deactivate and delete **services**
+      (`/v1/admin/categories/:id/services`, `/v1/admin/services/:id`).
+- [x] Deleting something that's still in use is refused with a clear reason instead of
+      cascading: a line with categories (`SERVICE_LINE_NOT_EMPTY`), a category with services
+      (`CATEGORY_NOT_EMPTY`), a service members/articles use (`SERVICE_IN_USE`). Deactivating is
+      the alternative and hides the item from public pickers.
+- [x] Duplicate names are refused (`*_NAME_TAKEN`); the "Other" line can't be renamed or deleted.
+- [x] A service can move to another category (and so another service line); a category can move
+      to another service line.
+- [x] Before a service is moved or deleted, the admin sees every member using it (by name, linked
+      to their profile) plus counts of articles, applications, Peer Connect preferences and
+      consultation requests.
+- [x] Moving a service someone uses asks what happens to them: move them with it, or keep them in
+      the current category by switching them to a replacement service.
+- [x] A service in use can only be deleted by choosing a replacement service; everyone is
+      switched to it first (interview evidence carries over; no member emails).
+- [x] `/admin/taxonomy` page: the full tree with every action above, loading/empty/error states,
+      and the backend's error codes shown as plain messages.
+- [ ] Checked in a browser at 375px and 1440px, and every action exercised against dev (needs
+      migration `0020` applied to dev first).

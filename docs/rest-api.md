@@ -158,6 +158,52 @@ referenced by a member/article/application, returns `409` (`CATEGORY_NOT_EMPTY` 
 category `imageUrl` http(s) only, ≤ 2048. Category create/update take an optional `serviceLineId`
 (UUID; omitted on create → the "Other" line; unknown → `400 SERVICE_LINE_NOT_FOUND`). Renaming a
 category re-queues the search index for every member/article using its services.
+Duplicate names (2026-12-10) are `409 CATEGORY_NAME_TAKEN` (category names are unique) and
+`409 SERVICE_NAME_TAKEN` (service names are unique within their category); creating a service
+under an unknown category is `404 CATEGORY_NOT_FOUND`.
+
+**🛡️ Moving and deleting a service that's in use** (2026-12-10, `manageTaxonomy`, migration
+`0020_admin_service_reassign.sql`). Rule: the admin sees who uses a service, and decides what
+happens to them, before it moves or is deleted.
+- `GET /v1/admin/services/:id/usage` → `ServiceUsageDto` — `{ serviceId, memberCount, members:
+  { memberId, name, slug }[] (≤ 200, by name), articleCount, applicationCount, peerConnectCount,
+  consultationCount, inUse }`. `inUse` = any member/article/application/Peer Connect use
+  (consultation requests don't block: their FK is `ON DELETE SET NULL`). `404 SERVICE_NOT_FOUND`.
+- **Move:** `PATCH /v1/admin/services/:id` takes optional `categoryId` (UUID). Members, articles,
+  applications etc. move with the service (same id). The service lands last in the new category
+  unless `sortOrder` is sent. Add `reassignToServiceId` (UUID, only with `categoryId`, else
+  `400 REASSIGN_REQUIRES_MOVE`) for "members stay": everyone is switched to that service first,
+  then the service moves with no one on it. Unknown category → `404 CATEGORY_NOT_FOUND`; a
+  same-named service in the target category → `409 SERVICE_NAME_TAKEN` (checked before anyone is
+  switched).
+- **Delete:** `DELETE /v1/admin/services/:id?reassignTo=<uuid>`. Unused → deleted straight away.
+  In use without `reassignTo` → `409 SERVICE_IN_USE` (message lists the counts). With `reassignTo`
+  → everyone is switched, then the service is deleted.
+- **Switching** (`admin_reassign_service()`, one transaction): member services (merged if the
+  member already has the replacement), interview evidence and sub-tags (carried over; a member's
+  existing evidence for the replacement wins), article tags (article `updated_at` untouched),
+  Peer Connect preferences, application service preferences (priorities renumbered 1..n) and
+  consultation requests. A free-text "Other" label is kept only if the replacement is also a
+  custom service. AI-draft and interview-flag history keep the old id. The replacement must be
+  active and not the service itself (`400 REASSIGN_TARGET_INVALID`). No member emails. The switch
+  and the following move/delete are two steps: if the second fails, the service is simply left
+  empty and the action can be retried.
+- Moving a service (any `category_id` change) re-indexes search for its members and articles.
+
+**🛡️ Service lines** (2026-12-10, `manageTaxonomy`): `GET`/`POST /v1/admin/service-lines`,
+`PATCH`/`DELETE /v1/admin/service-lines/:id`. Every response is `AdminServiceLineDto` —
+`{ id, name, sortOrder, isActive, isProtected, categoryCount }` (`GET` lists every line in
+`sortOrder`, inactive ones included; `categoryCount` counts inactive categories too).
+- `POST` body `{ name }` — trimmed, required, ≤ 100. Appended at the end of the order, active.
+- `PATCH` body — every field optional: `name` (≤ 100), `sortOrder` (int ≥ 1), `isActive`.
+- `DELETE` → `204`. Refused with `409 SERVICE_LINE_NOT_EMPTY` while the line still has categories
+  (FK restrict, no cascade — move/delete them first, or deactivate the line instead).
+- "Other" is `isProtected`: new categories created without a `serviceLineId` land there, so
+  renaming or deleting it is `409 SERVICE_LINE_PROTECTED` (reordering/deactivating is allowed).
+- Duplicate name → `409 SERVICE_LINE_NAME_TAKEN`; unknown id → `404 SERVICE_LINE_NOT_FOUND`.
+- Deactivating a line hides it **and every category under it** from the public
+  `GET /v1/service-lines` and `GET /v1/categories` (the admin lists still return them). It does
+  not touch existing member/article/application references.
 
 The wizard persists to the backend as the applicant moves through it — there is no
 frontend-only-until-submit state anymore (see `docs/superpowers/specs/2026-08-23-member-application-form-design.md`

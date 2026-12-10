@@ -68,8 +68,13 @@ const EXPECTED: Record<string, string> = {
   'PATCH /v1/admin/categories/:id': 'admin:manageTaxonomy',
   'DELETE /v1/admin/categories/:id': 'admin:manageTaxonomy',
   'POST /v1/admin/categories/:categoryId/services': 'admin:manageTaxonomy',
+  'GET /v1/admin/services/:id/usage': 'admin:manageTaxonomy',
   'PATCH /v1/admin/services/:id': 'admin:manageTaxonomy',
   'DELETE /v1/admin/services/:id': 'admin:manageTaxonomy',
+  'GET /v1/admin/service-lines': 'admin:manageTaxonomy',
+  'POST /v1/admin/service-lines': 'admin:manageTaxonomy',
+  'PATCH /v1/admin/service-lines/:id': 'admin:manageTaxonomy',
+  'DELETE /v1/admin/service-lines/:id': 'admin:manageTaxonomy',
 
   // Membership applications (client-only is enforced in the service, not by @Roles)
   'POST /v1/applications/me': 'authed rl=application-save',

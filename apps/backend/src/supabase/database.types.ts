@@ -2310,6 +2310,8 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_reassign_service: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_service_usage: { Args: { p_service_id: string }; Returns: Json };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
       email_apply_event: {
         Args: { p_at: string; p_email?: string; p_provider_id: string; p_status: string; p_suppress: boolean };

@@ -89,6 +89,19 @@ const ADMIN_SECTIONS = [
     description: 'Add, edit, publish, and remove events on the community calendar.',
   },
   {
+    href: '/admin/taxonomy',
+    icon: (
+      <>
+        <rect x="3" y="3" width="7" height="5" rx="1" />
+        <rect x="14" y="10" width="7" height="5" rx="1" />
+        <rect x="14" y="17" width="7" height="5" rx="1" />
+        <path d="M6.5 8v4.5h7.5M6.5 12.5V19.5h7.5" />
+      </>
+    ),
+    title: 'Service taxonomy',
+    description: 'Add, rename, reorder or turn off service lines, categories and services.',
+  },
+  {
     href: '/admin/consultations',
     icon: CONSULTATIONS_ICON,
     title: 'Consultations',
