@@ -34,6 +34,7 @@ function perkRow(overrides: Partial<PerkRow> = {}): PerkRow {
     offer_terms: 'Terms',
     offer_expires_at: null,
     is_featured: false,
+    is_growxq: false,
     sort_order: 0,
     is_active: true,
     created_at: '2026-01-01',
@@ -228,6 +229,46 @@ describe('ResourcesService perks — role shaping', () => {
     const { service, repo } = setup();
     repo.findActivePerkBySlug.mockResolvedValue(null);
     await expect(service.getPerk('x')).rejects.toMatchObject({ response: { code: 'PERK_NOT_FOUND' } });
+  });
+});
+
+describe('ResourcesService perk categories (collections of kind perk_category)', () => {
+  function seed() {
+    const { service, repo } = setup();
+    repo.listPerks.mockResolvedValue([
+      perkRow({ id: 'harvey', name: 'Harvey', is_growxq: true }),
+      perkRow({ id: 'tally', name: 'Tally' }),
+      perkRow({ id: 'gone', name: 'Gone', is_active: false }),
+    ]);
+    repo.listCollections.mockResolvedValue([
+      playlist(['harvey', 'gone'], { id: 'legal', kind: 'perk_category', title: 'Legal' }),
+      playlist(['harvey', 'tally'], { id: 'ai', kind: 'perk_category', title: 'AI Tools' }),
+      playlist(['tally'], { id: 'stack', kind: 'perk_stack', title: 'Solo CA practice' }),
+      playlist(['v1'], { id: 'pl', kind: 'learning_playlist' }),
+    ]);
+    return { service, repo };
+  }
+
+  it('resolves a category to active perks, so one perk can sit in several categories', async () => {
+    const { service } = seed();
+    const byId = Object.fromEntries((await service.listCollections('client')).map((c) => [c.id, c.itemIds]));
+    expect(byId.legal).toEqual(['harvey']);
+    expect(byId.ai).toEqual(['harvey', 'tally']);
+  });
+
+  it('returns only the requested kind', async () => {
+    const { service } = seed();
+    const list = await service.listCollections(undefined, { kind: 'perk_category' });
+    expect(list.map((c) => c.id)).toEqual(['legal', 'ai']);
+  });
+
+  it('marks GrowXQ products on the public perk', async () => {
+    const { service } = seed();
+    const list = await service.listPerks('client');
+    expect(list.map((p) => [p.id, p.isGrowxq])).toEqual([
+      ['harvey', true],
+      ['tally', false],
+    ]);
   });
 });
 

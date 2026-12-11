@@ -9,10 +9,19 @@ export const metadata = {
   alternates: { canonical: TOOLS_PATH },
 };
 export default async function PerksPage() {
-  const [perks, collections, user] = await Promise.all([
+  const [perks, stacks, categories, user] = await Promise.all([
     getPerksServer(),
-    getResourceCollectionsServer(),
+    getResourceCollectionsServer('perk_stack'),
+    getResourceCollectionsServer('perk_category'),
     getSessionUser(),
   ]);
-  return <PerksLibrary perks={perks} stacks={collections.filter((c) => c.kind === 'perk_stack')} signedIn={!!user} />;
+  // Categories reach the browser as ids only: their items are already in `perks`.
+  return (
+    <PerksLibrary
+      perks={perks}
+      stacks={stacks}
+      categories={categories.map(({ id, title, itemIds }) => ({ id, title, itemIds }))}
+      signedIn={!!user}
+    />
+  );
 }

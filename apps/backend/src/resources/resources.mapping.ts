@@ -24,6 +24,7 @@ export function mapPerk(row: PerkRow): AdminPerkDto {
     offerTerms: row.offer_terms,
     offerExpiresAt: row.offer_expires_at,
     isFeatured: row.is_featured,
+    isGrowxq: row.is_growxq,
     sortOrder: row.sort_order,
     isActive: row.is_active,
   };
@@ -52,6 +53,7 @@ export function perkInsert(
     offer_terms: dto.offerTerms,
     offer_expires_at: dto.offerExpiresAt,
     is_featured: dto.isFeatured,
+    is_growxq: dto.isGrowxq,
     sort_order: dto.sortOrder,
     is_active: dto.isActive,
   };
@@ -78,6 +80,7 @@ export function perkUpdate(
     ...(dto.offerTerms !== undefined ? { offer_terms: dto.offerTerms } : {}),
     ...(dto.offerExpiresAt !== undefined ? { offer_expires_at: dto.offerExpiresAt } : {}),
     ...(dto.isFeatured !== undefined ? { is_featured: dto.isFeatured } : {}),
+    ...(dto.isGrowxq !== undefined ? { is_growxq: dto.isGrowxq } : {}),
     ...(dto.sortOrder !== undefined ? { sort_order: dto.sortOrder } : {}),
     ...(dto.isActive !== undefined ? { is_active: dto.isActive } : {}),
   };

@@ -116,6 +116,7 @@ export class ResourcesService {
       coverImageUrl: this.asset(row.cover_image_url),
       offerStatus: row.offer_status as PerkDto['offerStatus'],
       isFeatured: row.is_featured,
+      isGrowxq: row.is_growxq,
       sortOrder: row.sort_order,
       offer: available ? offer : null,
       couponCode: available ? code : null,
@@ -214,17 +215,21 @@ export class ResourcesService {
       this.repository.listTemplates(),
     ]);
     const free = this.freeIds(collections);
+    // Each resource is shaped once, then looked up per collection (categories hold hundreds of perks).
+    const perkById = new Map<string, PerkDto>(perks.filter((p) => p.is_active).map((p) => [p.id, this.perk(p, role)]));
+    const templateById = new Map<string, TemplateDto>(templates.map((t) => [t.id, this.template(t, role)]));
+    const learningById = new Map<string, LearningDto>(
+      learnings.filter((l) => l.is_active).map((l) => [l.id, this.learning(l, role, free)])
+    );
     return this.filter(
       collections
-        .filter((c) => c.is_active)
+        .filter((c) => c.is_active && (!query.kind || c.kind === query.kind))
         .map((c) => {
-          const source =
-            c.kind === 'perk_stack'
-              ? perks.filter((p) => p.is_active).map((p) => this.perk(p, role))
-              : c.kind === 'template_kit'
-                ? templates.map((t) => this.template(t, role))
-                : learnings.filter((l) => l.is_active).map((l) => this.learning(l, role, free));
-          const byId = new Map<string, PerkDto | LearningDto | TemplateDto>(source.map((item) => [item.id, item]));
+          const byId: Map<string, PerkDto | LearningDto | TemplateDto> = this.isPerkKind(c.kind)
+            ? perkById
+            : c.kind === 'template_kit'
+              ? templateById
+              : learningById;
           const items = c.item_ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
           return {
             id: c.id,
@@ -242,6 +247,10 @@ export class ResourcesService {
       query
     );
   }
+  /** Stacks and categories both group perks. */
+  private isPerkKind(kind: string): boolean {
+    return kind === 'perk_stack' || kind === 'perk_category';
+  }
   async getCollection(id: string, role?: Role): Promise<CollectionDto> {
     const c = await this.repository.findActiveCollectionById(id);
     if (!c)
@@ -250,19 +259,18 @@ export class ResourcesService {
         message: 'Collection not found.',
       });
     // Only the collection's own items, with the same active-only rule and shaping as listCollections.
-    const source: (PerkDto | LearningDto | TemplateDto)[] =
-      c.kind === 'perk_stack'
-        ? (await this.repository.findActivePerksByIds(c.item_ids)).map((p) => this.perk(p, role))
-        : c.kind === 'template_kit'
-          ? (await this.repository.findActiveTemplatesByIds(c.item_ids)).map((t) => this.template(t, role))
-          : await (async () => {
-              const [learnings, playlists] = await Promise.all([
-                this.repository.findActiveLearningsByIds(c.item_ids),
-                this.repository.listActivePlaylistItemIds(),
-              ]);
-              const free = this.freeIds(playlists);
-              return learnings.map((l) => this.learning(l, role, free));
-            })();
+    const source: (PerkDto | LearningDto | TemplateDto)[] = this.isPerkKind(c.kind)
+      ? (await this.repository.findActivePerksByIds(c.item_ids)).map((p) => this.perk(p, role))
+      : c.kind === 'template_kit'
+        ? (await this.repository.findActiveTemplatesByIds(c.item_ids)).map((t) => this.template(t, role))
+        : await (async () => {
+            const [learnings, playlists] = await Promise.all([
+              this.repository.findActiveLearningsByIds(c.item_ids),
+              this.repository.listActivePlaylistItemIds(),
+            ]);
+            const free = this.freeIds(playlists);
+            return learnings.map((l) => this.learning(l, role, free));
+          })();
     const byId = new Map(source.map((item) => [item.id, item]));
     const items = c.item_ids.flatMap((itemId) => (byId.has(itemId) ? [byId.get(itemId)!] : []));
     return {
@@ -363,12 +371,11 @@ export class ResourcesService {
   }
   private async validateCollection(dto: CreateCollectionRequest) {
     const ids = dto.itemIds ?? [];
-    const source =
-      dto.kind === 'perk_stack'
-        ? await this.repository.listPerks()
-        : dto.kind === 'template_kit'
-          ? await this.repository.listTemplatesForAdmin()
-          : await this.repository.listLearnings();
+    const source = this.isPerkKind(dto.kind)
+      ? await this.repository.listPerks()
+      : dto.kind === 'template_kit'
+        ? await this.repository.listTemplatesForAdmin()
+        : await this.repository.listLearnings();
     const valid = new Set(source.map((r) => r.id));
     if (ids.some((id) => !valid.has(id)))
       throw new BadRequestException({

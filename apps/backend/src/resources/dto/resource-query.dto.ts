@@ -5,5 +5,5 @@ export class ResourceQueryDto {
   @IsOptional() @IsIn(['tax', 'legal', 'audit']) audience?: string;
   @IsOptional() @IsIn(['beginner', 'intermediate', 'advanced']) level?: string;
   @IsOptional() @IsIn(['true', 'false']) featured?: string;
-  @IsOptional() @IsIn(['learning_playlist', 'perk_stack', 'template_kit']) kind?: string;
+  @IsOptional() @IsIn(['learning_playlist', 'perk_stack', 'template_kit', 'perk_category']) kind?: string;
 }

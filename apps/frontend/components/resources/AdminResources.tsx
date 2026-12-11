@@ -138,6 +138,7 @@ export function AdminResources({
                   <h2 className="break-words font-sans text-sm font-semibold">{'name' in r ? r.name : r.title}</h2>
                   <Badge variant={r.isActive ? 'success' : 'neutral'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>
                   {'offerStatus' in r && <Badge>{r.offerStatus === 'live' ? 'Live offer' : 'Coming soon'}</Badge>}
+                  {'isGrowxq' in r && r.isGrowxq && <Badge variant="brand">GrowXQ product</Badge>}
                   {'access' in r && (
                     <Badge>
                       {r.access === 'auto'
@@ -155,7 +156,9 @@ export function AdminResources({
                       ? `Learning playlist · ${r.itemIds.length} videos`
                       : r.kind === 'template_kit'
                         ? `Template kit · ${r.itemIds.length} templates`
-                        : `Perk stack · ${r.itemIds.length} tools`}{' '}
+                        : r.kind === 'perk_category'
+                          ? `Tool category · ${r.itemIds.length} tools`
+                          : `Perk stack · ${r.itemIds.length} tools`}{' '}
                   · Order {r.sortOrder}
                 </p>
               </div>

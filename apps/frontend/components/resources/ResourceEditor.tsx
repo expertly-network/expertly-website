@@ -14,6 +14,7 @@ import type {
   CreateTemplateRequest,
   TemplateCategory,
   TemplateUploadDto,
+  CollectionKind,
 } from '@shared/resource';
 import { Button, Input, Select, Textarea } from '@/components/ui';
 import { ResourceDialog } from './ResourceDialog';
@@ -56,9 +57,7 @@ export function ResourceEditor({
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const collection = editing.kind === 'collections' ? editing.record : null;
-  const [collectionKind, setCollectionKind] = useState<'learning_playlist' | 'perk_stack' | 'template_kit'>(
-    collection?.kind || 'learning_playlist'
-  );
+  const [collectionKind, setCollectionKind] = useState<CollectionKind>(collection?.kind || 'learning_playlist');
   // Template file: an existing record's file, replaced by a fresh upload if the admin picks one.
   const template = editing.kind === 'templates' ? editing.record : null;
   const [upload, setUpload] = useState<TemplateUploadDto | null>(null);
@@ -137,6 +136,7 @@ export function ResourceEditor({
           offerTerms: nullable(data, 'offerTerms'),
           offerExpiresAt: nullable(data, 'offerExpiresAt'),
           isFeatured: data.get('isFeatured') === 'on',
+          isGrowxq: data.get('isGrowxq') === 'on',
         };
         saved = editing.record ? await updatePerk(editing.record.id, body) : await createPerk(body);
       } else if (editing.kind === 'learnings') {
@@ -334,6 +334,11 @@ export function ResourceEditor({
                 defaultValue={editing.record?.offerExpiresAt || ''}
               />
               {toggle('isFeatured', 'Featured product', editing.record?.isFeatured || false)}
+              {toggle(
+                'isGrowxq',
+                'GrowXQ product (shows as a card under GrowXQ products, not in the tools list)',
+                editing.record?.isGrowxq || false
+              )}
             </>
           )}
           {editing.kind === 'learnings' && (
@@ -476,6 +481,7 @@ export function ResourceEditor({
               >
                 <option value="learning_playlist">Learning playlist</option>
                 <option value="perk_stack">Perk starter stack</option>
+                <option value="perk_category">Tool category (Tools page filter)</option>
                 <option value="template_kit">Template kit</option>
               </Select>
               {audienceFields(collection?.audiences)}
@@ -487,7 +493,9 @@ export function ResourceEditor({
               <fieldset>
                 <legend className="mb-3 text-sm font-semibold">Items in display order</legend>
                 <p className="mb-3 text-xs text-ink-3">
-                  The first video in an active playlist is available to clients unless its access is Members only.
+                  {collectionKind === 'perk_category'
+                    ? 'A tool can be in several categories. The category title is the filter label on the Tools page.'
+                    : 'The first video in an active playlist is available to clients unless its access is Members only.'}
                 </p>
                 <ol className="space-y-2">
                   {ids.map((id, i) => (
@@ -562,7 +570,7 @@ export function ResourceEditor({
                   </div>
                   <Button
                     variant="secondary"
-                    disabled={!addId || ids.length >= 100}
+                    disabled={!addId || ids.length >= (collectionKind === 'perk_category' ? 1000 : 100)}
                     onClick={() => {
                       setIds((prev) => [...prev, addId]);
                       setAddId('');

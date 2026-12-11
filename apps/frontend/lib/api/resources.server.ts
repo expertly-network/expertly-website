@@ -3,6 +3,7 @@ import type {
   PerkDto,
   LearningDto,
   CollectionDto,
+  CollectionKind,
   AdminPerkDto,
   AdminLearningDto,
   AdminCollectionDto,
@@ -16,7 +17,9 @@ const ERROR_MESSAGE = 'Resources could not be loaded.';
 // signed-in viewer's request is never cached; anonymous visitors share a cached response.
 export const getPerksServer = () => viewerDependentList<PerkDto>('/perks', ERROR_MESSAGE);
 export const getLearningsServer = () => viewerDependentList<LearningDto>('/learnings', ERROR_MESSAGE);
-export const getResourceCollectionsServer = () => viewerDependentList<CollectionDto>('/collections', ERROR_MESSAGE);
+// Always ask for one kind: perk categories hold hundreds of perks, so the unfiltered list is heavy.
+export const getResourceCollectionsServer = (kind: CollectionKind) =>
+  viewerDependentList<CollectionDto>(`/collections?kind=${kind}`, ERROR_MESSAGE);
 export const getTemplatesServer = () => viewerDependentList<TemplateDto>('/templates', ERROR_MESSAGE);
 
 // Admin lists — per-viewer, never cached; empty when signed out (the admin layout redirects first).

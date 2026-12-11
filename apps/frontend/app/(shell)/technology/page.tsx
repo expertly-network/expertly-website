@@ -8,6 +8,9 @@ export const metadata = {
   alternates: { canonical: TECHNOLOGY_PATH },
 };
 export default async function LearningsPage() {
-  const [videos, collections] = await Promise.all([getLearningsServer(), getResourceCollectionsServer()]);
-  return <LearningsLibrary videos={videos} playlists={collections.filter((c) => c.kind === 'learning_playlist')} />;
+  const [videos, playlists] = await Promise.all([
+    getLearningsServer(),
+    getResourceCollectionsServer('learning_playlist'),
+  ]);
+  return <LearningsLibrary videos={videos} playlists={playlists} />;
 }

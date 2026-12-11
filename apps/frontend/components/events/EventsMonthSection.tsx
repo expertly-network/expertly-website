@@ -7,16 +7,7 @@ import { listEventsPage } from '@/lib/api/events';
 import { EVENTS_API_MAX_PAGE_SIZE, toIsoDate } from '@/lib/api/events-query';
 import { apiErrorMessage } from '@/lib/errors/api-error-message';
 import { formatMonthYear } from '@/lib/dates';
-
-// How many events a month shows after each "Load more": growing batches, so even the busiest month
-// (600+ events) is fully open in about five clicks without one click dumping hundreds on the page.
-// Opens at 10; then +25, +50, +100, +200, and finally everything left.
-export const MONTH_BATCH_TARGETS = [10, 35, 85, 185, 385] as const;
-
-/** The number of events to show after `loads` loads (0 = the first). Infinity = all of them. */
-export function monthTarget(loads: number): number {
-  return MONTH_BATCH_TARGETS[loads] ?? Infinity;
-}
+import { growingBatchTarget } from '@/lib/ui/batches';
 
 /** The month heading shared by the paged (public) and the client-filtered (admin) event lists. */
 export function MonthHeading({
@@ -45,7 +36,7 @@ export function MonthHeading({
 }
 
 // One calendar month of the public events list: asks the API for just this month (within the
-// chosen date range), in growing batches (MONTH_BATCH_TARGETS) with its own "Load more". It waits until it's
+// chosen date range), in growing batches (lib/ui/batches) with its own "Load more". It waits until it's
 // near the viewport before the first request, so a long range ("All dates") doesn't fire one
 // request per month up front. A month with no matches for the current filters renders nothing.
 export function EventsMonthSection({
@@ -81,7 +72,7 @@ export function EventsMonthSection({
   // A month wholly outside the range has nothing to show (and the API rejects from > to).
   const outOfRange = from > to;
 
-  // Loads the month's first `monthTarget(loads)` events in one request (the API pages in fixed-size
+  // Loads the month's first `growingBatchTarget(loads)` events in one request (the API pages in fixed-size
   // blocks, so a batch starting mid-list isn't a single request; re-reading the first N is, and it
   // keeps the list consistent). Only a month beyond EVENTS_API_MAX_PAGE_SIZE takes extra requests.
   async function load(attempt: number) {
@@ -92,7 +83,7 @@ export function EventsMonthSection({
       // several months is listed once, where it starts (the first month also keeps events
       // already running when the range begins).
       const base = { ...query, from, to, startFrom: first ? undefined : monthStart };
-      const target = monthTarget(attempt);
+      const target = growingBatchTarget(attempt);
       let result = await listEventsPage({
         ...base,
         page: 1,
@@ -137,7 +128,7 @@ export function EventsMonthSection({
 
   const label = formatMonthYear(month);
   const remaining = total === null ? 0 : total - items.length;
-  const nextShows = total === null ? 0 : Math.min(monthTarget(loads + 1), total) - items.length;
+  const nextShows = total === null ? 0 : Math.min(growingBatchTarget(loads + 1), total) - items.length;
   const moreLabel =
     nextShows >= remaining
       ? `Show all ${remaining.toLocaleString('en-GB')} remaining`

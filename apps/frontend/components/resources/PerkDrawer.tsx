@@ -48,6 +48,7 @@ function SectionLabel({ children }: { children: string }) {
 export function PerkDrawer({
   perk,
   list,
+  categoriesOf,
   signedIn,
   status,
   notice,
@@ -58,6 +59,8 @@ export function PerkDrawer({
   perk: PerkDto;
   /** The perks the drawer can step through, in display order. */
   list: PerkDto[];
+  /** The perk's Tools-page categories (perk_category collections), in category order. */
+  categoriesOf: (p: PerkDto) => string[];
   signedIn: boolean;
   /** One-line offer status for a perk ("20% off", "Offer coming soon", …). */
   status: (p: PerkDto) => string | null;
@@ -67,7 +70,9 @@ export function PerkDrawer({
   onClose: () => void;
 }) {
   const index = list.findIndex((p) => p.id === perk.id);
-  const related = list.filter((p) => p.category === perk.category && p.id !== perk.id).slice(0, 3);
+  const categories = categoriesOf(perk);
+  const primary = categories[0] ?? perk.category;
+  const related = list.filter((p) => p.id !== perk.id && (categoriesOf(p)[0] ?? p.category) === primary).slice(0, 3);
   const step = (delta: number) => {
     if (list.length < 2 || index === -1) return;
     onSelect(list[(index + delta + list.length) % list.length]);
@@ -153,7 +158,11 @@ export function PerkDrawer({
         <h2 className="mt-3.5 text-[26px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">{perk.name}</h2>
         {perk.tagline && <p className="mt-1.5 text-[15px] leading-normal text-ink-3">{perk.tagline}</p>}
         <div className="mt-3.5 flex flex-wrap gap-2">
-          <span className="rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-ink-2">{perk.category}</span>
+          {(categories.length ? categories : [perk.category]).map((c) => (
+            <span key={c} className="rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-ink-2">
+              {c}
+            </span>
+          ))}
           {signedIn && website && (
             <a
               href={website}
@@ -282,7 +291,7 @@ export function PerkDrawer({
 
         {related.length > 0 && (
           <section className="flex flex-col gap-3">
-            <SectionLabel>{`More in ${perk.category}`}</SectionLabel>
+            <SectionLabel>{`More in ${primary}`}</SectionLabel>
             <div className="grid grid-cols-3 gap-2.5 max-[420px]:grid-cols-1">
               {related.map((r) => (
                 <button

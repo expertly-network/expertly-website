@@ -13,12 +13,12 @@ import {
   IsUUID,
   ValidateIf,
 } from 'class-validator';
-import { type ResourceAudience } from '@shared/resource';
+import { type CollectionKind, type ResourceAudience } from '@shared/resource';
 
 export class UpdateCollectionDto {
   @ValidateIf((_, value) => value !== undefined)
-  @IsIn(['learning_playlist', 'perk_stack', 'template_kit'])
-  kind?: 'learning_playlist' | 'perk_stack' | 'template_kit';
+  @IsIn(['learning_playlist', 'perk_stack', 'template_kit', 'perk_category'])
+  kind?: CollectionKind;
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()
@@ -38,7 +38,8 @@ export class UpdateCollectionDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayUnique()
-  @ArrayMaxSize(100)
+  // Categories (kind perk_category) can hold hundreds of products; stacks/playlists/kits stay small by curation.
+  @ArrayMaxSize(1000)
   @IsUUID('all', { each: true })
   itemIds?: string[];
   @ValidateIf((_, value) => value !== undefined && value !== null)

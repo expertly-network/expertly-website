@@ -41,6 +41,7 @@ const PERK_COLUMNS = [
   'offer_terms',
   'offer_expires_at',
   'is_featured',
+  'is_growxq',
   'sort_order',
   'is_active',
   'created_at',

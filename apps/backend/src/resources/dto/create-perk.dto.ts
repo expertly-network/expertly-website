@@ -89,6 +89,10 @@ export class CreatePerkDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   isFeatured?: boolean;
+  /** GrowXQ's own product (cards in the "GrowXQ products" section of the Tools page). */
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  isGrowxq?: boolean;
   @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(0)

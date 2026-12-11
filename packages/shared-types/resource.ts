@@ -21,6 +21,13 @@ export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 export type TemplateFileType = 'docx' | 'xlsx' | 'pptx' | 'pdf';
 export type LearningCategory = (typeof LEARNING_CATEGORIES)[number];
 export type ResourceAudience = 'tax' | 'legal' | 'audit';
+/**
+ * learning_playlist / perk_stack / template_kit: curated, ordered groups. perk_category: a Tools-page
+ * category — one perk can sit in several, and the Tools page filters by these instead of
+ * `PerkDto.category` (which stays as the perk's primary category).
+ */
+export const COLLECTION_KINDS = ['learning_playlist', 'perk_stack', 'template_kit', 'perk_category'] as const;
+export type CollectionKind = (typeof COLLECTION_KINDS)[number];
 export type ResourceLockReason = 'sign_in' | 'membership' | 'coming_soon' | 'expired' | 'unavailable';
 
 export interface CreatePerkRequest {
@@ -42,6 +49,8 @@ export interface CreatePerkRequest {
   offerTerms?: string | null;
   offerExpiresAt?: string | null;
   isFeatured?: boolean;
+  /** GrowXQ's own product: shown as a card under "GrowXQ products" on the Tools page. */
+  isGrowxq?: boolean;
   sortOrder?: number;
   isActive?: boolean;
 }
@@ -79,7 +88,7 @@ export interface AdminLearningDto extends Required<CreateLearningRequest> {
 }
 
 export interface CreateCollectionRequest {
-  kind: 'learning_playlist' | 'perk_stack' | 'template_kit';
+  kind: CollectionKind;
   title: string;
   description?: string;
   audiences?: ResourceAudience[];
@@ -116,6 +125,7 @@ export interface PerkDto
     | 'coverImageUrl'
     | 'offerStatus'
     | 'isFeatured'
+    | 'isGrowxq'
     | 'sortOrder'
   > {
   offer: string | null;

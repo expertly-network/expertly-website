@@ -993,7 +993,11 @@ backup outside the Git repository; do not use the development bucket as the only
 
 - **perks**: UUID PK; unique slug; product name/category/tagline/description/products; public
   website/logo/cover; separate nullable user/member offer text, coupon code and redemption URL;
-  coming_soon/live status; terms/expiry; featured/order/active flags; timestamps. DB checks enforce
+  coming_soon/live status; terms/expiry; featured/order/active flags; `is_growxq` (bool, default
+  false — GrowXQ's own product, shown as a card under "GrowXQ products" on the Tools page; added
+  2026-12-12, `0021_perk_categories_and_growxq.sql`); timestamps. `category` (single, checked
+  against six values) is the primary category only: a perk's full set of categories is the
+  `perk_category` collections that contain it. DB checks enforce
   HTTPS URLs and that any tier's non-null offer has a code or redemption URL. The API additionally
   checks blank values, requires offer text for redemption details and requires at least one valid
   tier before publishing live.
@@ -1003,7 +1007,9 @@ backup outside the Git repository; do not use the development bucket as the only
   under "GrowXQ Specials"; added 2026-11-30, `0011_learning_originals.sql`); generated English
   search tsvector and timestamps. Public queries never return video URLs to unauthorized viewers. `auto` is client-open only for the first
   stored video ID of an active learning_playlist. Five seeded videos qualify.
-- **collections**: UUID PK; learning_playlist/perk_stack kind; unique `(kind, slug)`;
+- **collections**: UUID PK; learning_playlist/perk_stack/template_kit/perk_category kind (`perk_category`
+  added 2026-12-12 in `0021`: Tools-page categories, one perk in several; seeded with the six
+  former category values and backfilled from each perk's `category`); unique `(kind, slug)`;
   title/description/audiences; ordered `item_ids uuid[]`; cover/order/active flags; timestamps.
   Empty arrays are valid. Array order is playback/display order. The API validates UUIDs against
   the correct table on every write; kind cannot be changed after creation. Full-array updates

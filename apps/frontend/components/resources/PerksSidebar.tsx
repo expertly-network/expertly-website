@@ -23,8 +23,8 @@ Thanks,
 `;
 const VENDOR_MAILTO = `mailto:${VENDOR_EMAIL}?subject=${encodeURIComponent(VENDOR_SUBJECT)}&body=${encodeURIComponent(VENDOR_BODY)}`;
 
-export function PerksSidebar({ perks }: { perks: PerkDto[] }) {
-  const categories = new Set(perks.map((p) => p.category)).size;
+export function PerksSidebar({ perks, categoryCount }: { perks: PerkDto[]; categoryCount: number }) {
+  const categories = categoryCount;
   const picks = perks.filter((p) => p.isFeatured).length;
   const stats = [
     {

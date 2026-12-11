@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { PerkDto, CollectionDto } from '@shared/resource';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Badge, Button, ChipGroup, Card, CompactRow, CompactRowList, Select, SwipeRow } from '@/components/ui';
@@ -8,29 +8,50 @@ import { ResourceImage } from './ResourceImage';
 import { ResourceDialog } from './ResourceDialog';
 import { PerkDrawer } from './PerkDrawer';
 import { PerksSidebar } from './PerksSidebar';
+import { PerkCard } from './PerkCard';
+import { PerkListRow } from './PerkListRow';
+import { growingBatchTarget } from '@/lib/ui/batches';
+
+/** A Tools-page category: a `perk_category` collection, reduced to what the page needs. */
+export type PerkCategoryGroup = Pick<CollectionDto, 'id' | 'title' | 'itemIds'>;
+const ALL = 'All tools';
 
 export function PerksLibrary({
   perks,
   stacks,
+  categories: categoryGroups,
   signedIn,
 }: {
   perks: PerkDto[];
   stacks: CollectionDto[];
+  categories: PerkCategoryGroup[];
   signedIn: boolean;
 }) {
   const [q, setQ] = useState('');
-  const [category, setCategory] = useState('All tools');
+  const [category, setCategory] = useState(ALL);
+  // Catalogue "Load more" clicks; the list opens at the second batch (35) since rows are compact.
+  const [loads, setLoads] = useState(1);
   const [sort, setSort] = useState('recommended');
   const [selected, setSelected] = useState<PerkDto | null>(null);
   const [stack, setStack] = useState<CollectionDto | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  const categories = ['All tools', ...Array.from(new Set(perks.map((p) => p.category)))];
+  // A perk can sit in several categories (collections of kind perk_category), in category order.
+  const categoriesOf = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const c of categoryGroups) for (const id of c.itemIds) map.set(id, [...(map.get(id) ?? []), c.title]);
+    return (p: PerkDto) => map.get(p.id) ?? [];
+  }, [categoryGroups]);
+  const groups = categoryGroups.filter((c) => c.itemIds.length > 0);
+  const categories = [ALL, ...groups.map((c) => c.title)];
+  const inCategory = new Set(groups.find((c) => c.title === category)?.itemIds ?? []);
+  const growxq = perks.filter((p) => p.isGrowxq).sort((a, b) => a.sortOrder - b.sortOrder);
   const filtered = perks
     .filter(
       (p) =>
-        (category === 'All tools' || p.category === category) &&
+        !p.isGrowxq &&
+        (category === ALL || inCategory.has(p.id)) &&
         `${p.name} ${p.tagline} ${p.description} ${p.products.join(' ')}`.toLowerCase().includes(q.toLowerCase())
     )
     .sort((a, b) =>
@@ -38,7 +59,16 @@ export function PerksLibrary({
         ? a.name.localeCompare(b.name)
         : Number(b.isFeatured) - Number(a.isFeatured) || a.sortOrder - b.sortOrder
     );
+  const shown = filtered.slice(0, growingBatchTarget(loads));
   const comparison = perks.filter((p) => compared.includes(p.id));
+  const toggleCompare = (id: string, on: boolean) =>
+    setCompared((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)));
+  const compare = signedIn ? { compared, onToggle: toggleCompare } : undefined;
+  const open = (p: PerkDto) => {
+    setNotice('');
+    setSelected(p);
+  };
+  const eyebrow = (p: PerkDto) => categoriesOf(p).join(' · ') || p.category;
   async function copy(code: string) {
     try {
       await navigator.clipboard.writeText(code);
@@ -68,7 +98,10 @@ export function PerksLibrary({
           placeholder: 'Search tools, products, GST, contracts…',
           value: q,
           phonePlaceholder: 'Search tools…',
-          onSearch: setQ,
+          onSearch: (value: string) => {
+            setQ(value);
+            setLoads(1);
+          },
         }}
       >
         Discover the tax, legal, AI and productivity tools that make a better practice. Explore the products, compare
@@ -119,26 +152,76 @@ export function PerksLibrary({
             </SwipeRow>
           </section>
         )}
+        {/* GrowXQ products: our own, as cards — or a coming-soon panel until the first one is listed. */}
+        <section aria-labelledby="growxq-products-heading" className="mb-9">
+          <h2 id="growxq-products-heading" className="text-heading">
+            GrowXQ products
+          </h2>
+          {growxq.length > 0 ? (
+            <>
+              <p className="mb-5 mt-2 hidden text-sm text-ink-3 sm:block">
+                Built by GrowXQ for finance, tax and law practices.
+              </p>
+              <SwipeRow
+                label="GrowXQ products"
+                itemWidth="85%"
+                className="mt-5 sm:mt-0 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3"
+              >
+                {growxq.map((p) => (
+                  <PerkCard
+                    key={p.id}
+                    perk={p}
+                    eyebrow={eyebrow(p)}
+                    status={status(p)}
+                    onOpen={() => open(p)}
+                    compare={compare}
+                    className="snap-start"
+                  />
+                ))}
+              </SwipeRow>
+            </>
+          ) : (
+            <div className="-mx-5 mt-5 bg-bg-alt p-6 sm:mx-0 sm:rounded-card">
+              <Badge variant="brand">GrowXQ products · Coming soon</Badge>
+              <h3 className="mb-2 mt-4 text-heading">Soon, tools built by GrowXQ.</h3>
+              <p className="max-w-2xl text-sm text-ink-3">
+                Products made for the network will appear here first. For now, explore the tools practitioners already
+                rely on below.
+              </p>
+            </div>
+          )}
+        </section>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
             <div className="mb-6 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
               <h2 className="text-heading">Explore the tools.</h2>
-              <Select id="perk-sort" label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <Select
+                id="perk-sort"
+                label="Sort by"
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value);
+                  setLoads(1);
+                }}
+              >
                 <option value="recommended">Recommended</option>
                 <option value="az">A to Z</option>
               </Select>
             </div>
             <ChipGroup
-              label="Perk categories"
+              label="Tool categories"
               options={categories}
               value={category}
-              onChange={setCategory}
+              onChange={(c) => {
+                setCategory(c);
+                setLoads(1);
+              }}
               className="mb-7"
             />
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-title">{category === 'All tools' ? 'All perks' : category}</h2>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-title">{category === ALL ? 'All tools' : category}</h2>
               <span aria-live="polite" className="text-xs text-ink-3">
-                {filtered.length} {filtered.length === 1 ? 'tool' : 'tools'}
+                {filtered.length.toLocaleString('en-GB')} {filtered.length === 1 ? 'tool' : 'tools'}
               </span>
             </div>
             {!filtered.length ? (
@@ -148,7 +231,8 @@ export function PerksLibrary({
                   variant="ghost"
                   onClick={() => {
                     setQ('');
-                    setCategory('All tools');
+                    setCategory(ALL);
+                    setLoads(1);
                   }}
                 >
                   Clear filters
@@ -158,116 +242,54 @@ export function PerksLibrary({
               <>
                 {/* Phones: compact rows — tapping opens the same details drawer. Comparing (a wide table)
                 stays a larger-screen feature. */}
-                <CompactRowList label="Perks">
-                  {filtered.map((p) => (
+                <CompactRowList label="Tools">
+                  {shown.map((p) => (
                     <CompactRow
                       key={p.id}
-                      onClick={() => {
-                        setNotice('');
-                        setSelected(p);
-                      }}
+                      onClick={() => open(p)}
                       leading={
-                        <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-2">
+                        <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-1.5">
                           <ResourceImage
                             src={p.logoUrl}
                             width={48}
                             height={48}
-                            className="h-full w-full object-contain"
+                            className="h-full w-full rounded-lg object-contain"
                           />
                         </span>
                       }
                       eyebrow={
                         <>
-                          {p.category}
+                          {eyebrow(p)}
                           {p.isFeatured && <span className="text-ink-3"> · GrowXQ pick</span>}
                         </>
                       }
                       title={p.name}
-                      meta={status(p)}
+                      meta={p.tagline}
                     />
                   ))}
                 </CompactRowList>
-                <div className="hidden gap-5 sm:grid sm:grid-cols-2 xl:grid-cols-3">
-                  {filtered.map((p) => (
-                    <article
+                <ul aria-label="Tools" className="hidden border-t border-line sm:block">
+                  {shown.map((p) => (
+                    <PerkListRow
                       key={p.id}
-                      className="relative flex min-w-0 flex-col overflow-hidden rounded-card border border-line bg-bg-card"
-                    >
-                      <button
-                        onClick={() => {
-                          setNotice('');
-                          setSelected(p);
-                        }}
-                        className="group flex flex-1 flex-col text-left"
-                      >
-                        <div className="relative">
-                          <ResourceImage src={p.coverImageUrl} className="aspect-[16/8] w-full object-cover" />
-                          <span className="absolute bottom-3 left-4 flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-line bg-white p-2">
-                            <ResourceImage
-                              src={p.logoUrl}
-                              width={48}
-                              height={48}
-                              className="h-full w-full object-contain"
-                            />
-                          </span>
-                          {p.isFeatured && (
-                            <span className="absolute right-3 top-3">
-                              <Badge variant="surface">GrowXQ pick</Badge>
-                            </span>
-                          )}
-                        </div>
-                        <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] gap-4 px-5 pb-5 pt-4">
-                          <div className="min-w-0">
-                            <p className="text-xs text-ink-3">{p.category}</p>
-                            <h3 className="mt-1 text-title group-hover:text-accent">{p.name}</h3>
-                            <p className="mt-2 line-clamp-2 text-sm text-ink-3">{p.tagline}</p>
-                          </div>
-                          {/* Offer status top right, the "view details" arrow bottom right: the whole
-                              card opens the drawer, so the arrow only signals it. */}
-                          <div className="flex max-w-[132px] flex-col items-end justify-between gap-3">
-                            <Badge variant={p.canRedeem ? 'brand' : 'neutral'} className="text-right leading-tight">
-                              {status(p)}
-                            </Badge>
-                            <span
-                              aria-hidden="true"
-                              className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-line text-ink-2 transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-bg"
-                            >
-                              <svg
-                                viewBox="0 0 16 16"
-                                className="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M5 11 11 5M6 5h5v5" />
-                              </svg>
-                            </span>
-                          </div>
-                        </div>
-                        <span className="sr-only">View details</span>
-                      </button>
-                      {signedIn && (
-                        <label className="absolute left-3 top-3 flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-bg-card/95 px-3 text-xs font-medium text-ink-2 shadow-panel">
-                          <input
-                            type="checkbox"
-                            checked={compared.includes(p.id)}
-                            disabled={compared.length >= 3 && !compared.includes(p.id)}
-                            onChange={(e) =>
-                              setCompared((ids) =>
-                                e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id)
-                              )
-                            }
-                            className="h-4 w-4 accent-accent"
-                            aria-label={`Compare ${p.name}`}
-                          />
-                          Compare
-                        </label>
-                      )}
-                    </article>
+                      perk={p}
+                      categories={categoriesOf(p)}
+                      status={status(p)}
+                      onOpen={() => open(p)}
+                      compare={compare}
+                    />
                   ))}
-                </div>
+                </ul>
+                {shown.length < filtered.length && (
+                  <div className="mt-6 flex flex-col items-center gap-2">
+                    <Button variant="secondary" onClick={() => setLoads((n) => n + 1)}>
+                      Show more tools
+                    </Button>
+                    <span className="text-xs text-ink-3">
+                      Showing {shown.length.toLocaleString('en-GB')} of {filtered.length.toLocaleString('en-GB')}
+                    </span>
+                  </div>
+                )}
               </>
             )}
             <div className="mb-2 mt-8 rounded-card bg-bg-alt p-6 text-sm text-ink-3">
@@ -276,7 +298,7 @@ export function PerksLibrary({
             </div>
           </div>
           <div className="lg:sticky lg:top-6 lg:self-start">
-            <PerksSidebar perks={perks} />
+            <PerksSidebar perks={perks} categoryCount={groups.length} />
           </div>
         </div>
       </PageContainer>
@@ -294,7 +316,8 @@ export function PerksLibrary({
       {selected && (
         <PerkDrawer
           perk={selected}
-          list={filtered.some((p) => p.id === selected.id) ? filtered : perks}
+          list={filtered.some((p) => p.id === selected.id) ? filtered : selected.isGrowxq ? growxq : perks}
+          categoriesOf={categoriesOf}
           signedIn={signedIn}
           status={status}
           notice={notice}
@@ -355,7 +378,7 @@ export function PerksLibrary({
                     <th className="p-3 align-top text-xs text-ink-3">{row}</th>
                     {comparison.map((p) => (
                       <td key={p.id} className="p-3 align-top text-sm text-ink-3">
-                        {[p.category, p.products.join(', '), p.description, status(p)][i]}
+                        {[eyebrow(p), p.products.join(', '), p.description, status(p)][i]}
                       </td>
                     ))}
                   </tr>

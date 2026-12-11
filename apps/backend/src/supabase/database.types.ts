@@ -1772,6 +1772,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           is_featured: boolean;
+          is_growxq: boolean;
           logo_url: string | null;
           member_coupon_code: string | null;
           member_offer: string | null;
@@ -1799,6 +1800,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
+          is_growxq?: boolean;
           logo_url?: string | null;
           member_coupon_code?: string | null;
           member_offer?: string | null;
@@ -1825,6 +1827,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_featured?: boolean;
+          is_growxq?: boolean;
           logo_url?: string | null;
           member_coupon_code?: string | null;
           member_offer?: string | null;
