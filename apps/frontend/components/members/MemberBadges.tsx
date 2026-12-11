@@ -7,7 +7,7 @@ import { displayBadges } from '@/lib/members/badges';
 
 const TONE: Record<BadgeTone, string> = {
   accent:
-    'border-[color-mix(in_oklab,var(--accent)_25%,transparent)] bg-[color-mix(in_oklab,var(--accent)_8%,transparent)] text-accent',
+    'border-[color-mix(in_oklab,var(--accent)_25%,transparent)] bg-[color-mix(in_oklab,var(--accent)_8%,transparent)] text-[color-mix(in_oklab,var(--accent)_75%,black)]',
   gold: 'border-warn-line bg-warn-soft text-warn',
   blue: 'border-sky-200 bg-sky-50 text-sky-700',
   neutral: 'border-line bg-bg-alt text-ink-2',
@@ -16,6 +16,7 @@ const TONE: Record<BadgeTone, string> = {
 const ICON: Record<BadgeIcon, string> = {
   'shield-check': 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM9 12l2 2 4-4',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  gem: 'M6 3h12l4 6-10 12L2 9l4-6zM2 9h20M12 21L8 9l4-6 4 6-4 12',
   pen: 'M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z',
   mic: 'M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v3',
   compass: 'M12 21a9 9 0 100-18 9 9 0 000 18zM16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3 6.3-2.1z',

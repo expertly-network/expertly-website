@@ -5,6 +5,7 @@ import { isFullyVerified } from '@/lib/members/fully-verified';
 import { displayBadges } from '@/lib/members/badges';
 import { Children, type ReactNode } from 'react';
 import { Document, Image, Link, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import type { BadgeTone } from '@shared/badges';
 import type { MemberDto } from '@shared/member';
 import { MEMBER_TIER_LABEL, displayHost, externalHref, formatMonthYear } from '@/lib/members/format';
 
@@ -251,6 +252,20 @@ const s = StyleSheet.create({
   },
   footerBrand: { color: C.ink3, fontWeight: 600 },
 });
+
+// Badge chip colours by tone, mirroring MemberBadges' TONE map (blue has no PDF tint: neutral grey).
+const BADGE_CHIP: Record<BadgeTone, (typeof s)[keyof typeof s]> = {
+  accent: s.verifiedChip,
+  gold: s.seasonedChip,
+  blue: s.memberChip,
+  neutral: s.memberChip,
+};
+const BADGE_TEXT: Record<BadgeTone, (typeof s)[keyof typeof s]> = {
+  accent: s.verifiedText,
+  gold: s.seasonedText,
+  blue: s.memberText,
+  neutral: s.memberText,
+};
 
 export interface MemberProfilePdfProps {
   member: MemberDto;
@@ -584,10 +599,11 @@ export function MemberProfilePdf({
                     {MEMBER_TIER_LABEL[member.memberTier] ?? 'Member'}
                   </Text>
                 </View>
-                {/* The profile header's badge chips (MemberBadges); gold ones share the Seasoned colours. */}
+                {/* The profile header's badge chips (MemberBadges); gold ones share the Seasoned colours,
+                    accent ones (Founding Member) the green verified tint. */}
                 {displayBadges(member.badges).map((b) => (
-                  <View key={b.key} style={[s.chip, b.tone === 'gold' ? s.seasonedChip : s.memberChip]}>
-                    <Text style={[s.chipText, b.tone === 'gold' ? s.seasonedText : s.memberText]}>{b.label}</Text>
+                  <View key={b.key} style={[s.chip, BADGE_CHIP[b.tone]]}>
+                    <Text style={[s.chipText, BADGE_TEXT[b.tone]]}>{b.label}</Text>
                   </View>
                 ))}
               </View>

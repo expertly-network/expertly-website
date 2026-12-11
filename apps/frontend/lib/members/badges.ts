@@ -24,8 +24,8 @@ export const BADGES: readonly BadgeDefinition[] = [
     key: 'founding_member',
     label: 'Founding Member',
     description: 'Joined GrowXQ in its founding cohort.',
-    icon: 'flag',
-    tone: 'gold',
+    icon: 'gem',
+    tone: 'accent',
   },
   {
     key: 'top_contributor',

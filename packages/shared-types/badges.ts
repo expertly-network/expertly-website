@@ -6,7 +6,7 @@ import { ApiProperty } from '@nestjs/swagger';
 // `growxq_verified` is backed by member_profiles.is_verified; the rest by member_profiles.badges.
 export type BadgeKey = 'growxq_verified' | 'founding_member' | 'top_contributor' | 'speaker' | 'mentor' | 'top_rated';
 export type BadgeTone = 'accent' | 'gold' | 'blue' | 'neutral';
-export type BadgeIcon = 'shield-check' | 'flag' | 'pen' | 'mic' | 'compass' | 'star';
+export type BadgeIcon = 'shield-check' | 'flag' | 'gem' | 'pen' | 'mic' | 'compass' | 'star';
 
 const BADGE_KEY_VALUES = ['growxq_verified', 'founding_member', 'top_contributor', 'speaker', 'mentor', 'top_rated'];
 
@@ -14,6 +14,6 @@ const BADGE_KEY_VALUES = ['growxq_verified', 'founding_member', 'top_contributor
 export class PublicBadge {
   @ApiProperty({ enum: BADGE_KEY_VALUES }) key!: BadgeKey;
   @ApiProperty() label!: string;
-  @ApiProperty({ enum: ['shield-check', 'flag', 'pen', 'mic', 'compass', 'star'] }) icon!: BadgeIcon;
+  @ApiProperty({ enum: ['shield-check', 'flag', 'gem', 'pen', 'mic', 'compass', 'star'] }) icon!: BadgeIcon;
   @ApiProperty({ enum: ['accent', 'gold', 'blue', 'neutral'] }) tone!: BadgeTone;
 }
