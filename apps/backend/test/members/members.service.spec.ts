@@ -111,6 +111,7 @@ function setup({
     uploadPublicAsset: vi.fn(),
     readProofFileHead: vi.fn(),
     recordProfileView: vi.fn().mockResolvedValue(undefined),
+    findListedMemberCountries: vi.fn().mockResolvedValue([]),
     findInterviewExtras: vi.fn().mockResolvedValue({
       verified: true,
       serviceSubtags: [{ serviceId: 's1', subtags: [{ facetValueId: 'f', facet: 'forum', label: 'ITAT' }] }],
@@ -460,6 +461,66 @@ describe('MembersService.recordProfileView', () => {
     await service.recordProfileView('../../etc', null);
     await service.recordProfileView('x'.repeat(201), null);
     expect(repo.recordProfileView).not.toHaveBeenCalled();
+  });
+});
+
+describe('MembersService.countByCountry', () => {
+  const listed = (slug: string, country: string | null, extra: Record<string, unknown> = {}) => ({
+    slug,
+    country,
+    photo_path: null,
+    membership_started_at: '2026-01-01T00:00:00Z',
+    account: { first_name: slug, last_name: 'Doe', initials: null, avatar_url: null },
+    ...extra,
+  });
+
+  it('counts listed members per country, most first, ties by name', async () => {
+    const { service, repo } = setup();
+    (repo.findListedMemberCountries as Mock).mockResolvedValue(
+      [
+        ['a', 'India'],
+        ['b', 'Kenya'],
+        ['c', 'India'],
+        ['d', 'Brazil'],
+        ['e', 'India'],
+        ['f', 'Kenya'],
+        ['g', 'Austria'],
+        ['h', null],
+      ].map(([slug, country]) => listed(slug as string, country))
+    );
+    const result = await service.countByCountry();
+    expect(result.map(({ country, count }) => [country, count])).toEqual([
+      ['India', 3],
+      ['Kenya', 2],
+      ['Austria', 1],
+      ['Brazil', 1],
+    ]);
+  });
+
+  it('pictures up to four members per country, photos first, then the newest', async () => {
+    const { service, repo } = setup();
+    (repo.findListedMemberCountries as Mock).mockResolvedValue([
+      listed('old', 'India', { membership_started_at: '2025-01-01T00:00:00Z' }),
+      listed('new', 'India', { membership_started_at: '2026-06-01T00:00:00Z' }),
+      listed('photo', 'India', { photo_path: 'p/1.webp', membership_started_at: '2024-01-01T00:00:00Z' }),
+      listed('linkedin', 'India', {
+        account: { first_name: 'Li', last_name: 'Ng', initials: 'LN', avatar_url: 'https://img.test/li.jpg' },
+      }),
+      listed('extra', 'India', { membership_started_at: '2020-01-01T00:00:00Z' }),
+    ]);
+    const [india] = await service.countByCountry();
+    expect(india.count).toBe(5);
+    expect(india.members).toEqual([
+      { slug: 'linkedin', name: 'Li Ng', initials: 'LN', photoUrl: 'https://img.test/li.jpg' },
+      { slug: 'photo', name: 'photo Doe', initials: 'PD', photoUrl: 'https://cdn.test/p/1.webp' },
+      { slug: 'new', name: 'new Doe', initials: 'ND', photoUrl: null },
+      { slug: 'old', name: 'old Doe', initials: 'OD', photoUrl: null },
+    ]);
+  });
+
+  it('returns an empty list when no member is listed', async () => {
+    const { service } = setup();
+    await expect(service.countByCountry()).resolves.toEqual([]);
   });
 });
 

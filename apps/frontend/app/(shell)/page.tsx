@@ -5,6 +5,7 @@ import {
   getArticlesServer,
   getEventCalendarServer,
   getEventsPageServer,
+  getMemberCountriesServer,
 } from '@/lib/api/server';
 import { toIsoDate } from '@/lib/api/events-query';
 import { buildMembersQueryString } from '@/lib/api/members';
@@ -16,6 +17,9 @@ import { CategoriesMarquee } from '@/components/home/CategoriesMarquee';
 import { LatestArticles } from '@/components/home/LatestArticles';
 import { EventsTeaser } from '@/components/home/EventsTeaser';
 import { Newsletter } from '@/components/home/Newsletter';
+import { GlobalNetwork } from '@/components/home/GlobalNetwork';
+import type { GlobeCountry } from '@/components/home/MembersGlobe';
+import { COUNTRY_COORDINATES } from '@/lib/members/country-coordinates';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { SiteJsonLd } from '@/components/seo/SiteJsonLd';
 import { getSessionUser } from '@/lib/auth/session-claims';
@@ -117,6 +121,22 @@ async function CategoriesSection() {
   );
 }
 
+// Members per country on a globe. Countries without known coordinates are left off; no data (or a
+// failed request) hides the section.
+async function GlobalNetworkSection() {
+  let countries: GlobeCountry[];
+  try {
+    countries = (await getMemberCountriesServer()).flatMap(({ country, count, members }) => {
+      const location = COUNTRY_COORDINATES[country];
+      return location ? [{ country, count, location, members: members ?? [] }] : [];
+    });
+  } catch {
+    return null;
+  }
+  if (countries.length === 0) return null;
+  return <GlobalNetwork countries={countries} />;
+}
+
 async function LatestArticlesSection() {
   let articles: ArticleListItemDto[];
   try {
@@ -192,6 +212,9 @@ export default async function HomePage() {
       <StellarOrbitHero avatarUrls={heroAvatarUrls} userCta={userCta} secondaryCta={growthCta} />
       {/* The larger-screen cards expand on the two actions shown within the mobile hero. */}
       <DualCta userCta={userCta} growthCta={growthCta} />
+      <Suspense fallback={<SectionSkeleton />}>
+        <GlobalNetworkSection />
+      </Suspense>
       <Verticals />
 
       {/* Featured members — split layout, panel on the left */}

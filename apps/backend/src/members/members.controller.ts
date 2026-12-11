@@ -19,7 +19,13 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/types/auth.types';
 import { optionalUserId } from '../auth/optional-user-id';
-import { MemberDto, MemberListItemDto, MyMemberProfileDto, UploadResponse } from '@shared/member';
+import {
+  MemberCountryCountDto,
+  MemberDto,
+  MemberListItemDto,
+  MyMemberProfileDto,
+  UploadResponse,
+} from '@shared/member';
 import type { MemberEditSection } from '@shared/member';
 import type { SaveMemberSectionResponse } from '@shared/member-verification';
 import { MembersService } from './members.service';
@@ -44,6 +50,14 @@ export class MembersController {
     // Total matches across all pages (as GET /v1/events does); the body stays a plain array.
     reply.header('X-Total-Count', String(total));
     return items;
+  }
+
+  // 🌐 Public — listed members per country, for the home page globe. Two segments, so it never
+  // collides with a slug read.
+  @Public()
+  @Get('stats/countries')
+  countByCountry(): Promise<MemberCountryCountDto[]> {
+    return this.membersService.countByCountry();
   }
 
   @Public()

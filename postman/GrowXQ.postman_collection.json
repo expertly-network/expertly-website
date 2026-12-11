@@ -1613,6 +1613,34 @@
           "response": []
         },
         {
+          "name": "GET /members/stats/countries — Listed members per country (home globe)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members/stats/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "stats",
+                "countries"
+              ]
+            },
+            "description": "🌐 Public, no auth. Returns `MemberCountryCountDto[]` (`{ country, count, members }`), most members first, ties by country name. `members` is up to 4 `{ slug, name, initials, photoUrl }` for the globe tooltip: photo first, then newest joined. Counts exactly the members `GET /members` lists (active listing on an active, not-deleted account), so the counts sum to its `X-Total-Count`. `[]` when no member is listed. Backs the home page's members globe."
+          },
+          "response": []
+        },
+        {
           "name": "GET /members/me/profile — Get my own profile id, slug + photo",
           "request": {
             "method": "GET",
@@ -2873,15 +2901,22 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/collections",
+              "raw": "{{baseUrl}}/collections?kind=perk_category",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "collections"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "perk_category",
+                  "description": "learning_playlist | perk_stack | template_kit | perk_category. Always pass one: categories embed hundreds of perks."
+                }
               ]
             },
-            "description": "Optional filters: q/category/audience/level/featured/kind as appropriate. Lists are sortOrder then ID; no pagination. Cache-Control private,no-store.",
+            "description": "Optional filters: q/category/audience/level/featured/kind as appropriate. Lists are sortOrder then ID; no pagination. Cache-Control private,no-store.\n\nTools-page categories (2026-12-12): `kind=perk_category` returns one collection per category (title = filter label, itemIds = perk ids; a perk can be in several). The Tools page always asks for one kind.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -4987,7 +5022,7 @@
                         "perks"
                       ]
                     },
-                    "description": "Slugs generated server-side and stable on edit. Unknown fields rejected. See shared-types/resource.ts for optional fields.\n\nSlug race (2026-10-30): regenerated and retried 3 times, then `409 RESOURCE_SLUG_TAKEN`.",
+                    "description": "Slugs generated server-side and stable on edit. Unknown fields rejected. See shared-types/resource.ts for optional fields.\n\nSlug race (2026-10-30): regenerated and retried 3 times, then `409 RESOURCE_SLUG_TAKEN`.\n\n`isGrowxq` (default false, 2026-12-12): GrowXQ's own product, shown as a card under \"GrowXQ products\" on the Tools page. `category` is the primary category; add the perk to `perk_category` collections for the Tools filters.",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -5000,7 +5035,7 @@
                     },
                     "body": {
                       "mode": "raw",
-                      "raw": "{\n  \"name\": \"Example product\",\n  \"category\": \"AI Tools\",\n  \"websiteUrl\": \"https://example.com\",\n  \"offerStatus\": \"coming_soon\"\n}",
+                      "raw": "{\n  \"name\": \"Example product\",\n  \"category\": \"AI Tools\",\n  \"websiteUrl\": \"https://example.com\",\n  \"offerStatus\": \"coming_soon\",\n  \"isGrowxq\": false\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -5038,7 +5073,7 @@
                         "{{perkId}}"
                       ]
                     },
-                    "description": "PATCH fields are optional, but at least one is required. Null clears nullable fields only. To clear client tier instead, replace the whole body with:\n{\n  \"userOffer\": null,\n  \"userCouponCode\": null,\n  \"userOfferUrl\": null\n}",
+                    "description": "PATCH fields are optional, but at least one is required. Null clears nullable fields only. To clear client tier instead, replace the whole body with:\n{\n  \"userOffer\": null,\n  \"userCouponCode\": null,\n  \"userOfferUrl\": null\n}\n\nTo mark a GrowXQ product instead, replace the whole body with:\n{\n  \"isGrowxq\": true\n}",
                     "auth": {
                       "type": "bearer",
                       "bearer": [
@@ -5425,7 +5460,7 @@
                         "collections"
                       ]
                     },
-                    "description": "Slugs generated server-side and stable on edit. Unknown fields rejected. See shared-types/resource.ts for optional fields. To create a perk stack instead, replace the whole body with:\n{\n  \"kind\": \"perk_stack\",\n  \"title\": \"Example stack\",\n  \"itemIds\": [\n    \"{{perkId}}\"\n  ]\n}\n\nkind is one of learning_playlist, perk_stack, template_kit; itemIds must be ids of that kind (videos, perks or templates). To create a template kit instead, replace the whole body with:\n{\n  \"kind\": \"template_kit\",\n  \"title\": \"New audit engagement\",\n  \"itemIds\": [\"{{templateId}}\"]\n}\n\nSlug race (2026-10-30): regenerated and retried 3 times, then `409 RESOURCE_SLUG_TAKEN`.",
+                    "description": "Slugs generated server-side and stable on edit. Unknown fields rejected. See shared-types/resource.ts for optional fields. To create a perk stack instead, replace the whole body with:\n{\n  \"kind\": \"perk_stack\",\n  \"title\": \"Example stack\",\n  \"itemIds\": [\n    \"{{perkId}}\"\n  ]\n}\n\nkind is one of learning_playlist, perk_stack, template_kit, perk_category; itemIds must be ids of that kind (videos, perks, templates, perks). Up to 1000 itemIds. To create a template kit instead, replace the whole body with:\n{\n  \"kind\": \"template_kit\",\n  \"title\": \"New audit engagement\",\n  \"itemIds\": [\"{{templateId}}\"]\n}\n\nSlug race (2026-10-30): regenerated and retried 3 times, then `409 RESOURCE_SLUG_TAKEN`.\n\nTo create a Tools-page category instead (2026-12-12), replace the whole body with:\n{\n  \"kind\": \"perk_category\",\n  \"title\": \"Example category\",\n  \"itemIds\": [\"{{perkId}}\"]\n}",
                     "auth": {
                       "type": "bearer",
                       "bearer": [

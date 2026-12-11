@@ -17,6 +17,8 @@ import type {
 import type { FacetKind, PublicServiceSubtagsDto } from '@shared/subtags';
 import { MAX_LIST_ROWS } from '../common/list-limits';
 
+const LISTED_COUNTRY_ROWS = 1000;
+
 // Selects profile_id, not member_profiles' own surrogate id — profile_id is what the API
 // exposes as MemberDto.id.
 const MEMBER_PROFILE_COLUMNS = [
@@ -130,6 +132,14 @@ export interface MemberProfileDetailRow extends MemberProfileRow {
   testimonials: MemberTestimonial[];
   awards: MemberAward[];
   key_clients: MemberKeyClient[];
+}
+
+export interface ListedMemberCountryRow {
+  slug: string;
+  country: string | null;
+  photo_path: string | null;
+  membership_started_at: string | null;
+  account: { first_name: string; last_name: string; initials: string | null; avatar_url: string | null };
 }
 
 export interface ProfileIdentityRow {
@@ -261,6 +271,24 @@ export class MembersRepository {
     const rows = data ?? [];
     // total_count is the same on every row; a page past the end has no rows to read it from.
     return { ids: rows.map((r) => r.profile_id), total: Number(rows[0]?.total_count ?? 0) };
+  }
+
+  // Every listed member's country plus what the globe tooltip shows (name, photo), using the
+  // directory's own visibility rule (member_directory_ids): an active member profile on an active,
+  // not-deleted account. Grouped and counted by the service. Bounded at PostgREST's default
+  // max_rows (1000); revisit with a grouped SQL function past that.
+  async findListedMemberCountries(): Promise<ListedMemberCountryRow[]> {
+    const { data, error } = await this.memberProfiles()
+      .select(
+        'slug, country, photo_path, membership_started_at, ' +
+          'account:profiles!member_profiles_profile_id_fkey!inner(first_name, last_name, initials, avatar_url, status, deleted_at)'
+      )
+      .eq('status', 'active')
+      .eq('account.status', 'active')
+      .is('account.deleted_at', null)
+      .limit(LISTED_COUNTRY_ROWS);
+    if (error) throw new InternalServerErrorException('Failed to load member countries.');
+    return (data ?? []) as unknown as ListedMemberCountryRow[];
   }
 
   // Adds one view to today's bucket for an active profile, unless the viewer is its owner.

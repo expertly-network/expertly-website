@@ -9,6 +9,7 @@ import type {
   AdminMemberVerificationDetailDto,
   MemberEditCurrentValues,
   AdminMemberListItemDto,
+  MemberCountryCountDto,
   MemberDto,
   MemberEditSection,
   MemberListItemDto,
@@ -38,6 +39,7 @@ import {
   type MemberProfileRow,
   type MemberProfileUpdate,
   type ProfileIdentityRow,
+  type ListedMemberCountryRow,
 } from './members.repository';
 
 interface ProofAttachmentInput {
@@ -48,6 +50,9 @@ interface ProofAttachmentInput {
 
 // Signed proof-file links on the admin review page expire after an hour.
 const PROOF_URL_TTL_SECONDS = 60 * 60;
+
+// Members pictured per country in the home page globe's tooltip.
+const COUNTRY_MEMBER_PREVIEWS = 4;
 
 // Key-client logos are copied from the private member-proofs bucket into the public
 // application-assets bucket on approval — only real raster images, checked by magic bytes.
@@ -112,6 +117,44 @@ export class MembersService {
     ]);
 
     return { items: rows.map((row) => this.toListDto(row, profilesById, servicesByMember, false)), total };
+  }
+
+  // Listed members per country, most first (ties by name), each with a few members to picture —
+  // those with a photo first, then the most recently joined. Backs the home page globe.
+  async countByCountry(): Promise<MemberCountryCountDto[]> {
+    const byCountry = new Map<string, ListedMemberCountryRow[]>();
+    for (const row of await this.membersRepository.findListedMemberCountries()) {
+      if (!row.country) continue;
+      const rows = byCountry.get(row.country) ?? [];
+      rows.push(row);
+      byCountry.set(row.country, rows);
+    }
+    return [...byCountry]
+      .map(([country, rows]) => ({
+        country,
+        count: rows.length,
+        members: rows
+          .map((row) => ({ row, photoUrl: this.listedPhotoUrl(row) }))
+          .sort(
+            (a, b) =>
+              Number(!!b.photoUrl) - Number(!!a.photoUrl) ||
+              (b.row.membership_started_at ?? '').localeCompare(a.row.membership_started_at ?? '')
+          )
+          .slice(0, COUNTRY_MEMBER_PREVIEWS)
+          .map(({ row, photoUrl }) => ({
+            slug: row.slug,
+            name: `${row.account.first_name} ${row.account.last_name}`.trim(),
+            initials:
+              row.account.initials ??
+              `${row.account.first_name[0] ?? '?'}${row.account.last_name[0] ?? '?'}`.toUpperCase(),
+            photoUrl,
+          })),
+      }))
+      .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+  }
+
+  private listedPhotoUrl(row: ListedMemberCountryRow): string | null {
+    return row.photo_path ? this.membersRepository.buildPhotoUrl(row.photo_path) : row.account.avatar_url;
   }
 
   async findPreviewBySlug(slug: string): Promise<MemberListItemDto> {

@@ -12,6 +12,7 @@ import type {
 } from '@shared/member';
 import type { AdminMemberVerificationSummaryDto } from '@shared/member-verification';
 import type { CategoryDto } from '@shared/category';
+import type { MemberCountryCountDto } from '@shared/member';
 import type { MyInterviewResponse } from '@shared/interview';
 import type {
   AdminAiGenerationDetailDto,
@@ -200,6 +201,11 @@ export function getMyMemberProfileServer(): Promise<MyMemberProfileDto | null> {
 // Returns the active category→service taxonomy tree.
 export function getCategoriesServer(): Promise<CategoryDto[]> {
   return publicList<CategoryDto>('/categories', 'Failed to load categories.');
+}
+
+// Listed members per country, most first — the home page globe.
+export function getMemberCountriesServer(): Promise<MemberCountryCountDto[]> {
+  return publicList<MemberCountryCountDto>('/members/stats/countries', 'Failed to load member countries.');
 }
 
 // Published articles matching `query`, plus the total match count across all pages.

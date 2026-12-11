@@ -1,7 +1,9 @@
 import { Button, Card } from '@/components/ui';
 import { PageContainer } from '@/components/layout/PageContainer';
+import { MemberPriceToggle } from '@/components/home/MemberPriceToggle';
 
-// On larger screens, two lanes sit below the hero so each visitor sees which path is theirs.
+// Two lanes below the hero so each visitor sees which path is theirs, and what it costs. Phones get
+// the cards too, but not their buttons: the mobile hero already carries both actions.
 function Arrow() {
   return (
     <svg
@@ -28,9 +30,9 @@ export function DualCta({ userCta, growthCta }: { userCta: GrowthCta; growthCta:
   return (
     <section
       aria-label="Two ways to use GrowXQ"
-      className="hidden border-b border-line bg-[linear-gradient(to_bottom,var(--ink)_6rem,transparent_6rem)] pb-16 sm:block"
+      className="border-b border-line bg-[linear-gradient(to_bottom,var(--ink)_6rem,transparent_6rem)] pb-10 sm:pb-16"
     >
-      <PageContainer width="home" className="grid grid-cols-2 gap-8 lg:gap-12">
+      <PageContainer width="home" className="grid gap-4 sm:grid-cols-2 sm:gap-8 lg:gap-12">
         {/* `!` because Card's own bg-bg-card is emitted later in the CSS and would win otherwise. */}
         <Card padding="md" className="flex min-w-0 flex-col gap-3 !bg-bg-alt shadow-xl sm:gap-3.5 sm:!p-8">
           <div className="text-mono-label text-ink-3">Users · Free · Sign in based</div>
@@ -39,8 +41,9 @@ export function DualCta({ userCta, growthCta }: { userCta: GrowthCta; growthCta:
             Search verified finance, tax and legal professionals, connect for direct consultations, read their articles
             and learn new skills.
           </p>
-          <div className="mt-auto flex justify-end pt-1">
-            <Button href={userCta.href}>
+          <div className="mt-auto flex items-end justify-between gap-4 pt-2">
+            <span className="font-brand text-heading text-ink">Free</span>
+            <Button href={userCta.href} className="hidden sm:inline-flex">
               {userCta.label} <Arrow />
             </Button>
           </div>
@@ -52,8 +55,9 @@ export function DualCta({ userCta, growthCta }: { userCta: GrowthCta; growthCta:
           <p className="max-w-[30em] text-base text-white/75">
             Get verified, get visible to your target audience and use the full growth ecosystem.
           </p>
-          <div className="mt-auto flex justify-end pt-1">
-            <Button href={growthCta.href} variant="accent">
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-2">
+            <MemberPriceToggle />
+            <Button href={growthCta.href} variant="accent" className="hidden sm:inline-flex">
               {growthCta.label} <Arrow />
             </Button>
           </div>

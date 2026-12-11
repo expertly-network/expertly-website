@@ -1328,6 +1328,20 @@ pages (exposed via CORS like `GET /v1/articles`/`GET /v1/events`), for the direc
 The body is still a plain array. A page past the end returns `[]` with `X-Total-Count: 0`
 (`member_directory_ids` reads the count off its own rows).
 
+### 🌐 `GET /v1/members/stats/countries`
+
+_Added 2026-12-12._ Listed members per country — backs the home page's members globe.
+**Response `200`:** `MemberCountryCountDto[]` (`{ country, count, members }`,
+`packages/shared-types/member.ts`), most members first, ties by country name. `members` is up to 4
+`MemberCountryPreviewDto` (`{ slug, name, initials, photoUrl }`) for the globe's tooltip — those with a
+photo first, then the most recently joined; `photoUrl` follows the directory card's rule (uploaded
+photo, else the account avatar, else `null`). Counts exactly the
+members `GET /v1/members` lists (active member profile on an active, not-deleted account), so the
+counts sum to its `X-Total-Count`; a member with no country is left out. `[]` when no member is
+listed. No params. Two path segments, so it can never collide with a slug read. Reads at most
+1000 member rows (PostgREST's default `max_rows`) — move the grouping into SQL before the
+directory passes that.
+
 ### _member_ `GET /v1/members/me/profile`
 
 _Added 2026-10-23._ The signed-in member's own profile handle — **Response `200`:**
@@ -2016,7 +2030,7 @@ Inactive resources/collections are omitted; inactive or unknown detail returns *
 UUID parameters are validated (**400**). Lists return complete ordered arrays (sortOrder then ID),
 without pagination. Optional list filters: `q` (case-insensitive name/title + description/summary),
 `category`, `audience=tax|legal|audit`, `level=beginner|intermediate|advanced`,
-`featured=true|false`, `kind=learning_playlist|perk_stack`. Use only filters relevant to the
+`featured=true|false`, `kind=learning_playlist|perk_stack|template_kit|perk_category`. Use only filters relevant to the
 resource; collections have kind/audiences, perks category/featured, and learnings category/audiences/
 level/featured. Invalid enum filters and unknown query fields return **400**.
 
@@ -2041,6 +2055,16 @@ clients even at position zero; `open` overrides playlist position. An inactive f
 not promote the second video. A video can be open through any active playlist, regardless of
 which collection is being viewed. Reordering/deactivating/deleting a playlist takes effect on the
 next request. Exactly five seed videos are client-accessible.
+
+**Tool categories (added 2026-12-12, `0021_perk_categories_and_growxq.sql`).** A collection of
+`kind: 'perk_category'` is a Tools-page category: its `itemIds` are perk ids, and one perk can be
+in any number of categories. The Tools page builds its category filter from
+`GET /v1/collections?kind=perk_category` (title = filter label, `sortOrder` = chip order) and
+no longer from `PerkDto.category`, which stays as the perk's primary category for /v1
+compatibility. Categories hold hundreds of perks, so callers should always pass `kind` (the
+unfiltered list embeds every category's perks). `PerkDto.isGrowxq` / `AdminPerkDto.isGrowxq`
+(default false) marks GrowXQ's own products, shown as cards under "GrowXQ products" instead of in
+the catalogue list.
 
 Public collections hide inactive children, preserve the remaining order, and return matching
 `itemIds` and `items`. Nested items use the same shaping as detail/list routes. Resource asset
@@ -2079,7 +2103,7 @@ Required create fields:
   `UpdateCollectionRequest` should omit it).
 
 All resources support `isActive` (default true), non-negative `sortOrder` (default 0). Perks and
-learnings also support `isFeatured` (default false); learnings also take `isOriginal` (default false). Optional strings/arrays and nullable fields
+learnings also support `isFeatured` (default false); learnings also take `isOriginal` (default false); perks also take `isGrowxq` (default false). Optional strings/arrays and nullable fields
 are listed in the shared contract. PATCH omission preserves a field; null clears only nullable
 fields. Required/non-nullable fields reject null; empty patches reject with **400** (`NOTHING_TO_UPDATE`).
 
@@ -2090,7 +2114,7 @@ tier, clear its offer, code and link together. Dates are ISO `YYYY-MM-DD`.
 
 **Playlist/stack membership and reorder:** PATCH `itemIds` with the complete desired ordered UUID
 array. Add by including another ID; remove by omitting it; reorder by permuting it. Duplicate,
-unknown, or wrong-kind IDs reject the entire write (**400** `COLLECTION_ITEMS_INVALID`). Up to 100 IDs; every reference is
+unknown, or wrong-kind IDs reject the entire write (**400** `COLLECTION_ITEMS_INVALID`; stacks and categories both take perk ids). Up to 1000 IDs (raised from 100 on 2026-12-12 for categories); every reference is
 validated against the appropriate table. Inactive items may be staged but remain absent in
 public collections. Concurrent full-array edits are last-write-wins. Deleting a perk/video prunes
 its ID from all collections via the existing database trigger in the same deletion transaction.

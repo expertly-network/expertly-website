@@ -151,6 +151,23 @@ export class MemberKeyClient {
   @ApiPropertyOptional() verifiedAt?: string | null;
 }
 
+// One member pictured in the home page globe's tooltip.
+export class MemberCountryPreviewDto {
+  @ApiProperty() slug!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() initials!: string;
+  @ApiProperty({ nullable: true, type: String }) photoUrl!: string | null;
+}
+
+// GET /v1/members/stats/countries — listed members per country, most first.
+export class MemberCountryCountDto {
+  /** Canonical country name, as on MemberListItemDto.country. */
+  @ApiProperty() country!: string;
+  @ApiProperty() count!: number;
+  /** Up to 4 of the country's members: those with a photo first, then the most recently joined. */
+  @ApiProperty({ type: () => MemberCountryPreviewDto, isArray: true }) members!: MemberCountryPreviewDto[];
+}
+
 // GET /v1/members list-view shape. No child arrays, no self-edit state.
 export class MemberListItemDto {
   /** Membership start date; used for the dashboard new-member feed. */
