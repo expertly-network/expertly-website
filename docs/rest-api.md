@@ -1342,6 +1342,17 @@ listed. No params. Two path segments, so it can never collide with a slug read. 
 1000 member rows (PostgREST's default `max_rows`) — move the grouping into SQL before the
 directory passes that.
 
+### 🌐 `GET /v1/members/stats/services`
+
+_Added 2026-12-13._ The services listed members offer — backs the home page's services count and
+list (it shows only services someone offers, not the whole taxonomy). **Response `200`:**
+`MemberServiceCountDto[]` (`{ serviceId, members }`, `packages/shared-types/member.ts`): one entry per
+service at least one listed member offers (`member_services`), with how many do, most first, ties by
+id. Ids are `GET /v1/service-lines` service ids; the frontend joins the two for names and grouping.
+Same listing rule as `stats/countries` (active member profile on an active, not-deleted account).
+`[]` when none. No params. Reads at most 20,000 member-service rows — move the grouping into SQL
+before the directory gets near that.
+
 ### _member_ `GET /v1/members/me/profile`
 
 _Added 2026-10-23._ The signed-in member's own profile handle — **Response `200`:**

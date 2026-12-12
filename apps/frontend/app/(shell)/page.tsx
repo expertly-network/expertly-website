@@ -7,6 +7,7 @@ import {
   getEventsPageServer,
   getMemberCountriesServer,
   getServiceLinesServer,
+  getMemberServicesServer,
 } from '@/lib/api/server';
 import { summariseServiceLines } from '@/lib/members/service-summary';
 import { toIsoDate } from '@/lib/api/events-query';
@@ -123,13 +124,14 @@ async function CategoriesSection() {
   );
 }
 
-// Members per country on a globe, beside the services we cover. Countries without known coordinates
-// are left off; no country data (or a failed request) hides the section, while failed service data
-// only drops the services column.
+// Members per country on a globe, beside the services members offer (only those someone offers
+// count, not the whole taxonomy). Countries without known coordinates are left off; no country data
+// (or a failed request) hides the section, while failed service data only drops the services column.
 async function GlobalNetworkSection() {
-  const [countryRows, serviceLines] = await Promise.all([
+  const [countryRows, serviceLines, offered] = await Promise.all([
     getMemberCountriesServer().catch(() => null),
     getServiceLinesServer().catch(() => []),
+    getMemberServicesServer().catch(() => null),
   ]);
   if (!countryRows) return null;
   const countries: GlobeCountry[] = countryRows.flatMap(({ country, count, members }) => {
@@ -137,7 +139,9 @@ async function GlobalNetworkSection() {
     return location ? [{ country, count, location, members: members ?? [] }] : [];
   });
   if (countries.length === 0) return null;
-  const services = summariseServiceLines(serviceLines);
+  const services = offered
+    ? summariseServiceLines(serviceLines, new Set(offered.map((s) => s.serviceId)))
+    : { lines: [], totalServices: 0 };
   return <GlobalNetwork countries={countries} serviceLines={services.lines} totalServices={services.totalServices} />;
 }
 
@@ -216,6 +220,10 @@ export default async function HomePage() {
       <StellarOrbitHero avatarUrls={heroAvatarUrls} userCta={userCta} secondaryCta={growthCta} />
       {/* The larger-screen cards expand on the two actions shown within the mobile hero. */}
       <DualCta userCta={userCta} growthCta={growthCta} />
+      {/* After the pricing cards, before the problem section: the reach (globe, counts) and the search. */}
+      <Suspense fallback={<SectionSkeleton />}>
+        <GlobalNetworkSection />
+      </Suspense>
       <Verticals />
 
       {/* Featured members — split layout, panel on the left */}
@@ -244,11 +252,6 @@ export default async function HomePage() {
           </PageContainer>
         </section>
       )}
-
-      {/* After the members on purpose: faces first, then the reach (globe, counts) and the search. */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <GlobalNetworkSection />
-      </Suspense>
 
       {/* Categories ("Specialists across every corner…") — hidden from the homepage for now; kept so it
           can be switched back on by flipping SHOW_CATEGORIES. */}

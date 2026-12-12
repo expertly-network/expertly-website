@@ -168,6 +168,13 @@ export class MemberCountryCountDto {
   @ApiProperty({ type: () => MemberCountryPreviewDto, isArray: true }) members!: MemberCountryPreviewDto[];
 }
 
+// GET /v1/members/stats/services — for each service at least one listed member offers, how many do.
+export class MemberServiceCountDto {
+  /** A service id from GET /v1/service-lines. */
+  @ApiProperty() serviceId!: string;
+  @ApiProperty() members!: number;
+}
+
 // GET /v1/members list-view shape. No child arrays, no self-edit state.
 export class MemberListItemDto {
   /** Membership start date; used for the dashboard new-member feed. */

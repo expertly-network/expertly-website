@@ -1641,6 +1641,34 @@
           "response": []
         },
         {
+          "name": "GET /members/stats/services — Services listed members offer (home services count)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Optional. Echoed back in the X-Request-Id response header and API log lines; must match ^[A-Za-z0-9._-]{1,64}$ or a UUID is generated instead."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/members/stats/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "members",
+                "stats",
+                "services"
+              ]
+            },
+            "description": "🌐 Public, no auth. Returns `MemberServiceCountDto[]` (`{ serviceId, members }`): one entry per service at least one listed member offers, with how many do, most first, ties by id. Ids are `GET /service-lines` service ids. Same listing rule as `stats/countries`. `[]` when none. Backs the home page's services count and list."
+          },
+          "response": []
+        },
+        {
           "name": "GET /members/me/profile — Get my own profile id, slug + photo",
           "request": {
             "method": "GET",

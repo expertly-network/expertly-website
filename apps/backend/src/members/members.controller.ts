@@ -21,6 +21,7 @@ import type { AuthenticatedUser } from '../auth/types/auth.types';
 import { optionalUserId } from '../auth/optional-user-id';
 import {
   MemberCountryCountDto,
+  MemberServiceCountDto,
   MemberDto,
   MemberListItemDto,
   MyMemberProfileDto,
@@ -58,6 +59,13 @@ export class MembersController {
   @Get('stats/countries')
   countByCountry(): Promise<MemberCountryCountDto[]> {
     return this.membersService.countByCountry();
+  }
+
+  // 🌐 Public — the services listed members offer and how many offer each (home page services count).
+  @Public()
+  @Get('stats/services')
+  countByService(): Promise<MemberServiceCountDto[]> {
+    return this.membersService.countByService();
   }
 
   @Public()

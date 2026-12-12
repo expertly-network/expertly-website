@@ -12,7 +12,7 @@ import type {
 } from '@shared/member';
 import type { AdminMemberVerificationSummaryDto } from '@shared/member-verification';
 import type { CategoryDto, ServiceLineDto } from '@shared/category';
-import type { MemberCountryCountDto } from '@shared/member';
+import type { MemberCountryCountDto, MemberServiceCountDto } from '@shared/member';
 import type { MyInterviewResponse } from '@shared/interview';
 import type {
   AdminAiGenerationDetailDto,
@@ -206,6 +206,11 @@ export function getCategoriesServer(): Promise<CategoryDto[]> {
 // The active taxonomy as a tree (service line → category → service) — the home page's services list.
 export function getServiceLinesServer(): Promise<ServiceLineDto[]> {
   return publicList<ServiceLineDto>('/service-lines', 'Failed to load services.');
+}
+
+// Services listed members offer, with how many offer each — the home page's services count.
+export function getMemberServicesServer(): Promise<MemberServiceCountDto[]> {
+  return publicList<MemberServiceCountDto>('/members/stats/services', 'Failed to load member services.');
 }
 
 // Listed members per country, most first — the home page globe.

@@ -40,6 +40,18 @@ describe('summariseServiceLines', () => {
     ]);
   });
 
+  it('counts only the services members offer, when given', () => {
+    const offered = new Set(['s0', 's1', 's2']);
+    const { lines: summary, totalServices } = summariseServiceLines(lines, offered);
+    // Every category's services are s0…sN, so each non-empty category offers 3.
+    expect(summary.map((l) => [l.name, l.areas, l.services])).toEqual([
+      ['Tax', 2, 6],
+      ['Legal', 2, 6],
+    ]);
+    expect(totalServices).toBe(12);
+    expect(summariseServiceLines(lines, new Set()).lines).toEqual([]);
+  });
+
   it('drops lines with no services', () => {
     expect(summariseServiceLines(lines).lines.some((l) => l.id === 'empty')).toBe(false);
   });

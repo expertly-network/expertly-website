@@ -18,6 +18,8 @@ import type { FacetKind, PublicServiceSubtagsDto } from '@shared/subtags';
 import { MAX_LIST_ROWS } from '../common/list-limits';
 
 const LISTED_COUNTRY_ROWS = 1000;
+// Member-service pairs read for the services count; far above what the directory holds today.
+const LISTED_SERVICE_ROWS = 20000;
 
 // Selects profile_id, not member_profiles' own surrogate id — profile_id is what the API
 // exposes as MemberDto.id.
@@ -289,6 +291,20 @@ export class MembersRepository {
       .limit(LISTED_COUNTRY_ROWS);
     if (error) throw new InternalServerErrorException('Failed to load member countries.');
     return (data ?? []) as unknown as ListedMemberCountryRow[];
+  }
+
+  // The services listed members offer, one row per member and service (home page services count).
+  async findListedMemberServiceIds(): Promise<string[]> {
+    const { data, error } = await this.memberServices()
+      .select(
+        'service_id, member:member_profiles!inner(status, account:profiles!member_profiles_profile_id_fkey!inner(status, deleted_at))'
+      )
+      .eq('member.status', 'active')
+      .eq('member.account.status', 'active')
+      .is('member.account.deleted_at', null)
+      .limit(LISTED_SERVICE_ROWS);
+    if (error) throw new InternalServerErrorException('Failed to load member services.');
+    return ((data ?? []) as { service_id: string }[]).map((row) => row.service_id);
   }
 
   // Adds one view to today's bucket for an active profile, unless the viewer is its owner.

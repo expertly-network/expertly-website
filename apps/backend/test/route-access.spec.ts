@@ -91,6 +91,7 @@ const EXPECTED: Record<string, string> = {
   // Members
   'GET /v1/members': 'public',
   'GET /v1/members/stats/countries': 'public',
+  'GET /v1/members/stats/services': 'public',
   'GET /v1/members/me/profile': 'member',
   'GET /v1/members/:slug/preview': 'public',
   'POST /v1/members/:slug/views': 'public',

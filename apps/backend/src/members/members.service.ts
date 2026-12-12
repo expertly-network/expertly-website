@@ -10,6 +10,7 @@ import type {
   MemberEditCurrentValues,
   AdminMemberListItemDto,
   MemberCountryCountDto,
+  MemberServiceCountDto,
   MemberDto,
   MemberEditSection,
   MemberListItemDto,
@@ -151,6 +152,16 @@ export class MembersService {
           })),
       }))
       .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+  }
+
+  // Services listed members offer, with how many offer each, most first.
+  async countByService(): Promise<MemberServiceCountDto[]> {
+    const counts = new Map<string, number>();
+    for (const id of await this.membersRepository.findListedMemberServiceIds())
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    return [...counts]
+      .map(([serviceId, members]) => ({ serviceId, members }))
+      .sort((a, b) => b.members - a.members || a.serviceId.localeCompare(b.serviceId));
   }
 
   private listedPhotoUrl(row: ListedMemberCountryRow): string | null {

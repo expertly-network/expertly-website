@@ -112,6 +112,7 @@ function setup({
     readProofFileHead: vi.fn(),
     recordProfileView: vi.fn().mockResolvedValue(undefined),
     findListedMemberCountries: vi.fn().mockResolvedValue([]),
+    findListedMemberServiceIds: vi.fn().mockResolvedValue([]),
     findInterviewExtras: vi.fn().mockResolvedValue({
       verified: true,
       serviceSubtags: [{ serviceId: 's1', subtags: [{ facetValueId: 'f', facet: 'forum', label: 'ITAT' }] }],
@@ -461,6 +462,23 @@ describe('MembersService.recordProfileView', () => {
     await service.recordProfileView('../../etc', null);
     await service.recordProfileView('x'.repeat(201), null);
     expect(repo.recordProfileView).not.toHaveBeenCalled();
+  });
+});
+
+describe('MembersService.countByService', () => {
+  it('counts listed members per service, most first, ties by id', async () => {
+    const { service, repo } = setup();
+    (repo.findListedMemberServiceIds as Mock).mockResolvedValue(['s2', 's1', 's2', 's3', 's1', 's2']);
+    expect(await service.countByService()).toEqual([
+      { serviceId: 's2', members: 3 },
+      { serviceId: 's1', members: 2 },
+      { serviceId: 's3', members: 1 },
+    ]);
+  });
+
+  it('is empty when no listed member offers a service', async () => {
+    const { service } = setup();
+    expect(await service.countByService()).toEqual([]);
   });
 });
 
