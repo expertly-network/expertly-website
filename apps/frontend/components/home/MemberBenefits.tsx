@@ -152,7 +152,11 @@ export function MemberBenefits({ benefits }: { benefits: readonly Vertical[] }) 
                 {/* Short phone screens hide the summary to give the dial and its labels room;
                     very short screens also hide the longer description. */}
                 {b.summary && (
-                  <p className="member-benefit-summary sm:mt-1.5 text-sm leading-snug text-white/65">{b.summary}</p>
+                  <p className="member-benefit-summary sm:mt-1.5 text-sm leading-snug text-white/65">
+                    {/* Phones hide the title above, so the summary leads with the benefit's name. */}
+                    <span className="font-medium text-accent sm:hidden">{b.label}: </span>
+                    {b.summary}
+                  </p>
                 )}
                 {b.description ? (
                   <div className="member-benefit-description mt-3 max-w-xl space-y-3 text-sm leading-relaxed text-white/65 sm:mt-5 sm:text-base lg:text-lg max-sm:hidden [@media(max-height:480px)]:hidden">
