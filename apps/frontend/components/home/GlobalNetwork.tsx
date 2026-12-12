@@ -10,9 +10,8 @@ import { openSearch } from '@/lib/search/open-search';
 import { usePhoneText } from '@/lib/hooks/usePhoneText';
 import type { ServiceLineSummary } from '@/lib/members/service-summary';
 
-// Rows each column shows before its "All …" link.
+// Countries listed before the "All …" link; every service line is listed ("Other" included).
 const TOP_COUNTRIES = 5;
-const TOP_SERVICE_LINES = 4;
 const AI_EXAMPLES = ['I need a tax expert in India', 'Show me articles on GST', 'Find events in UAE'];
 
 const countryHref = (country: string) => `/members?country=${encodeURIComponent(country)}`;
@@ -85,7 +84,7 @@ export function GlobalNetwork({
 
             <div className="hidden gap-7 sm:grid sm:grid-cols-2">
               <div>
-                <ColumnHead title="Top countries" count={countries.length} />
+                <ColumnHead title="Members by country" count={countries.length} />
                 <ul>
                   {countries.slice(0, TOP_COUNTRIES).map((c, i) => (
                     <li key={c.country}>
@@ -111,9 +110,9 @@ export function GlobalNetwork({
 
               {hasServices && (
                 <div>
-                  <ColumnHead title="Services" count={totalServices} />
+                  <ColumnHead title="Services our members offer" count={totalServices} />
                   <ul>
-                    {serviceLines.slice(0, TOP_SERVICE_LINES).map((line) => (
+                    {serviceLines.map((line) => (
                       <li key={line.id}>
                         <button
                           type="button"
