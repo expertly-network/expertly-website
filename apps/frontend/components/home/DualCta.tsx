@@ -2,8 +2,8 @@ import { Button, Card } from '@/components/ui';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { MemberPriceToggle } from '@/components/home/MemberPriceToggle';
 
-// Two lanes below the hero so each visitor sees which path is theirs, and what it costs. Phones get
-// the cards too, but not their buttons: the mobile hero already carries both actions.
+// Two lanes below the hero so each visitor sees which path is theirs, and what it costs. Not shown on
+// phones at all: the mobile hero already carries both actions, and the stacked cards only repeated it.
 function Arrow() {
   return (
     <svg
@@ -30,7 +30,7 @@ export function DualCta({ userCta, growthCta }: { userCta: GrowthCta; growthCta:
   return (
     <section
       aria-label="Two ways to use GrowXQ"
-      className="border-b border-line bg-[linear-gradient(to_bottom,var(--ink)_6rem,transparent_6rem)] pb-10 sm:pb-16"
+      className="hidden border-b border-line bg-[linear-gradient(to_bottom,var(--ink)_6rem,transparent_6rem)] pb-10 sm:block sm:pb-16"
     >
       <PageContainer width="home" className="grid gap-4 sm:grid-cols-2 sm:gap-8 lg:gap-12">
         {/* `!` because Card's own bg-bg-card is emitted later in the CSS and would win otherwise. */}
