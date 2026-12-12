@@ -17,7 +17,6 @@ import { BenefitChannels } from '@/components/membership/BenefitChannels';
 import {
   FROM_PRICE_LABEL,
   MONTHLY_PRICE,
-  YEARLY_PRICE,
   YEARLY_PRICE_PER_MONTH,
   YEARLY_SAVING_PERCENT,
 } from '@/lib/membership/pricing';
@@ -447,7 +446,7 @@ export default async function MembershipPage() {
               <span className="text-[44px] font-semibold leading-none tracking-[-0.03em] text-bg-card">
                 ${YEARLY_PRICE_PER_MONTH}
               </span>
-              <span className="text-sm text-white/50">/month, billed ${YEARLY_PRICE} yearly</span>
+              <span className="text-sm text-white/50">/month, billed yearly</span>
               <span className="ml-1 rounded-full bg-accent/20 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                 Save {YEARLY_SAVING_PERCENT}%
               </span>

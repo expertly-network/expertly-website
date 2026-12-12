@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { MONTHLY_PRICE, YEARLY_PRICE, YEARLY_PRICE_PER_MONTH, YEARLY_SAVING_PERCENT } from '@/lib/membership/pricing';
+import { MONTHLY_PRICE, YEARLY_PRICE_PER_MONTH, YEARLY_SAVING_PERCENT } from '@/lib/membership/pricing';
 
 type Period = 'monthly' | 'annual';
 
-// The member card's price on the home page: "$24/month" with a Monthly / Annual switch under it.
-// Prices come from lib/membership/pricing, so they never drift from what the apply flow charges.
+// The member card's price on the home page: "$19/month" with an Annual / Monthly switch under it,
+// annual first and preselected (as in lib/membership/pricing). Prices come from that file, so they
+// never drift from what the apply flow charges.
 export function MemberPriceToggle() {
-  const [period, setPeriod] = useState<Period>('monthly');
+  const [period, setPeriod] = useState<Period>('annual');
   const annual = period === 'annual';
 
   const option = (value: Period, label: string, extra?: string) => {
@@ -38,14 +39,14 @@ export function MemberPriceToggle() {
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="flex flex-wrap items-baseline gap-x-2" aria-live="polite">
-        <span className="font-brand text-heading text-bg">
+        <span className="font-brand text-heading text-bg lining-nums">
           ${annual ? YEARLY_PRICE_PER_MONTH : MONTHLY_PRICE}/month
         </span>
-        <span className="text-sm text-white/60">{annual ? `billed $${YEARLY_PRICE} a year` : 'billed monthly'}</span>
+        <span className="text-sm text-white/60">{annual ? 'billed yearly' : 'billed monthly'}</span>
       </p>
       <div role="radiogroup" aria-label="Billing period" className="flex gap-1 rounded-full bg-white/[0.08] p-1">
-        {option('monthly', 'Monthly')}
         {option('annual', 'Annual', `Save ${YEARLY_SAVING_PERCENT}%`)}
+        {option('monthly', 'Monthly')}
       </div>
     </div>
   );
