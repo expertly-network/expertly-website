@@ -11,7 +11,8 @@ import { MemberBadges } from '@/components/members/MemberBadges';
 import type { MemberListItemDto } from '@shared/member';
 
 // One directory entry, as a single link to the member's profile.
-// Phones: a compact, scannable row — photo, name, primary service (the deciding fact, in accent),
+// Phones: a borderless row split from the next by a single divider (no card frame), photo filling
+// the row top to bottom; a compact, scannable row — photo, name, primary service (the deciding fact, in accent),
 // firm · location, then experience · tier (no rate: member rates are private, 2026-12-07) — so several members fit on a screen. No bio and
 // no Request button here: the profile carries both, with a sticky Request Consultation bar.
 // Larger screens: the full card, where the consultation button stops propagation so it doesn't
@@ -63,25 +64,25 @@ export function MemberCard({
     <>
       <Link
         href={`/members/${member.slug}`}
-        className="block rounded-2xl border border-line bg-bg-card transition-colors hover:border-line-2"
+        className="block border-b border-line last:border-b-0 sm:rounded-2xl sm:border sm:border-line sm:bg-bg-card sm:transition-colors sm:last:border-b sm:hover:border-line-2"
       >
         {/* Phones */}
-        <div className="flex items-center gap-3.5 p-3.5 sm:hidden">
+        <div className="flex items-stretch gap-4 py-4 sm:hidden">
           {/* The tier rides on the photo's bottom edge (like a marketplace "Superhost" badge), keeping the
               facts line free for experience. */}
-          <div className="relative flex-none">
+          <div className="relative flex w-[92px] flex-none">
             {member.photoUrl ? (
               <Image
                 src={member.photoUrl}
                 unoptimized={mustHotlink(member.photoUrl)}
                 alt=""
-                width={152}
-                height={192}
-                sizes="76px"
-                className="h-24 w-[76px] flex-none rounded-xl border border-line object-cover object-top"
+                width={184}
+                height={240}
+                sizes="92px"
+                className="h-full min-h-28 w-full rounded-xl border border-line object-cover object-top"
               />
             ) : (
-              <div className="flex h-24 w-[76px] flex-none items-center justify-center rounded-xl border border-line bg-bg-alt text-lg font-semibold text-ink-4">
+              <div className="flex h-full min-h-28 w-full items-center justify-center rounded-xl border border-line bg-bg-alt text-lg font-semibold text-ink-4">
                 {member.initials}
               </div>
             )}
@@ -91,12 +92,15 @@ export function MemberCard({
               </span>
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-[15px] font-semibold leading-tight text-ink">{member.name}</span>
-              {member.isVerified && <VerifiedTick size={15} />}
+          <div className="min-w-0 flex-1 self-center">
+            {/* Tags sit beside the name and wrap under it only when the line runs out of room. */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="flex min-w-0 max-w-full items-center gap-1.5">
+                <span className="truncate text-[15px] font-semibold leading-tight text-ink">{member.name}</span>
+                {member.isVerified && <VerifiedTick size={15} />}
+              </span>
+              <MemberBadges badges={member.badges} size="sm" />
             </div>
-            <MemberBadges badges={member.badges} size="sm" className="mt-1" />
             {primaryService && (
               <div className="mt-1 truncate text-[13px] font-medium text-accent">
                 {primaryService.name}
@@ -133,7 +137,7 @@ export function MemberCard({
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
-            className="flex-none text-ink-4"
+            className="flex-none self-center text-ink-4"
           >
             <path d="M9 6l6 6-6 6" />
           </svg>

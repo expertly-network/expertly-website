@@ -56,7 +56,7 @@ export function MemberDirectoryList({
         {total} member{total === 1 ? '' : 's'}
         {totalPages > 1 ? ` · page ${page} of ${totalPages}` : ''}
       </p>
-      <div className="flex flex-col gap-3 sm:gap-5">
+      <div className="flex flex-col sm:gap-5">
         {members.map((member) => (
           <MemberCard
             key={member.id}
