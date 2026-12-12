@@ -66,9 +66,6 @@ export function GlobalNetwork({
           <div>
             <MembersGlobe countries={countries} focusIndex={focusIndex} onFocusChange={onFocusChange} />
             <p className="mt-1 text-center text-sm text-ink-3">
-              <span className="hidden sm:inline">
-                Turns on its own · drag to spin · hover a country to see its members
-              </span>
               <span className="sm:hidden">Tap a flag to see who&apos;s there</span>
             </p>
           </div>
@@ -252,7 +249,7 @@ function AskPanel() {
   };
 
   return (
-    <div className="border-t border-line pt-7 sm:rounded-3xl sm:border-t-0 sm:bg-bg-alt sm:p-6">
+    <div className="rounded-3xl bg-ink p-5 sm:bg-bg-alt sm:p-6">
       {/* One line: the green AI label, then (larger screens) what it does. */}
       <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm leading-relaxed">
         <span className="font-medium text-accent">AI search</span>
