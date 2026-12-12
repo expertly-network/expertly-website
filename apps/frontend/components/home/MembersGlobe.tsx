@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Globe } from 'cobe';
 import { mustHotlink } from '@/lib/images';
-import { anglesFor, project, spreadPhotos, turnSpeed, type PhotoSpot } from '@/lib/members/globe-layout';
+import { anglesFor, project, spreadLabels, turnSpeed, type LabelSpot } from '@/lib/members/globe-layout';
+import { CountryFlag } from '@/components/members/CountryFlag';
 import type { MemberCountryPreviewDto } from '@shared/member';
 
 export interface GlobeCountry {
@@ -13,7 +14,7 @@ export interface GlobeCountry {
   count: number;
   /** [lat, lng] in degrees. */
   location: readonly [number, number];
-  /** A few of the country's members: the first is pictured on the globe, all of them in its card. */
+  /** A few of the country's members, pictured in its card. */
   members: MemberCountryPreviewDto[];
 }
 
@@ -31,13 +32,15 @@ function angleDelta(a: number, b: number): number {
 
 const RESTING_THETA = 0.25;
 
-// Photo size and the space kept between photos, in px; smaller when the globe is phone-sized.
-const photoSize = (globeWidth: number) => (globeWidth < 420 ? 28 : 36);
-const PHOTO_GAP = 5;
+// Below this globe width a label shows only the flag and count, not the country's name.
+const COMPACT_BELOW = 420;
+// Space kept between labels, and how far a label's centre sits above its dot, in px.
+const LABEL_GAP = 4;
+const LABEL_LIFT = 20;
 // Countries fade in over this much of the turn from the rim (0) to facing the viewer (1).
 const RIM_FADE = 0.2;
 const DOT_REACH = 22;
-// Grace for the pointer to cross from a photo to its card.
+// Grace for the pointer to cross from a label to its card.
 const CLOSE_DELAY_MS = 160;
 // Furthest tilt by dragging: almost to the poles, never over them (the map would be upside down).
 const MAX_TILT = 1.4;
@@ -47,10 +50,10 @@ const REST_AFTER_DRAG_MS = 2500;
 const membersLabel = (n: number) => `${n} ${n === 1 ? 'member' : 'members'}`;
 
 /**
- * A slowly turning WebGL globe with a dot per country, sized by member count, and one member's photo
- * beside every dot that faces the viewer; photos of close neighbours are nudged apart. It stops
- * turning while the pointer is over it. Hovering or tapping a photo or dot opens a card with the
- * country's members; `focusIndex` (set from the country list) turns the globe to that country. The
+ * A slowly turning WebGL globe with a dot per country, sized by member count, and a label (flag,
+ * name, member count; flag and count on a phone-sized globe) above every dot that faces the viewer;
+ * labels of close neighbours are nudged apart. It stops turning while the pointer is over it.
+ * Hovering or tapping a label or dot opens a card with photos of the country's members; `focusIndex` (set from the country list) turns the globe to that country. The
  * library loads only when the globe scrolls into view, the globe holds still for reduced-motion
  * users, and without WebGL nothing renders (the list beside it carries the same information).
  */
@@ -69,7 +72,7 @@ export function MembersGlobe({
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const markerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const photoRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   focusRef.current = focusIndex;
 
@@ -90,14 +93,11 @@ export function MembersGlobe({
     let speed = turnSpeed(1);
     let bestDepth = 1;
     let width = stage.offsetWidth;
-    const spots: PhotoSpot[] = countries.map(() => ({ x: 0, y: 0, fade: 0, dx: 0, dy: 0 }));
+    const spots: LabelSpot[] = countries.map(() => ({ x: 0, y: 0, w: 0, h: 0, fade: 0, dx: 0, dy: 0 }));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const maxCount = Math.max(1, ...countries.map((c) => c.count));
 
-    // A photo's centre sits just above its dot.
-    const lift = () => photoSize(width) / 2 + 8;
-
-    // Moves every country's dot target and photo to where the globe now shows it.
+    // Moves every country's dot target and label to where the globe now shows it.
     const place = () => {
       bestDepth = -1;
       countries.forEach((c, i) => {
@@ -107,15 +107,23 @@ export function MembersGlobe({
         spots[i].y = p.y * width;
         spots[i].fade = Math.min(1, Math.max(0, p.depth / RIM_FADE));
       });
-      spreadPhotos(spots, photoSize(width) + PHOTO_GAP);
+      // Labels are measured once (and again after a resize, which can switch them to compact).
+      spots.forEach((s, i) => {
+        const label = labelRefs.current[i]?.firstElementChild;
+        if (!s.w && label instanceof HTMLElement) {
+          s.w = label.offsetWidth;
+          s.h = label.offsetHeight;
+        }
+      });
+      spreadLabels(spots, LABEL_GAP, { width, height: width, lift: LABEL_LIFT });
       spots.forEach((s, i) => {
         const marker = markerRefs.current[i];
-        const photo = photoRefs.current[i];
-        if (!marker || !photo) return;
+        const label = labelRefs.current[i];
+        if (!marker || !label) return;
         marker.style.visibility = s.fade > 0 ? 'visible' : 'hidden';
         marker.style.opacity = String(s.fade);
         marker.style.transform = `translate(${s.x}px, ${s.y}px)`;
-        photo.style.transform = `translate(${s.dx}px, ${s.dy - lift()}px)`;
+        label.style.transform = `translate(${s.dx}px, ${s.dy - LABEL_LIFT}px)`;
       });
     };
 
@@ -212,30 +220,33 @@ export function MembersGlobe({
     const resizeObserver = new ResizeObserver(() => {
       if (!stage.offsetWidth) return;
       width = stage.offsetWidth;
-      wrap.style.setProperty('--photo', `${photoSize(width)}px`);
+      wrap.toggleAttribute('data-compact', width < COMPACT_BELOW);
+      for (const s of spots) s.w = 0;
       globe?.update(size());
     });
     resizeObserver.observe(stage);
 
-    // The country under the pointer: its photo first, else the closest dot within reach. Worked out
+    // The country under the pointer: its label first, else the closest dot within reach. Worked out
     // here rather than by overlapping hit areas, where a neighbour's could cover the one you mean.
     const countryAt = (e: PointerEvent | MouseEvent): number | null => {
       const box = wrap.getBoundingClientRect();
-      const closest = (offset: (s: PhotoSpot) => [number, number], reach: number) => {
-        let best: number | null = null;
-        let bestDistance = reach;
-        spots.forEach((s, i) => {
-          if (s.fade < 0.3) return;
-          const [dx, dy] = offset(s);
-          const d = Math.hypot(box.x + s.x + dx - e.clientX, box.y + s.y + dy - e.clientY);
-          if (d <= bestDistance) {
-            bestDistance = d;
-            best = i;
-          }
-        });
-        return best;
-      };
-      return closest((s) => [s.dx, s.dy - lift()], photoSize(width) / 2 + 3) ?? closest(() => [0, 0], DOT_REACH);
+      const x = e.clientX - box.x;
+      const y = e.clientY - box.y;
+      let best: number | null = null;
+      let bestDistance = DOT_REACH;
+      for (let i = 0; i < spots.length; i++) {
+        const s = spots[i];
+        if (s.fade < 0.3) continue;
+        const cx = s.x + s.dx;
+        const cy = s.y + s.dy - LABEL_LIFT;
+        if (Math.abs(x - cx) <= s.w / 2 + 2 && Math.abs(y - cy) <= s.h / 2 + 2) return i;
+        const d = Math.hypot(s.x - x, s.y - y);
+        if (d <= bestDistance) {
+          bestDistance = d;
+          best = i;
+        }
+      }
+      return best;
     };
     const onCard = (e: Event) => e.target instanceof Element && !!e.target.closest('a');
 
@@ -246,7 +257,7 @@ export function MembersGlobe({
       onFocusChange(i);
     };
     // With a card open, closing it or switching to another country waits a moment, so the pointer can
-    // cross a neighbour's photo on its way to the card.
+    // cross a neighbour's label on its way to the card.
     let pending: number | null = null;
     const openSoon = (i: number | null) => {
       if (focusRef.current === null || focusRef.current === i) return open(i);
@@ -293,7 +304,7 @@ export function MembersGlobe({
       if (!dragged) open(countryAt(e));
       dragged = false;
     };
-    // Hold still while the pointer is over the globe (its photos and cards included).
+    // Hold still while the pointer is over the globe (its labels and cards included).
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') hovering = true;
     };
@@ -335,7 +346,7 @@ export function MembersGlobe({
   if (failed) return null;
 
   return (
-    <div ref={wrapRef} className="relative mx-auto aspect-square w-full max-w-[min(100%,560px)]">
+    <div ref={wrapRef} className="group relative mx-auto aspect-square w-full max-w-[min(100%,560px)]">
       {!ready && <div aria-hidden="true" className="absolute inset-[6%] animate-pulse rounded-full bg-bg-alt" />}
       <div
         ref={stageRef}
@@ -367,11 +378,11 @@ export function MembersGlobe({
               />
               <div
                 ref={(el) => {
-                  photoRefs.current[i] = el;
+                  labelRefs.current[i] = el;
                 }}
                 className="absolute"
               >
-                <CountryPhoto country={c} active={active} />
+                <CountryLabel country={c} active={active} />
                 <CountryCard country={c} active={active} />
               </div>
             </div>
@@ -381,31 +392,27 @@ export function MembersGlobe({
   );
 }
 
-// The photo a country always shows: one member, with the member count when there are more.
-// Decorative: the country's button already names it.
-function CountryPhoto({ country: c, active }: { country: GlobeCountry; active: boolean }) {
-  const member = c.members[0];
-  if (!member) return null;
+// The label every facing country shows: flag, name and member count (the name hidden on a
+// phone-sized globe). Decorative: the country's button already names it.
+function CountryLabel({ country: c, active }: { country: GlobeCountry; active: boolean }) {
   return (
     <div
       aria-hidden="true"
-      data-photo={c.country}
-      className={`absolute size-[var(--photo,36px)] -translate-x-1/2 -translate-y-1/2 rounded-full shadow-md ring-2 transition-shadow ${
-        active ? 'ring-accent' : 'ring-bg-card'
+      data-label={c.country}
+      className={`absolute flex h-7 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border bg-bg-card pl-2 pr-2.5 text-xs font-medium text-ink shadow-md transition-colors ${
+        active ? 'border-accent' : 'border-line'
       }`}
     >
-      <MemberAvatar member={member} className="size-full" />
-      {c.count > 1 && (
-        <span className="absolute -bottom-1 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold leading-none text-bg ring-2 ring-bg-card">
-          {c.count}
-        </span>
-      )}
+      <CountryFlag country={c.country} />
+      <span className="group-data-[compact]:hidden">{c.country}</span>
+      <span className="tabular-nums text-ink-3">{c.count}</span>
     </div>
   );
 }
 
 // The marker's tooltip: a few members' photos, the country and its count, opening the directory
-// filtered to that country. Rendered for every marker (so photos are ready), shown when active.
+// filtered to that country. Rendered for every marker (so photos are ready), shown when active,
+// above the country's label.
 function CountryCard({ country: c, active }: { country: GlobeCountry; active: boolean }) {
   const extra = c.count - c.members.length;
   return (
@@ -413,7 +420,7 @@ function CountryCard({ country: c, active }: { country: GlobeCountry; active: bo
       href={`/members?country=${encodeURIComponent(c.country)}`}
       tabIndex={active ? 0 : -1}
       aria-hidden={!active}
-      className={`absolute bottom-[calc(var(--photo,36px)/2+8px)] left-0 flex w-max max-w-[240px] -translate-x-1/2 flex-col gap-2.5 rounded-2xl border border-line bg-bg-card p-3 shadow-xl transition-all duration-200 ${
+      className={`absolute bottom-[22px] left-0 flex w-max max-w-[240px] -translate-x-1/2 flex-col gap-2.5 rounded-2xl border border-line bg-bg-card p-3 shadow-xl transition-all duration-200 ${
         active ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'
       }`}
     >

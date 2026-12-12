@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { anglesFor, project, spreadPhotos, turnSpeed, type PhotoSpot } from '@/lib/members/globe-layout';
+import { anglesFor, project, spreadLabels, turnSpeed, type LabelSpot } from '@/lib/members/globe-layout';
 
-const spot = (x: number, y: number, fade = 1): PhotoSpot => ({ x, y, fade, dx: 0, dy: 0 });
-const settle = (spots: PhotoSpot[], size: number) => {
-  for (let i = 0; i < 120; i++) spreadPhotos(spots, size);
+// A 100x28 label (a country name pill) unless a width is given.
+const spot = (x: number, y: number, fade = 1, w = 100): LabelSpot => ({ x, y, w, h: 28, fade, dx: 0, dy: 0 });
+const settle = (spots: LabelSpot[], gap: number) => {
+  for (let i = 0; i < 160; i++) spreadLabels(spots, gap);
 };
 
 describe('project', () => {
@@ -31,31 +32,52 @@ describe('project', () => {
   });
 });
 
-describe('spreadPhotos', () => {
-  it('leaves photos with room where they are', () => {
-    const spots = [spot(0, 0), spot(100, 0)];
-    settle(spots, 36);
+describe('spreadLabels', () => {
+  const GAP = 4;
+  const overlaps = (a: LabelSpot, b: LabelSpot) =>
+    Math.abs(a.x + a.dx - b.x - b.dx) < (a.w + b.w) / 2 + GAP - 1 &&
+    Math.abs(a.y + a.dy - b.y - b.dy) < (a.h + b.h) / 2 + GAP - 1;
+
+  it('leaves labels with room where they are', () => {
+    const spots = [spot(0, 0), spot(120, 0), spot(0, 40)];
+    settle(spots, GAP);
     expect(spots.map((s) => [s.dx, s.dy])).toEqual([
+      [0, 0],
       [0, 0],
       [0, 0],
     ]);
   });
 
-  it('separates a crowded cluster, including two on the same spot', () => {
-    const spots = [spot(0, 0), spot(0, 0), spot(10, 4), spot(-6, 12), spot(14, 20), spot(4, 26)];
-    settle(spots, 36);
+  it('separates a crowded cluster of wide labels, including two on the same spot', () => {
+    const spots = [spot(0, 0), spot(0, 0), spot(10, 4), spot(-6, 12), spot(14, 20), spot(4, 26, 1, 60)];
+    settle(spots, GAP);
     for (let i = 0; i < spots.length; i++) {
-      for (let j = i + 1; j < spots.length; j++) {
-        const [a, b] = [spots[i], spots[j]];
-        expect(Math.hypot(a.x + a.dx - b.x - b.dx, a.y + a.dy - b.y - b.dy)).toBeGreaterThan(34);
-      }
+      for (let j = i + 1; j < spots.length; j++) expect(overlaps(spots[i], spots[j])).toBe(false);
     }
   });
 
-  it('gives hidden photos no room and forgets their offset', () => {
+  it('moves labels the short way: side by side ones apart vertically when that is less', () => {
+    const [a, b] = [spot(0, 0), spot(30, 6)];
+    settle([a, b], GAP);
+    expect(Math.abs(a.dy - b.dy)).toBeGreaterThan(Math.abs(a.dx - b.dx));
+  });
+
+  it('keeps labels inside the bounds, still apart', () => {
+    const spots = [spot(20, 10), spot(24, 12), spot(30, 14)];
+    for (let i = 0; i < 160; i++) spreadLabels(spots, GAP, { width: 300, height: 300, lift: 20 });
+    for (const s of spots) {
+      expect(s.x + s.dx - s.w / 2).toBeGreaterThanOrEqual(-0.01);
+      expect(s.y + s.dy - 20 - s.h / 2).toBeGreaterThanOrEqual(-0.01);
+    }
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = i + 1; j < spots.length; j++) expect(overlaps(spots[i], spots[j])).toBe(false);
+    }
+  });
+
+  it('gives hidden labels no room and forgets their offset', () => {
     const hidden = { ...spot(0, 0, 0), dx: 9, dy: 9 };
     const shown = spot(0, 0);
-    spreadPhotos([hidden, shown], 36);
+    spreadLabels([hidden, shown], GAP);
     expect([hidden.dx, hidden.dy, shown.dx, shown.dy]).toEqual([0, 0, 0, 0]);
   });
 });

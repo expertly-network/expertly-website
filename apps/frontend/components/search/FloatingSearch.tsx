@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { SearchModal } from '@/components/home/SearchModal';
-import { OPEN_SEARCH_EVENT } from '@/lib/search/open-search';
+import { OPEN_SEARCH_EVENT, openSearchQuery } from '@/lib/search/open-search';
 import type { SearchScope } from '@shared/search';
 import { LIBRARY_PATH, ARTICLE_WRITE_PATH } from '@/lib/routes';
 
@@ -20,6 +20,8 @@ export function FloatingSearch() {
   const pathname = usePathname() ?? '/';
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
+  // What the modal runs as it opens: a question passed to openSearch(), else nothing.
+  const [initialQuery, setInitialQuery] = useState('');
   const hidden = HIDDEN_PREFIXES.some((p) => pathname.startsWith(p)) || /^\/members\/[^/]+/.test(pathname);
 
   const scope: SearchScope = pathname.startsWith(LIBRARY_PATH)
@@ -74,10 +76,14 @@ export function FloatingSearch() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setInitialQuery('');
         setOpen(true);
       }
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = (e: Event) => {
+      setInitialQuery(openSearchQuery(e));
+      setOpen(true);
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
     return () => {
@@ -92,7 +98,10 @@ export function FloatingSearch() {
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setInitialQuery('');
+          setOpen(true);
+        }}
         aria-label={label}
         tabIndex={visible && !open ? 0 : -1}
         aria-hidden={!visible || open}
@@ -111,7 +120,7 @@ export function FloatingSearch() {
           ⌘K
         </span>
       </button>
-      <SearchModal open={open} onClose={() => setOpen(false)} scope={scope} />
+      <SearchModal open={open} onClose={() => setOpen(false)} initialQuery={initialQuery} scope={scope} />
     </>
   );
 }

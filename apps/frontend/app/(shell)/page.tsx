@@ -6,7 +6,9 @@ import {
   getEventCalendarServer,
   getEventsPageServer,
   getMemberCountriesServer,
+  getServiceLinesServer,
 } from '@/lib/api/server';
+import { summariseServiceLines } from '@/lib/members/service-summary';
 import { toIsoDate } from '@/lib/api/events-query';
 import { buildMembersQueryString } from '@/lib/api/members';
 import { StellarOrbitHero } from '@/components/home/StellarOrbitHero';
@@ -121,20 +123,22 @@ async function CategoriesSection() {
   );
 }
 
-// Members per country on a globe. Countries without known coordinates are left off; no data (or a
-// failed request) hides the section.
+// Members per country on a globe, beside the services we cover. Countries without known coordinates
+// are left off; no country data (or a failed request) hides the section, while failed service data
+// only drops the services column.
 async function GlobalNetworkSection() {
-  let countries: GlobeCountry[];
-  try {
-    countries = (await getMemberCountriesServer()).flatMap(({ country, count, members }) => {
-      const location = COUNTRY_COORDINATES[country];
-      return location ? [{ country, count, location, members: members ?? [] }] : [];
-    });
-  } catch {
-    return null;
-  }
+  const [countryRows, serviceLines] = await Promise.all([
+    getMemberCountriesServer().catch(() => null),
+    getServiceLinesServer().catch(() => []),
+  ]);
+  if (!countryRows) return null;
+  const countries: GlobeCountry[] = countryRows.flatMap(({ country, count, members }) => {
+    const location = COUNTRY_COORDINATES[country];
+    return location ? [{ country, count, location, members: members ?? [] }] : [];
+  });
   if (countries.length === 0) return null;
-  return <GlobalNetwork countries={countries} />;
+  const services = summariseServiceLines(serviceLines);
+  return <GlobalNetwork countries={countries} serviceLines={services.lines} totalServices={services.totalServices} />;
 }
 
 async function LatestArticlesSection() {

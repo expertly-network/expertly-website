@@ -1,5 +1,5 @@
 // Geometry for the home page's members globe (components/home/MembersGlobe.tsx): where each country
-// lands on screen, and how the members' photos share the space without covering each other.
+// lands on screen, and how the country labels share the space without covering each other.
 
 export type LatLng = readonly [number, number];
 
@@ -36,11 +36,14 @@ export function project([lat, lng]: LatLng, phi: number, theta: number): Project
   };
 }
 
-/** A country's photo: its dot, how visible it is, and how far it has been moved from its place. */
-export interface PhotoSpot {
+/** A country's label: its anchor (the dot), its size, how visible it is, and how far it has been moved. */
+export interface LabelSpot {
   x: number;
   y: number;
-  /** 0 hidden – 1 fully shown. A fading photo takes up proportionally less room. */
+  /** Label width and height in px (0 until measured: it then takes no room). */
+  w: number;
+  h: number;
+  /** 0 hidden – 1 fully shown. A fading label takes up proportionally less room. */
   fade: number;
   dx: number;
   dy: number;
@@ -50,11 +53,17 @@ const PULL = 0.12;
 const PASSES = 12;
 
 /**
- * Nudges photos of neighbouring countries apart, in place: each drifts back towards its own dot
- * while every overlapping pair is pushed to `size` apart. Called once a frame, starting from the
- * last frame's offsets, so photos glide rather than jump as the globe turns.
+ * Nudges the labels of neighbouring countries apart, in place: each drifts back towards its own dot
+ * while every overlapping pair is pushed apart, the short way (sideways or up and down), until
+ * `gap` px separates them. With `bounds`, labels are also kept inside that box (each label's centre
+ * sits `lift` px above its anchor). Called once a frame, starting from the last frame's offsets, so
+ * labels glide rather than jump as the globe turns.
  */
-export function spreadPhotos(spots: PhotoSpot[], size: number): void {
+export function spreadLabels(
+  spots: LabelSpot[],
+  gap: number,
+  bounds?: { width: number; height: number; lift: number }
+): void {
   const shown = spots.filter((s) => s.fade > 0);
   for (const s of spots) {
     if (s.fade > 0) {
@@ -70,21 +79,33 @@ export function spreadPhotos(spots: PhotoSpot[], size: number): void {
       for (let j = i + 1; j < shown.length; j++) {
         const a = shown[i];
         const b = shown[j];
+        const fade = (a.fade + b.fade) / 2;
         const gapX = b.x + b.dx - (a.x + a.dx);
         const gapY = b.y + b.dy - (a.y + a.dy);
-        const distance = Math.hypot(gapX, gapY);
-        const push = ((size * (a.fade + b.fade)) / 2 - distance) / 2;
-        if (push <= 0) continue;
-        // Two photos on the very same spot part sideways.
-        const ux = distance > 0.01 ? gapX / distance : 1;
-        const uy = distance > 0.01 ? gapY / distance : 0;
-        a.dx -= ux * push;
-        a.dy -= uy * push;
-        b.dx += ux * push;
-        b.dy += uy * push;
+        const overlapX = ((a.w + b.w) / 2 + gap) * fade - Math.abs(gapX);
+        const overlapY = ((a.h + b.h) / 2 + gap) * fade - Math.abs(gapY);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        // Two labels on the very same spot part sideways.
+        if (overlapX < overlapY || (gapX === 0 && gapY === 0)) {
+          const push = (overlapX / 2) * (gapX < 0 ? -1 : 1);
+          a.dx -= push;
+          b.dx += push;
+        } else {
+          const push = (overlapY / 2) * (gapY < 0 ? -1 : 1);
+          a.dy -= push;
+          b.dy += push;
+        }
       }
     }
+    if (bounds) for (const s of shown) keepInside(s, bounds);
   }
+}
+
+function keepInside(s: LabelSpot, { width, height, lift }: { width: number; height: number; lift: number }) {
+  const x = Math.min(Math.max(s.x + s.dx, s.w / 2), width - s.w / 2);
+  const y = Math.min(Math.max(s.y + s.dy - lift, s.h / 2), height - s.h / 2);
+  s.dx = x - s.x;
+  s.dy = y + lift - s.y;
 }
 
 /** Turn per frame while members face the viewer, and how many times faster over empty ocean. */

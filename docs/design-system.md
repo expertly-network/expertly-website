@@ -326,7 +326,9 @@ without leaving the list" (perks: `components/resources/PerkDrawer.tsx`). Centre
 
 `components/ui/BottomSheet.tsx` — the phone counterpart to `SideDrawer`: a panel that slides up from
 the bottom (native `<dialog>`, rounded top, max 88% of the screen, title + close button header,
-pinned footer that respects the iPhone home-indicator inset).
+pinned footer that respects the iPhone home-indicator inset). `centeredFrom="sm"` keeps it a sheet
+on phones and makes it a centred dialog from 640px, for a list that larger screens open too (the
+home page's "All 16 countries" / "All 161 services").
 
 `components/ui/FilterSheet.tsx` builds the shopping-site filter pattern on it: `FilterSheet` (the
 sheet plus "Clear all" and a live "Show N {noun}" button), `FilterSheetSection` (collapsible, with a

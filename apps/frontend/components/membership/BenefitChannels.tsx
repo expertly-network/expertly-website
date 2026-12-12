@@ -38,7 +38,7 @@ export function BenefitChannels({ channels }: { channels: readonly Channel[] }) 
           return (
             <li key={c.name}>
               {c.action === 'search' ? (
-                <button type="button" onClick={openSearch} className={live}>
+                <button type="button" onClick={() => openSearch()} className={live}>
                   {dot}
                   {c.name}
                 </button>

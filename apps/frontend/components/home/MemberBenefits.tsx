@@ -267,7 +267,7 @@ function ChannelPills({ channels, active }: { channels: readonly Channel[]; acti
                   ) : (
                     <button
                       type="button"
-                      onClick={openSearch}
+                      onClick={() => openSearch()}
                       tabIndex={active ? 0 : -1}
                       className={`${PILL} ${LINK_PILL}`}
                     >
